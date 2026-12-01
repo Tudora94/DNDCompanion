@@ -28,6 +28,7 @@ import androidx.navigation.NavController
 import androidx.navigation.compose.rememberNavController
 import com.tudorEnterprises.dndapp.constants.Screen
 import com.tudorEnterprises.dndapp.constants.UserRole
+import com.tudorEnterprises.dndapp.constants.characterSheetRoute
 import com.tudorEnterprises.dndapp.dataModels.responses.Player
 import com.tudorEnterprises.dndapp.dataStorage.CharacterSqlActivity
 import com.tudorEnterprises.dndapp.dataStorage.tables.CharacterNameData
@@ -123,6 +124,12 @@ fun GetCharacterBaseScreen(navController: NavController, characterId: Int) {
                         ) {
                             Text(text = "Join")
                         }
+                    }
+                    ElevatedButton(
+                        onClick = { navController.navigate(characterSheetRoute(characterId, character.characterName, canEdit = true)) },
+                        modifier = Modifier.fillMaxWidth().padding(start = 8.dp, top = 16.dp, end = 8.dp)
+                    ) {
+                        Text(text = "Character sheet")
                     }
                     ElevatedButton(
                         onClick = {

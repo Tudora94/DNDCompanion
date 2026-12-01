@@ -25,7 +25,7 @@ class GenericRefreshService(val context: Context) {
         checkAndDeleteCharacters(characterList, dbCalls, campaignId)
 
         for(character in characterList) {
-                dbCalls.insertCharacterData(campaignId, character.charachterName, character.id, character.updateTime)
+                dbCalls.insertCharacterData(campaignId, character.charachterName, character.id, character.updateTime, character)
         }
     }
 

@@ -5,7 +5,7 @@ import androidx.room.RoomDatabase
 import com.tudorEnterprises.dndapp.dataStorage.interfaces.CampaignCharactersDao
 import com.tudorEnterprises.dndapp.dataStorage.tables.CampaignCharactersData
 
-@Database(entities = [CampaignCharactersData:: class], version = 2)
+@Database(entities = [CampaignCharactersData:: class], version = 3)
 abstract class CampaignCharactersDatabase : RoomDatabase() {
     abstract val campaignCharactersDao: CampaignCharactersDao
 }

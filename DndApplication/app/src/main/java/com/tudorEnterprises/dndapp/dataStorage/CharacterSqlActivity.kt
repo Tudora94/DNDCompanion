@@ -3,12 +3,16 @@ package com.tudorEnterprises.dndapp.dataStorage
 import android.content.Context
 import android.util.Log
 import androidx.room.Room
+import com.tudorEnterprises.dndapp.dataModels.CharacterSheet
 import com.tudorEnterprises.dndapp.dataModels.responses.Player
+import com.tudorEnterprises.dndapp.dataStorage.tables.toData
+import com.tudorEnterprises.dndapp.dataStorage.tables.toSheet
 import com.tudorEnterprises.dndapp.dataStorage.databases.CharacterDatabase
 import com.tudorEnterprises.dndapp.dataStorage.tables.CharacterNameData
 import com.tudorEnterprises.dndapp.objects.SecureStorage
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 
 class CharacterSqlActivity(context: Context) {
@@ -62,5 +66,16 @@ class CharacterSqlActivity(context: Context) {
             }
         }
         db.characterDao.upsertCharacter(CharacterNameData(characterName = characterData.name, syncCharacterId = characterData.id, userId = loggedInUser.toInt(), updateTime = characterData.updateTime, campaignId = characterData.campaignId, campaignName = campName))
+    }
+
+    fun getSheetFlow(characterId: Int): Flow<CharacterSheet?> =
+        db.characterDao.getSheetFlow(characterId).map { it?.toSheet() }
+
+    suspend fun getSheet(characterId: Int): CharacterSheet? = withContext(Dispatchers.IO) {
+        db.characterDao.getSheet(characterId)?.toSheet()
+    }
+
+    suspend fun saveSheet(sheet: CharacterSheet) = withContext(Dispatchers.IO) {
+        db.characterDao.upsertSheet(sheet.toData())
     }
 }
