@@ -141,7 +141,8 @@ namespace DndServer.Dal
             try
             {
                 connections.SqlOpenConnection( conn );
-                string sqlString = @"UPDATE DndDb.dbo.Inventory SET PlayerId = NULL, UpdateTime = @updateTime WHERE PlayerId = @charId " + 
+                string sqlString = @"UPDATE DndDb.dbo.Inventory SET PlayerId = NULL, UpdateTime = @updateTime WHERE PlayerId = @charId AND EXISTS (SELECT 1 FROM DndDb.dbo.PlayerCharacterName WHERE Id = @charId AND UserId = @userId) " + 
+"DELETE S FROM DndDb.dbo.CharacterSheet AS S JOIN DndDb.dbo.PlayerCharacterName AS P ON S.CharacterId = P.Id WHERE P.UserId = @userId AND P.Id = @charId " +
 "DELETE FROM DndDb.dbo.PlayerCharacterName WHERE UserId = @userId AND ID = @charId";
                 SqlCommand command = new SqlCommand( sqlString, conn);
 

@@ -1,4 +1,4 @@
-using System.Data;
+﻿using System.Data;
 using System.Data.SqlClient;
 
 namespace DndServer.Dal
@@ -58,6 +58,15 @@ SELECT 1 FROM DndDb.dbo.PlayerCharacterName WHERE CampaignId = @campaignId AND U
         {
             const string sql = @"SELECT 1 FROM DndDb.dbo.PlayerCharacterName WHERE Id = @characterId AND CampaignId = @campaignId";
             return Exists(sql, ("@characterId", characterId), ("@campaignId", campaignId));
+        }
+
+        /// <summary>True if the user is the DM of the campaign the character has joined.</summary>
+        public bool IsDmOfCharacter(int userId, int characterId)
+        {
+            const string sql = @"SELECT 1 FROM DndDb.dbo.PlayerCharacterName AS P
+JOIN DndDb.dbo.CampaignName AS C ON P.CampaignId = C.Id
+WHERE P.Id = @characterId AND C.UserId = @userId";
+            return Exists(sql, ("@userId", userId), ("@characterId", characterId));
         }
 
         private bool Exists(string sql, params (string name, int value)[] parameters)
