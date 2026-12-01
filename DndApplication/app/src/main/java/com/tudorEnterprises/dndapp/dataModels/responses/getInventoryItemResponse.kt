@@ -8,5 +8,17 @@ data class InventoryItemResponse(
     val itemName: String,
     val itemDescription: String,
     val itemDetail: String,
-    val updateTime: Long
+    val updateTime: Long,
+    val itemType: Int = 0,
+    // Players only receive revealed sections; the GM receives all of them.
+    val sections: List<ItemSectionResponse>? = null,
+    val hiddenSectionCount: Int = 0
+)
+data class ItemSectionResponse(
+    val id: Int,
+    val itemId: Int,
+    val sortOrder: Int,
+    val title: String,
+    val body: String,
+    val isRevealed: Boolean
 )

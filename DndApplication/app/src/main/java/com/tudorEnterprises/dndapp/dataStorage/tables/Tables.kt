@@ -40,5 +40,9 @@ data class InventoryItemData (
     @ColumnInfo(name = "item_name") val itemName: String,
     @ColumnInfo(name = "description") val description: String? = null,
     @ColumnInfo(name = "detail") val detail: String? = null,
-    @ColumnInfo(name = "update_time") val updateTime: Long = 0
+    @ColumnInfo(name = "update_time") val updateTime: Long = 0,
+    @ColumnInfo(name = "item_type") val itemType: Int = 0,
+    // The sections this user may see, stored as JSON (see InventorySections.kt)
+    @ColumnInfo(name = "sections_json") val sectionsJson: String? = null,
+    @ColumnInfo(name = "hidden_section_count") val hiddenSectionCount: Int = 0
 )

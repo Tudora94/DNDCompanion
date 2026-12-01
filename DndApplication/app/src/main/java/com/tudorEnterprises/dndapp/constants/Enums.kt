@@ -24,3 +24,14 @@ enum class UserRole(val role: String) {
     DUNGEON_MASTER("Dungeon Master"),
     PLAYER("Player"),
 }
+
+/** Matches the server's InventoryItemType values. */
+enum class ItemType(val value: Int, val label: String) {
+    ITEM(0, "Item"),
+    QUEST_ITEM(1, "Quest item"),
+    HANDOUT(2, "Handout");
+
+    companion object {
+        fun fromValue(value: Int): ItemType = entries.firstOrNull { it.value == value } ?: ITEM
+    }
+}
