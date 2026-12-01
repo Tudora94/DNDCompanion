@@ -244,11 +244,16 @@ WHERE CampaignId = @campaignId";
             SqlConnection conn = new SqlConnection();
             connections.SqlOpenConnection(conn);
 
-            string Sql = @"  DELETE FROM DndDb.dbo.CampaignSourceData WHERE CampaignId = @CampaignId;
+            // All-or-nothing: if any delete fails (e.g. the campaign still has inventory items), nothing is removed.
+            string Sql = @"SET XACT_ABORT ON;
+  BEGIN TRANSACTION;
+  DELETE FROM DndDb.dbo.CampaignSourceData WHERE CampaignId = @CampaignId;
   DELETE FROM DndDb.dbo.CampaignData WHERE CampaignId = @CampaignId;
   UPDATE DndDb.dbo.PlayerCharacterName SET CampaignId = NULL WHERE CampaignId = @CampaignID;
   DELETE FROM DndDb.dbo.CampaignRoomCode WHERE CampaignId = @CampaignID;
-  DELETE FROM DndDb.dbo.CampaignName WHERE Id = @CampaignId;";
+  DELETE FROM DndDb.dbo.CampaignJournalEntry WHERE CampaignId = @CampaignId;
+  DELETE FROM DndDb.dbo.CampaignName WHERE Id = @CampaignId;
+  COMMIT;";
 
             var cmd = new SqlCommand(Sql, conn);
             cmd.Parameters.Add("@CampaignId", SqlDbType.Int).Value = campaignId;
