@@ -39,7 +39,7 @@ namespace DndServer.Controllers
             {
                 if (request.CampaignId != null && !accessSql.IsCampaignOwner(request.UserId, request.CampaignId.Value))
                 {
-                    response.Message = "Only the campaign's GM can add items to it";
+                    response.Message = "Only the campaign's DM can add items to it";
                     return StatusCode(StatusCodes.Status403Forbidden, response);
                 }
 
@@ -161,7 +161,7 @@ namespace DndServer.Controllers
             {
                 if (!accessSql.IsCampaignOwner(request.UserId, request.CampaignId))
                 {
-                    response.Message = "Only the campaign's GM can hand out its items";
+                    response.Message = "Only the campaign's DM can hand out its items";
                     return StatusCode(StatusCodes.Status403Forbidden, response);
                 }
                 if (request.PlayerId != null && !accessSql.IsCharacterInCampaign(request.PlayerId.Value, request.CampaignId))
@@ -190,7 +190,7 @@ namespace DndServer.Controllers
             var response = new GetInventoryItemsForCampaignResponse();
             if (claimAccepted)
             {
-                // The campaign's GM can see any character's items; a player can only see their own character's.
+                // The campaign's DM can see any character's items; a player can only see their own character's.
                 if (!accessSql.IsCampaignOwner(userId, campaignId) && !accessSql.OwnsCharacter(userId, playerId))
                 {
                     response.Message = "You can only view your own character's items";
