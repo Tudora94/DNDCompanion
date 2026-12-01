@@ -6,7 +6,7 @@ IF COL_LENGTH('DndDb.dbo.Inventory', 'ItemType') IS NULL
 ALTER TABLE Inventory ADD ItemType tinyint NOT NULL DEFAULT 0
 END;
 
--- Extra sections of an item's description that the GM can reveal to players one at a time.
+-- Extra sections of an item's description that the DM can reveal to players one at a time.
 -- Players only ever receive sections where IsRevealed = 1.
 IF OBJECT_ID('DndDb.dbo.InventoryItemSection')
 	IS NULL

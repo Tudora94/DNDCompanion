@@ -1,6 +1,6 @@
 namespace DndServer.Inventory.Models
 {
-    /// <summary>A part of an item's description that the GM can keep hidden until it's discovered.</summary>
+    /// <summary>A part of an item's description that the DM can keep hidden until it's discovered.</summary>
     public class InventoryItemSection
     {
         public int Id { get; set; }

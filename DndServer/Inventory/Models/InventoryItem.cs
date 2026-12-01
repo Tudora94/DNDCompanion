@@ -19,10 +19,10 @@
         public long UpdateTime { get { return _updateTime; } set { _updateTime = value; } }
         public int ItemType { get; set; }
 
-        /// <summary>The sections this caller may see: all of them for the GM, only revealed ones for players.</summary>
+        /// <summary>The sections this caller may see: all of them for the DM, only revealed ones for players.</summary>
         public List<InventoryItemSection> Sections { get; set; } = new List<InventoryItemSection>();
 
-        /// <summary>How many sections are still hidden from this caller. Always 0 for the GM.</summary>
+        /// <summary>How many sections are still hidden from this caller. Always 0 for the DM.</summary>
         public int HiddenSectionCount { get; set; }
     }
 }

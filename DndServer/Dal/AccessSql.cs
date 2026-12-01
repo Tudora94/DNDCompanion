@@ -30,14 +30,14 @@ namespace DndServer.Dal
             }
         }
 
-        /// <summary>True if the user created (is the GM of) the campaign.</summary>
+        /// <summary>True if the user created (is the DM of) the campaign.</summary>
         public bool IsCampaignOwner(int userId, int campaignId)
         {
             const string sql = @"SELECT 1 FROM DndDb.dbo.CampaignName WHERE Id = @campaignId AND UserId = @userId";
             return Exists(sql, ("@userId", userId), ("@campaignId", campaignId));
         }
 
-        /// <summary>True if the user is the GM of the campaign or has a character in it.</summary>
+        /// <summary>True if the user is the DM of the campaign or has a character in it.</summary>
         public bool IsCampaignMember(int userId, int campaignId)
         {
             const string sql = @"SELECT 1 FROM DndDb.dbo.CampaignName WHERE Id = @campaignId AND UserId = @userId

@@ -213,7 +213,7 @@ WHERE PlayerId = @playerId AND CampaignId = @campaignId";
         // Every write is scoped to items the caller created (Inventory.UserId) and stamps the parent
         // item's UpdateTime, so polling clients see the item as changed and re-sync it.
 
-        /// <summary>All sections for items in a campaign that the user created (the GM's view).</summary>
+        /// <summary>All sections for items in a campaign that the user created (the DM's view).</summary>
         public DataTable? getSectionsForCampaign(int userId, int campaignId)
         {
             return querySections(@"SELECT S.Id, S.ItemId, S.SortOrder, S.Title, S.Body, S.IsRevealed

@@ -10,7 +10,7 @@ data class InventoryItemResponse(
     val itemDetail: String,
     val updateTime: Long,
     val itemType: Int = 0,
-    // Players only receive revealed sections; the GM receives all of them.
+    // Players only receive revealed sections; the DM receives all of them.
     val sections: List<ItemSectionResponse>? = null,
     val hiddenSectionCount: Int = 0
 )

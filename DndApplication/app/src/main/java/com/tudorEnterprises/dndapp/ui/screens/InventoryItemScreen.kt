@@ -91,7 +91,7 @@ fun GetInventoryItemScreen(
         var showAddSectionDialog by remember { mutableStateOf(false) }
         val isDm = userRole == UserRole.DUNGEON_MASTER.role
 
-        // Keep the item fresh so a section the GM reveals appears on the player's screen mid-session.
+        // Keep the item fresh so a section the DM reveals appears on the player's screen mid-session.
         LaunchedEffect(inventoryItemId) {
             while (true) {
                 refreshItem(context, inventorySql, userRole, campaignId, characterId)
@@ -440,7 +440,7 @@ private val previewSections = listOf(
     ItemSectionResponse(2, 1, 1, "Curse", "Once attuned, you can't remove it until the curse is broken.", isRevealed = false)
 )
 
-@Preview(showBackground = true, name = "Sections - GM view")
+@Preview(showBackground = true, name = "Sections - DM view")
 @Composable
 internal fun ItemSectionsDmPreview() {
     DndApplicationTheme {

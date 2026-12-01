@@ -108,7 +108,7 @@ namespace DndServer.Controllers
             if (!accessSql.IsCampaignOwner(userId, model.CampaignID))
             {
                 response.StatusCode = HttpStatusCode.Forbidden;
-                response.ResponseString = "Only the campaign's GM can change its settings";
+                response.ResponseString = "Only the campaign's DM can change its settings";
                 return StatusCode(StatusCodes.Status403Forbidden, response);
             }
 
@@ -130,7 +130,7 @@ namespace DndServer.Controllers
             var userId = CurrentUser.GetUserId(User, accessSql);
             if (!accessSql.IsCampaignOwner(userId, campaignId))
             {
-                return StatusCode(StatusCodes.Status403Forbidden, "Only the campaign's GM can generate a join code");
+                return StatusCode(StatusCodes.Status403Forbidden, "Only the campaign's DM can generate a join code");
             }
 
             CampaignCode code = new CampaignCode();
@@ -181,7 +181,7 @@ namespace DndServer.Controllers
                 if (!accessSql.IsCampaignOwner(userId, campaignId))
                 {
                     response.Success = false;
-                    response.Message = "Only the campaign's GM can delete it";
+                    response.Message = "Only the campaign's DM can delete it";
                     return StatusCode(StatusCodes.Status403Forbidden, response);
                 }
 
