@@ -20,6 +20,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import com.tudorEnterprises.dndapp.dataStorage.tables.CampaignCharactersData
+import com.tudorEnterprises.dndapp.constants.campaignJournalRoute
 import com.tudorEnterprises.dndapp.constants.characterSheetRoute
 import androidx.compose.foundation.clickable
 import androidx.compose.runtime.LaunchedEffect
@@ -188,6 +189,12 @@ fun GetCampaignBaseScreen(navController: NavController, campaignId: Int) {
                     modifier = Modifier.fillMaxWidth().padding(start = 8.dp, top = 16.dp, end = 8.dp)
                 ) {
                     Text(text = "Inventory")
+                }
+                ElevatedButton(
+                    onClick = { navController.navigate(campaignJournalRoute(campaignId, campaign.campaignName)) },
+                    modifier = Modifier.fillMaxWidth().padding(start = 8.dp, top = 8.dp, end = 8.dp)
+                ) {
+                    Text(text = "Journal")
                 }
             }
         }

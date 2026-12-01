@@ -28,6 +28,7 @@ import androidx.navigation.NavController
 import androidx.navigation.compose.rememberNavController
 import com.tudorEnterprises.dndapp.constants.Screen
 import com.tudorEnterprises.dndapp.constants.UserRole
+import com.tudorEnterprises.dndapp.constants.campaignJournalRoute
 import com.tudorEnterprises.dndapp.constants.characterSheetRoute
 import com.tudorEnterprises.dndapp.dataModels.responses.Player
 import com.tudorEnterprises.dndapp.dataStorage.CharacterSqlActivity
@@ -138,6 +139,15 @@ fun GetCharacterBaseScreen(navController: NavController, characterId: Int) {
                         modifier = Modifier.fillMaxWidth().padding(start = 8.dp, top = 16.dp, end = 8.dp)
                     ) {
                         Text(text = "Inventory")
+                    }
+                    val campaignId = character.campaignId
+                    if (campaignId != null) {
+                        ElevatedButton(
+                            onClick = { navController.navigate(campaignJournalRoute(campaignId, character.campaignName ?: "")) },
+                            modifier = Modifier.fillMaxWidth().padding(start = 8.dp, top = 8.dp, end = 8.dp)
+                        ) {
+                            Text(text = "Campaign journal")
+                        }
                     }
                 }
     }
