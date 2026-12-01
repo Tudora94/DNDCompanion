@@ -16,6 +16,7 @@ namespace DndServer.Controllers
         AuthSql authSql = new AuthSql();
         ClaimValidator claimValidator = new ClaimValidator();
         InventoryService inventoryService = new InventoryService();
+        AccessSql accessSql = new AccessSql();
 
         private readonly ILogger<PlayerController> _logger;
 
@@ -36,6 +37,12 @@ namespace DndServer.Controllers
 
             if (claimAccepted)
             {
+                if (request.CampaignId != null && !accessSql.IsCampaignOwner(request.UserId, request.CampaignId.Value))
+                {
+                    response.Message = "Only the campaign's DM can add items to it";
+                    return StatusCode(StatusCodes.Status403Forbidden, response);
+                }
+
                 var itemId = inventoryService.CreateInventoryItemAndGetId(request);
 
 
@@ -152,6 +159,17 @@ namespace DndServer.Controllers
             var response = new InventoryBaseResponse();
             if (claimAccepted)
             {
+                if (!accessSql.IsCampaignOwner(request.UserId, request.CampaignId))
+                {
+                    response.Message = "Only the campaign's DM can hand out its items";
+                    return StatusCode(StatusCodes.Status403Forbidden, response);
+                }
+                if (request.PlayerId != null && !accessSql.IsCharacterInCampaign(request.PlayerId.Value, request.CampaignId))
+                {
+                    response.Message = "That character is not in this campaign";
+                    return StatusCode(StatusCodes.Status403Forbidden, response);
+                }
+
                 inventoryService.assignItemToPlayer(request, response);
                 return Ok(response);
             }
@@ -172,6 +190,13 @@ namespace DndServer.Controllers
             var response = new GetInventoryItemsForCampaignResponse();
             if (claimAccepted)
             {
+                // The campaign's DM can see any character's items; a player can only see their own character's.
+                if (!accessSql.IsCampaignOwner(userId, campaignId) && !accessSql.OwnsCharacter(userId, playerId))
+                {
+                    response.Message = "You can only view your own character's items";
+                    return StatusCode(StatusCodes.Status403Forbidden, response);
+                }
+
                 inventoryService.getPlayerInventoryItems(playerId, campaignId, response);
                 return Ok(response);
             }
