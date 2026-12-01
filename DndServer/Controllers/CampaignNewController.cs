@@ -18,6 +18,7 @@ namespace DndServer.Controllers
         CampaignSql campaignSql = new CampaignSql();
         AuthSql authSql = new AuthSql();
         ClaimValidator claimValidator = new ClaimValidator();
+        AccessSql accessSql = new AccessSql();
 
 
         [HttpPost("CreateCampaign")]
@@ -84,6 +85,12 @@ namespace DndServer.Controllers
         [Authorize]
         public async Task<ActionResult<CampaignModel>> getCampaign([System.Web.Http.FromUri] int campaignId)
         {
+            var userId = CurrentUser.GetUserId(User, accessSql);
+            if (!accessSql.IsCampaignMember(userId, campaignId))
+            {
+                return StatusCode(StatusCodes.Status403Forbidden, "Not a member of this campaign");
+            }
+
             //GetCampaignModelServices
             CampaignGeneratorService camp = new CampaignGeneratorService();
             var campaignResponse = camp.Campaign(campaignId);
@@ -96,6 +103,15 @@ namespace DndServer.Controllers
         public async Task<ActionResult<Response>> setCampaignAttributes(CampaignModel model)
         {
             Response response = new Response();
+
+            var userId = CurrentUser.GetUserId(User, accessSql);
+            if (!accessSql.IsCampaignOwner(userId, model.CampaignID))
+            {
+                response.StatusCode = HttpStatusCode.Forbidden;
+                response.ResponseString = "Only the campaign's GM can change its settings";
+                return StatusCode(StatusCodes.Status403Forbidden, response);
+            }
+
             CampaignSql campaignSql = new CampaignSql();
 
             response.ResponseString = campaignSql.setCampaignAttributes(model);
@@ -110,6 +126,13 @@ namespace DndServer.Controllers
         public async Task<ActionResult<CampaignCode>> setCampaignCode(CampaignIdModel model)
         {
             int campaignId = model.CampaignId;
+
+            var userId = CurrentUser.GetUserId(User, accessSql);
+            if (!accessSql.IsCampaignOwner(userId, campaignId))
+            {
+                return StatusCode(StatusCodes.Status403Forbidden, "Only the campaign's GM can generate a join code");
+            }
+
             CampaignCode code = new CampaignCode();
             CodeGeneratorService gen = new CodeGeneratorService();
             CampaignSql campaignSql = new CampaignSql();
@@ -131,6 +154,12 @@ namespace DndServer.Controllers
         [Authorize]
         public async Task<ActionResult<List<CampaignPlayerModel>>> getPlayers([System.Web.Http.FromUri] int campaignId)
         {
+            var userId = CurrentUser.GetUserId(User, accessSql);
+            if (!accessSql.IsCampaignMember(userId, campaignId))
+            {
+                return StatusCode(StatusCodes.Status403Forbidden, "Not a member of this campaign");
+            }
+
             List<CampaignPlayerModel> players = new List<CampaignPlayerModel>();
             CampaignSql campaignSql = new CampaignSql();
             players = campaignSql.getPlayers(campaignId);
@@ -148,6 +177,13 @@ namespace DndServer.Controllers
             var response = new BaseResponse();
 
             if (claimAccepted) {
+
+                if (!accessSql.IsCampaignOwner(userId, campaignId))
+                {
+                    response.Success = false;
+                    response.Message = "Only the campaign's GM can delete it";
+                    return StatusCode(StatusCodes.Status403Forbidden, response);
+                }
 
                 CampaignSql campaignSql = new CampaignSql();
                 campaignSql.deleteCampaign(campaignId);
