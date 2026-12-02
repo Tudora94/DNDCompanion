@@ -1,7 +1,12 @@
 package com.tudorEnterprises.dndapp.interfaces
 
 import com.tudorEnterprises.dndapp.dataModels.LiveSessionState
+import com.tudorEnterprises.dndapp.dataModels.requests.AddMonstersRequest
 import com.tudorEnterprises.dndapp.dataModels.requests.AdjustHpRequest
+import com.tudorEnterprises.dndapp.dataModels.requests.AdjustMonsterHpRequest
+import com.tudorEnterprises.dndapp.dataModels.requests.SetInitiativeRequest
+import com.tudorEnterprises.dndapp.dataModels.requests.SetMonsterConditionRequest
+import com.tudorEnterprises.dndapp.dataModels.requests.StartEncounterRequest
 import com.tudorEnterprises.dndapp.dataModels.requests.GiveItemRequest
 import com.tudorEnterprises.dndapp.dataModels.requests.GiveItemToAllRequest
 import com.tudorEnterprises.dndapp.dataModels.requests.MarkNoticesSeenRequest
@@ -40,6 +45,30 @@ interface SessionService {
 
     @POST("api/Session/EndSession")
     suspend fun endSession(@Body request: SimpleSessionRequest): Response<EndSessionResponse>
+
+    @POST("api/Session/StartEncounter")
+    suspend fun startEncounter(@Body request: StartEncounterRequest): Response<SessionActionResponse>
+
+    @POST("api/Session/AddMonsters")
+    suspend fun addMonsters(@Body request: AddMonstersRequest): Response<SessionActionResponse>
+
+    @POST("api/Session/SetInitiative")
+    suspend fun setInitiative(@Body request: SetInitiativeRequest): Response<SessionActionResponse>
+
+    @POST("api/Session/BeginCombat")
+    suspend fun beginCombat(@Body request: SimpleSessionRequest): Response<SessionActionResponse>
+
+    @POST("api/Session/NextTurn")
+    suspend fun nextTurn(@Body request: SimpleSessionRequest): Response<SessionActionResponse>
+
+    @POST("api/Session/AdjustMonsterHp")
+    suspend fun adjustMonsterHp(@Body request: AdjustMonsterHpRequest): Response<SessionActionResponse>
+
+    @POST("api/Session/SetMonsterCondition")
+    suspend fun setMonsterCondition(@Body request: SetMonsterConditionRequest): Response<SessionActionResponse>
+
+    @POST("api/Session/EndCombat")
+    suspend fun endCombat(@Body request: SimpleSessionRequest): Response<SessionActionResponse>
 
     @POST("api/Session/MarkNoticesSeen")
     suspend fun markNoticesSeen(@Body request: MarkNoticesSeenRequest): Response<SessionActionResponse>

@@ -115,6 +115,11 @@ fun LiveSessionPlayerScreen(navController: NavController, campaignId: Int, chara
                             Text("Your character isn't at the table for this session. Ask the DM to add them next time.", fontStyle = FontStyle.Italic, modifier = Modifier.padding(top = 16.dp))
                         }
                         else -> {
+                            state?.encounter?.let { fight ->
+                                item {
+                                    PlayerCombatCard(fight, characterId) { combatantId, value -> run { http.setInitiative(it, combatantId, value) } }
+                                }
+                            }
                             item {
                                 Text(me.name, style = MaterialTheme.typography.headlineSmall, modifier = Modifier.padding(top = 12.dp))
                                 Text("Lvl ${me.level} ${me.className.orEmpty()} · AC ${me.armorClass}", style = MaterialTheme.typography.bodyMedium)
@@ -143,7 +148,7 @@ fun LiveSessionPlayerScreen(navController: NavController, campaignId: Int, chara
                                     }
                                 }
                             }
-                            if (others.isNotEmpty()) {
+                            if (others.isNotEmpty() && state?.encounter == null) {
                                 item { Text("The party", style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 8.dp)) }
                                 items(others, key = { "pc" + it.characterId }) { AttendeeCard(it, onClick = null) }
                             }

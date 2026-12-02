@@ -1,6 +1,9 @@
 package com.tudorEnterprises.dndapp.objects
 
 import com.tudorEnterprises.dndapp.constants.ItemType
+import com.tudorEnterprises.dndapp.dataModels.CombatantState
+import com.tudorEnterprises.dndapp.dataModels.EncounterState
+import com.tudorEnterprises.dndapp.dataModels.requests.NewMonster
 
 /** Small rules used by the live session screens, kept here so they can be unit tested. */
 object LiveSessionLogic {
@@ -32,6 +35,56 @@ object LiveSessionLogic {
             secretSections <= 0 -> type
             secretSections == 1 -> "$type · 1 secret section"
             else -> "$type · $secretSections secret sections"
+        }
+    }
+
+    /**
+     * Who acts after the current combatant: the next one in order, wrapping round, skipping defeated monsters
+     * (the server skips them too). Null if there's no fight or nobody else can act.
+     */
+    fun nextUp(encounter: EncounterState?): CombatantState? {
+        val order = encounter?.combatants.orEmpty()
+        if (encounter == null || !encounter.isFighting || order.isEmpty()) return null
+        val start = order.indexOfFirst { it.id == encounter.currentCombatantId }.coerceAtLeast(0)
+        for (step in 1..order.size) {
+            val candidate = order[(start + step) % order.size]
+            val defeated = candidate.isMonster && candidate.hpStatus == "Down"
+            if (!defeated) return if (candidate.id == encounter.currentCombatantId) null else candidate
+        }
+        return null
+    }
+
+    /** For "d20 + 2": "+ 2", "+ 0", "- 1" */
+    fun signed(n: Int): String = if (n >= 0) "+ $n" else "- ${-n}"
+
+    /** The combat log's round tag: "R2", "Setup" while rolling initiative, or "" outside combat. */
+    fun roundTag(round: Int?): String = when {
+        round == null -> ""
+        round == 0 -> "Setup"
+        else -> "R$round"
+    }
+
+    /** Characters still to enter initiative while it's being rolled. */
+    fun waitingForInitiative(encounter: EncounterState?): Int =
+        if (encounter?.isRolling == true) encounter.combatants.orEmpty().count { !it.isMonster && it.initiative == null } else 0
+
+    /** A monster row in the add-monsters form, as typed. */
+    data class MonsterDraft(val name: String = "", val hp: String = "", val ac: String = "", val bonus: String = "0", val count: String = "1")
+
+    /** Turns a typed monster row into a request, or says what's wrong with it. Same limits as the server. */
+    fun parseMonster(d: MonsterDraft): Pair<NewMonster?, String?> {
+        val name = d.name.trim()
+        val hp = d.hp.trim().toIntOrNull()
+        val ac = d.ac.trim().ifEmpty { "10" }.toIntOrNull()
+        val bonus = d.bonus.trim().ifEmpty { "0" }.removePrefix("+").toIntOrNull()
+        val count = d.count.trim().ifEmpty { "1" }.toIntOrNull()
+        return when {
+            name.isEmpty() || name.length > 90 -> null to "Give each monster a name"
+            hp == null || hp !in 1..9999 -> null to "$name needs HP between 1 and 9999"
+            ac == null || ac !in 0..50 -> null to "$name needs an AC between 0 and 50"
+            bonus == null || bonus !in -10..20 -> null to "$name's initiative bonus must be between -10 and +20"
+            count == null || count !in 1..20 -> null to "Add between 1 and 20 of $name"
+            else -> NewMonster(name, hp, ac, bonus, count) to null
         }
     }
 }

@@ -4,7 +4,13 @@ import android.content.Context
 import android.util.Log
 import com.google.gson.Gson
 import com.tudorEnterprises.dndapp.dataModels.LiveSessionState
+import com.tudorEnterprises.dndapp.dataModels.requests.AddMonstersRequest
 import com.tudorEnterprises.dndapp.dataModels.requests.AdjustHpRequest
+import com.tudorEnterprises.dndapp.dataModels.requests.AdjustMonsterHpRequest
+import com.tudorEnterprises.dndapp.dataModels.requests.NewMonster
+import com.tudorEnterprises.dndapp.dataModels.requests.SetInitiativeRequest
+import com.tudorEnterprises.dndapp.dataModels.requests.SetMonsterConditionRequest
+import com.tudorEnterprises.dndapp.dataModels.requests.StartEncounterRequest
 import com.tudorEnterprises.dndapp.dataModels.requests.GiveItemRequest
 import com.tudorEnterprises.dndapp.dataModels.requests.GiveItemToAllRequest
 import com.tudorEnterprises.dndapp.dataModels.requests.MarkNoticesSeenRequest
@@ -48,6 +54,16 @@ class SessionHttp(val context: Context) {
     suspend fun giveItemToAll(sessionId: Int, itemId: Int) = send { service.giveItemToAll(GiveItemToAllRequest(userId, sessionId, itemId)) }
     suspend fun longRest(sessionId: Int) = send { service.longRest(SimpleSessionRequest(userId, sessionId)) }
     suspend fun markNoticesSeen(sessionId: Int, ids: List<Int>) = send { service.markNoticesSeen(MarkNoticesSeenRequest(userId, sessionId, ids)) }
+
+    // ----- combat -----
+    suspend fun startEncounter(sessionId: Int, monsters: List<NewMonster>) = send { service.startEncounter(StartEncounterRequest(userId, sessionId, monsters)) }
+    suspend fun addMonsters(sessionId: Int, monsters: List<NewMonster>) = send { service.addMonsters(AddMonstersRequest(userId, sessionId, monsters)) }
+    suspend fun setInitiative(sessionId: Int, combatantId: Int, initiative: Int) = send { service.setInitiative(SetInitiativeRequest(userId, sessionId, combatantId, initiative)) }
+    suspend fun beginCombat(sessionId: Int) = send { service.beginCombat(SimpleSessionRequest(userId, sessionId)) }
+    suspend fun nextTurn(sessionId: Int) = send { service.nextTurn(SimpleSessionRequest(userId, sessionId)) }
+    suspend fun adjustMonsterHp(sessionId: Int, combatantId: Int, delta: Int) = send { service.adjustMonsterHp(AdjustMonsterHpRequest(userId, sessionId, combatantId, delta)) }
+    suspend fun setMonsterCondition(sessionId: Int, combatantId: Int, condition: String, on: Boolean) = send { service.setMonsterCondition(SetMonsterConditionRequest(userId, sessionId, combatantId, condition, on)) }
+    suspend fun endCombat(sessionId: Int) = send { service.endCombat(SimpleSessionRequest(userId, sessionId)) }
 
     /** Ends the session; on success returns the recap draft. */
     suspend fun endSession(sessionId: Int): Pair<EndSessionResponse?, String?> = try {

@@ -87,6 +87,9 @@ fun LiveSessionDmScreen(navController: NavController, campaignId: Int) {
         var confirmEnd by remember { mutableStateOf(false) }
         var confirmRest by remember { mutableStateOf(false) }
         var recap by remember { mutableStateOf<EndSessionResponse?>(null) }
+        var selectedMonsterId by remember { mutableStateOf<Int?>(null) }
+        var monsterForm by remember { mutableStateOf<String?>(null) } // "start" or "add"
+        var confirmEndCombat by remember { mutableStateOf(false) }
 
         suspend fun refresh() { http.getLiveSession(campaignId)?.let { state = it } }
 
@@ -148,27 +151,43 @@ fun LiveSessionDmScreen(navController: NavController, campaignId: Int) {
                                 onGive = { item, who -> run { http.giveItem(it, item.id, who.characterId) } },
                                 onGiveAll = { item -> run { http.giveItemToAll(it, item.id) } })
                         }
-                        val logList: LazyListScope.() -> Unit = {
-                            item { RestCard(onLongRest = { confirmRest = true }) }
+                        // Combat, with the log underneath it so a paused fight can be picked back up.
+                        val combatAndLog: LazyListScope.() -> Unit = {
+                            dmCombatSection(
+                                encounter = state?.encounter,
+                                onStart = { monsterForm = "start" },
+                                onAddMonsters = { monsterForm = "add" },
+                                onSetInitiative = { c, value -> run { http.setInitiative(it, c.id, value) } },
+                                onBegin = { run { http.beginCombat(it) } },
+                                onNextTurn = { run { http.nextTurn(it) } },
+                                onEndCombat = { confirmEndCombat = true },
+                                onQuickHp = { c, d ->
+                                    if (c.isMonster) run { http.adjustMonsterHp(it, c.id, d) }
+                                    else c.characterId?.let { id -> run { http.adjustHp(it, id, d) } }
+                                },
+                                onSelect = { c -> if (c.isMonster) selectedMonsterId = c.id else selectedId = c.characterId },
+                                onLongRest = { confirmRest = true }
+                            )
                             logSection(state)
                         }
                         if (wide) {
                             Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                                LiveColumn(Modifier.weight(1.2f)) { party(); lootList() }
-                                LiveColumn(Modifier.weight(1f)) { logList() }
+                                LiveColumn(Modifier.weight(1.1f)) { party(); lootList() }
+                                LiveColumn(Modifier.weight(1f)) { combatAndLog() }
                             }
                         } else {
                             Column(Modifier.fillMaxSize()) {
                                 TabRow(selectedTabIndex = tab) {
-                                    listOf("Party", "Loot", "Log").forEachIndexed { i, label ->
-                                        Tab(selected = tab == i, onClick = { tab = i }, text = { Text(label) })
+                                    listOf("Party", "Combat", "Loot").forEachIndexed { i, label ->
+                                        val fighting = i == 1 && state?.encounter != null
+                                        Tab(selected = tab == i, onClick = { tab = i }, text = { Text(if (fighting) "$label •" else label) })
                                     }
                                 }
                                 LiveColumn(Modifier.weight(1f)) {
                                     when (tab) {
                                         0 -> party()
-                                        1 -> lootList()
-                                        else -> logList()
+                                        1 -> combatAndLog()
+                                        else -> lootList()
                                     }
                                 }
                             }
@@ -191,6 +210,43 @@ fun LiveSessionDmScreen(navController: NavController, campaignId: Int) {
                     onGive = { item -> run { http.giveItem(it, item.id, selected.characterId) } }
                 )
             }
+        }
+
+        val monster = state?.encounter?.combatants.orEmpty().firstOrNull { it.id == selectedMonsterId && it.isMonster }
+        if (monster != null && session != null) {
+            ModalBottomSheet(onDismissRequest = { selectedMonsterId = null }) {
+                MonsterActions(
+                    monster = monster,
+                    amount = amount,
+                    onAmount = { amount = it },
+                    onHp = { delta -> run { http.adjustMonsterHp(it, monster.id, delta) } },
+                    onCondition = { condition, on -> run { http.setMonsterCondition(it, monster.id, condition, on) } }
+                )
+            }
+        }
+
+        monsterForm?.let { mode ->
+            MonsterFormDialog(
+                title = if (mode == "start") "Start combat" else "Add monsters",
+                confirmLabel = if (mode == "start") "Start combat" else "Add",
+                allowEmpty = mode == "start",
+                onDismiss = { monsterForm = null },
+                onConfirm = { monsters ->
+                    monsterForm = null
+                    if (mode == "start") { tab = 1; run { http.startEncounter(it, monsters) } }
+                    else run { http.addMonsters(it, monsters) }
+                }
+            )
+        }
+
+        if (confirmEndCombat) {
+            AlertDialog(
+                onDismissRequest = { confirmEndCombat = false },
+                title = { Text("End combat?") },
+                text = { Text("The fight is summarised in the log and the recap.") },
+                confirmButton = { Button(onClick = { confirmEndCombat = false; run { http.endCombat(it) } }) { Text("End combat") } },
+                dismissButton = { TextButton(onClick = { confirmEndCombat = false }) { Text("Keep fighting") } }
+            )
         }
 
         if (confirmRest) {
@@ -288,20 +344,17 @@ private fun LootRow(item: SessionItem, attendees: List<Attendee>, onGive: (Sessi
     }
 }
 
-@Composable
-private fun RestCard(onLongRest: () -> Unit) {
-    Column(Modifier.padding(top = 12.dp)) {
-        Text("Rest", style = MaterialTheme.typography.labelLarge)
-        OutlinedButton(onClick = onLongRest, modifier = Modifier.fillMaxWidth()) { Text("Long rest") }
-        Text("Short rests arrive with spell slots and Hit Dice.", style = MaterialTheme.typography.bodySmall)
-    }
-}
-
 private fun LazyListScope.logSection(state: LiveSessionState?) {
-    sectionTitle("Session log · newest first")
+    sectionTitle("Combat and session log · newest first")
     val events = state?.events.orEmpty()
     if (events.isEmpty()) item { Text("Nothing yet.", fontStyle = FontStyle.Italic) }
-    items(events, key = { "ev" + it.id }) { Text(it.text, style = MaterialTheme.typography.bodyMedium) }
+    items(events, key = { "ev" + it.id }) { e ->
+        Row {
+            val tag = LiveSessionLogic.roundTag(e.round)
+            if (tag.isNotEmpty()) Text(tag, style = MaterialTheme.typography.labelMedium, modifier = Modifier.width(48.dp).padding(top = 2.dp))
+            Text(e.text, style = MaterialTheme.typography.bodyMedium)
+        }
+    }
     item { Box(Modifier.padding(bottom = 16.dp)) }
 }
 
@@ -317,7 +370,6 @@ internal fun AttendeeActions(
     onCondition: (String, Boolean) -> Unit,
     onGive: (SessionItem) -> Unit
 ) {
-    var other by remember { mutableStateOf("") }
     LazyColumn(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         item {
             Text(attendee.name, style = MaterialTheme.typography.titleLarge)
@@ -328,40 +380,8 @@ internal fun AttendeeActions(
             )
             HpBar(attendee.currentHp, attendee.maxHp, Modifier.padding(vertical = 6.dp))
         }
-        item {
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                listOf(1, 5, 10).forEach { n ->
-                    FilterChip(selected = amount == n && other.isBlank(), onClick = { other = ""; onAmount(n) }, label = { Text("$n") })
-                }
-                OutlinedTextField(
-                    value = other,
-                    onValueChange = { text ->
-                        other = text.filter { it.isDigit() }.take(4)
-                        LiveSessionLogic.parseAmount(other)?.let(onAmount)
-                    },
-                    label = { Text("Other") },
-                    singleLine = true,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                    modifier = Modifier.width(96.dp)
-                )
-            }
-        }
-        item {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button(onClick = { onHp(-amount) }, modifier = Modifier.weight(1f), colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)) { Text("Damage $amount") }
-                Button(onClick = { onHp(amount) }, modifier = Modifier.weight(1f)) { Text("Heal $amount") }
-            }
-        }
-        item {
-            Text("Conditions", style = MaterialTheme.typography.labelLarge)
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                val current = attendee.conditions.orEmpty()
-                STANDARD_CONDITIONS.forEach { c ->
-                    val on = current.any { it.equals(c, ignoreCase = true) }
-                    FilterChip(selected = on, onClick = { onCondition(c, !on) }, label = { Text(c) })
-                }
-            }
-        }
+        item { AmountPad(amount, onAmount, onHp) }
+        item { ConditionToggles(attendee.conditions, onCondition) }
         item { Text("Give an item", style = MaterialTheme.typography.labelLarge) }
         if (loot.isEmpty()) item { Text("No unassigned items.", fontStyle = FontStyle.Italic) }
         items(loot, key = { "give" + it.id }) { item ->
