@@ -13,5 +13,15 @@
         public string FirstName { get => _firstName; set => _firstName = value; }
         public string CharachterName { get => _charachterName; set => _charachterName = value; }
         public long UpdateTime { get => _updateTime; set => _updateTime = value; }
+
+        // Party summary from the character's sheet (defaults when HasSheet is false)
+        public bool HasSheet { get; set; }
+        public string ClassName { get; set; } = "";
+        public int Level { get; set; }
+        public int CurrentHp { get; set; }
+        public int MaxHp { get; set; }
+        public int TempHp { get; set; }
+        public int ArmorClass { get; set; }
+        public List<string> Conditions { get; set; } = new List<string>();
     }
 }

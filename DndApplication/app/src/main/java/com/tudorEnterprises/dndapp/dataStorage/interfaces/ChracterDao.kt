@@ -6,6 +6,7 @@ import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.Upsert
 import com.tudorEnterprises.dndapp.dataStorage.tables.CharacterNameData
+import com.tudorEnterprises.dndapp.dataStorage.tables.CharacterSheetData
 import kotlinx.coroutines.flow.Flow
 
 @Dao
@@ -30,4 +31,16 @@ interface CharacterDao {
 
     @Upsert
     suspend fun upsertCharacter(character: CharacterNameData)
+
+    @Upsert
+    suspend fun upsertSheet(sheet: CharacterSheetData)
+
+    @Query("SELECT * FROM CharacterSheetData WHERE character_id = :characterId")
+    fun getSheetFlow(characterId: Int): Flow<CharacterSheetData?>
+
+    @Query("SELECT * FROM CharacterSheetData WHERE character_id = :characterId")
+    suspend fun getSheet(characterId: Int): CharacterSheetData?
+
+    @Query("DELETE FROM CharacterSheetData WHERE character_id = :characterId")
+    suspend fun deleteSheet(characterId: Int)
 }

@@ -28,6 +28,8 @@ import androidx.navigation.NavController
 import androidx.navigation.compose.rememberNavController
 import com.tudorEnterprises.dndapp.constants.Screen
 import com.tudorEnterprises.dndapp.constants.UserRole
+import com.tudorEnterprises.dndapp.constants.campaignJournalRoute
+import com.tudorEnterprises.dndapp.constants.characterSheetRoute
 import com.tudorEnterprises.dndapp.dataModels.responses.Player
 import com.tudorEnterprises.dndapp.dataStorage.CharacterSqlActivity
 import com.tudorEnterprises.dndapp.dataStorage.tables.CharacterNameData
@@ -125,12 +127,27 @@ fun GetCharacterBaseScreen(navController: NavController, characterId: Int) {
                         }
                     }
                     ElevatedButton(
+                        onClick = { navController.navigate(characterSheetRoute(characterId, character.characterName, canEdit = true)) },
+                        modifier = Modifier.fillMaxWidth().padding(start = 8.dp, top = 16.dp, end = 8.dp)
+                    ) {
+                        Text(text = "Character sheet")
+                    }
+                    ElevatedButton(
                         onClick = {
                             Log.d("CharacterBaseScreen", "Navigating to Campaign Inventory for characterId: ${character.campaignId}")
                             navController.navigate(Screen.CampaignInventory.route + "/${characterId}/${character.characterName}/${UserRole.PLAYER.role}?playerCampaignId=${character.campaignId}")},
                         modifier = Modifier.fillMaxWidth().padding(start = 8.dp, top = 16.dp, end = 8.dp)
                     ) {
                         Text(text = "Inventory")
+                    }
+                    val campaignId = character.campaignId
+                    if (campaignId != null) {
+                        ElevatedButton(
+                            onClick = { navController.navigate(campaignJournalRoute(campaignId, character.campaignName ?: "")) },
+                            modifier = Modifier.fillMaxWidth().padding(start = 8.dp, top = 8.dp, end = 8.dp)
+                        ) {
+                            Text(text = "Campaign journal")
+                        }
                     }
                 }
     }

@@ -12,6 +12,8 @@ import com.tudorEnterprises.dndapp.ui.screens.CreateUserScreen
 import com.tudorEnterprises.dndapp.ui.screens.DMLandingScreen
 import com.tudorEnterprises.dndapp.ui.screens.DmOrPlayerScreen
 import com.tudorEnterprises.dndapp.ui.screens.GetCampaignBaseScreen
+import com.tudorEnterprises.dndapp.ui.screens.CampaignJournalScreen
+import com.tudorEnterprises.dndapp.ui.screens.CharacterSheetScreen
 import com.tudorEnterprises.dndapp.ui.screens.GetCharacterBaseScreen
 import com.tudorEnterprises.dndapp.ui.screens.LoginScreen
 import com.tudorEnterprises.dndapp.ui.screens.PlayerLandingScreen
@@ -53,6 +55,30 @@ fun NavigationController() {
             backStackEntry ->
             val characterId = backStackEntry.arguments?.getInt("characterId") ?: 0
             GetCharacterBaseScreen(navController = navController, characterId = characterId)
+        }
+        composable(route = Screen.CampaignJournal.route + "/{campaignId}?name={name}",
+            arguments = listOf(
+                navArgument("campaignId") { type = NavType.IntType },
+                navArgument("name") { type = NavType.StringType; defaultValue = "" }
+            )) { backStackEntry ->
+            CampaignJournalScreen(
+                navController = navController,
+                campaignId = backStackEntry.arguments?.getInt("campaignId") ?: 0,
+                campaignName = backStackEntry.arguments?.getString("name") ?: ""
+            )
+        }
+        composable(route = Screen.CharacterSheet.route + "/{characterId}/{canEdit}?name={name}",
+            arguments = listOf(
+                navArgument("characterId") { type = NavType.IntType },
+                navArgument("canEdit") { type = NavType.BoolType },
+                navArgument("name") { type = NavType.StringType; defaultValue = "" }
+            )) { backStackEntry ->
+            CharacterSheetScreen(
+                navController = navController,
+                characterId = backStackEntry.arguments?.getInt("characterId") ?: 0,
+                characterName = backStackEntry.arguments?.getString("name") ?: "",
+                canEdit = backStackEntry.arguments?.getBoolean("canEdit") ?: false
+            )
         }
         composable(
             route = Screen.CampaignInventory.route + "/{id}/{name}/{userRole}?playerCampaignId={playerCampaignId}",

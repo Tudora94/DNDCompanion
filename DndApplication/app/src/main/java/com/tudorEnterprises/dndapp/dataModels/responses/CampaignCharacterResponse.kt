@@ -6,4 +6,13 @@ data class CampaignCharacterResponse(
     val firstName: String,
     val charachterName: String,
     val updateTime: Long,
+    // Summary of the character's sheet; defaults when hasSheet is false
+    val hasSheet: Boolean = false,
+    val className: String? = "",
+    val level: Int = 0,
+    val currentHp: Int = 0,
+    val maxHp: Int = 0,
+    val tempHp: Int = 0,
+    val armorClass: Int = 0,
+    val conditions: List<String>? = emptyList(),
 )

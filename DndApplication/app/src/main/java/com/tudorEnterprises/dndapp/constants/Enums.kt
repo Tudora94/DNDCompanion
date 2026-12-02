@@ -10,6 +10,8 @@ enum class Screen(val route: String) {
     Character("Player_Character"),
     CampaignInventory("Campaign_Inventory"),
     InventoryItem("Inventory_Item"),
+    CharacterSheet("Character_Sheet"),
+    CampaignJournal("Campaign_Journal"),
 }
 
 enum class Buttons(val buttonText: String, val buttonRoute: Screen) {
@@ -35,3 +37,16 @@ enum class ItemType(val value: Int, val label: String) {
         fun fromValue(value: Int): ItemType = entries.firstOrNull { it.value == value } ?: ITEM
     }
 }
+/** The standard 5e conditions offered on the character sheet. */
+val STANDARD_CONDITIONS = listOf(
+    "Blinded", "Charmed", "Deafened", "Exhaustion", "Frightened", "Grappled", "Incapacitated", "Invisible",
+    "Paralyzed", "Petrified", "Poisoned", "Prone", "Restrained", "Stunned", "Unconscious"
+)
+
+/** Route to a character's sheet; the name is URL-encoded so names with spaces or slashes are safe. */
+fun characterSheetRoute(characterId: Int, characterName: String, canEdit: Boolean): String =
+    Screen.CharacterSheet.route + "/$characterId/$canEdit?name=" + android.net.Uri.encode(characterName)
+
+/** Route to a campaign's journal; the name is URL-encoded. */
+fun campaignJournalRoute(campaignId: Int, campaignName: String): String =
+    Screen.CampaignJournal.route + "/$campaignId?name=" + android.net.Uri.encode(campaignName)

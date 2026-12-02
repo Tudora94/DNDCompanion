@@ -5,6 +5,7 @@ import com.tudorEnterprises.dndapp.constants.baseUrl
 import com.tudorEnterprises.dndapp.interfaces.CampaignService
 import com.tudorEnterprises.dndapp.interfaces.CharacterService
 import com.tudorEnterprises.dndapp.interfaces.InventoryService
+import com.tudorEnterprises.dndapp.interfaces.JournalService
 import com.tudorEnterprises.dndapp.interfaces.LoginService
 import com.tudorEnterprises.dndapp.networking.JwtHandler
 import okhttp3.OkHttpClient
@@ -80,4 +81,19 @@ object RetroFitHttpCharacterClient {
         }
     }
 
+}
+
+object RetroFitHttpJournalClient {
+    fun create(context: Context): JournalService {
+        val client = OkHttpClient.Builder()
+            .addInterceptor(JwtHandler(context))
+            .build()
+
+        return Retrofit.Builder()
+            .baseUrl(baseUrl)
+            .addConverterFactory(GsonConverterFactory.create())
+            .client(client)
+            .build()
+            .create(JournalService::class.java)
+    }
 }

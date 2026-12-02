@@ -170,7 +170,13 @@ namespace DndServer.Dal
             SqlConnection conn = new SqlConnection();
             connections.SqlOpenConnection(conn);
 
-            string sql = @"SELECT P.Id, username, firstName, CharacterName, UpdateTime FROM DndDb.dbo.PlayerCharacterName AS P JOIN DndDb.dbo.Users AS U ON P.UserId = U.Id JOIN DndDb.dbo.UserDetails AS UD ON P.UserId = UD.userId WHERE CampaignId = @campaignId";
+            string sql = @"SELECT P.Id, username, firstName, CharacterName, P.UpdateTime,
+    S.ClassName, S.Level, S.CurrentHp, S.MaxHp, S.TempHp, S.ArmorClass, S.Conditions
+FROM DndDb.dbo.PlayerCharacterName AS P
+JOIN DndDb.dbo.Users AS U ON P.UserId = U.Id
+JOIN DndDb.dbo.UserDetails AS UD ON P.UserId = UD.userId
+LEFT JOIN DndDb.dbo.CharacterSheet AS S ON S.CharacterId = P.Id
+WHERE CampaignId = @campaignId";
             SqlCommand cmd = new SqlCommand(sql, conn);
 
             cmd.Parameters.Add("@campaignId", SqlDbType.Int).Value = campaignId;
@@ -188,6 +194,17 @@ namespace DndServer.Dal
                 model.FirstName = Convert.ToString(dr[2]);
                 model.CharachterName = Convert.ToString(dr[3]);
                 model.UpdateTime = Convert.ToInt64(dr[4]);
+                if (dr["Level"] != DBNull.Value) // character has a saved sheet
+                {
+                    model.HasSheet = true;
+                    model.ClassName = Convert.ToString(dr["ClassName"]) ?? "";
+                    model.Level = Convert.ToInt32(dr["Level"]);
+                    model.CurrentHp = Convert.ToInt32(dr["CurrentHp"]);
+                    model.MaxHp = Convert.ToInt32(dr["MaxHp"]);
+                    model.TempHp = Convert.ToInt32(dr["TempHp"]);
+                    model.ArmorClass = Convert.ToInt32(dr["ArmorClass"]);
+                    model.Conditions = CharacterSheetSql.SplitConditions(Convert.ToString(dr["Conditions"]));
+                }
 
                 players.Add(model);
             }
@@ -227,11 +244,16 @@ namespace DndServer.Dal
             SqlConnection conn = new SqlConnection();
             connections.SqlOpenConnection(conn);
 
-            string Sql = @"  DELETE FROM DndDb.dbo.CampaignSourceData WHERE CampaignId = @CampaignId;
+            // All-or-nothing: if any delete fails (e.g. the campaign still has inventory items), nothing is removed.
+            string Sql = @"SET XACT_ABORT ON;
+  BEGIN TRANSACTION;
+  DELETE FROM DndDb.dbo.CampaignSourceData WHERE CampaignId = @CampaignId;
   DELETE FROM DndDb.dbo.CampaignData WHERE CampaignId = @CampaignId;
   UPDATE DndDb.dbo.PlayerCharacterName SET CampaignId = NULL WHERE CampaignId = @CampaignID;
   DELETE FROM DndDb.dbo.CampaignRoomCode WHERE CampaignId = @CampaignID;
-  DELETE FROM DndDb.dbo.CampaignName WHERE Id = @CampaignId;";
+  DELETE FROM DndDb.dbo.CampaignJournalEntry WHERE CampaignId = @CampaignId;
+  DELETE FROM DndDb.dbo.CampaignName WHERE Id = @CampaignId;
+  COMMIT;";
 
             var cmd = new SqlCommand(Sql, conn);
             cmd.Parameters.Add("@CampaignId", SqlDbType.Int).Value = campaignId;

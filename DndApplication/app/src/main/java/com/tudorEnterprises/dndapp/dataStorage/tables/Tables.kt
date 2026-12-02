@@ -29,7 +29,24 @@ data class CampaignCharactersData (
     val campaignId: Int?,
     val playerId: Int?,
     val characterName: String?,
-    val updateTime: Long = 0
+    val updateTime: Long = 0,
+    // Summary of the character's sheet for the DM's party view
+    val hasSheet: Boolean = false,
+    val className: String? = null,
+    val level: Int = 0,
+    val currentHp: Int = 0,
+    val maxHp: Int = 0,
+    val tempHp: Int = 0,
+    val armorClass: Int = 0,
+    val conditions: String? = null
+)
+
+/** A cached character sheet, stored as the server's JSON (see CharacterSheetStore.kt). */
+@Entity
+data class CharacterSheetData (
+    @PrimaryKey @ColumnInfo(name = "character_id") val characterId: Int,
+    @ColumnInfo(name = "sheet_json") val sheetJson: String,
+    @ColumnInfo(name = "update_time") val updateTime: Long = 0
 )
 
 @Entity
