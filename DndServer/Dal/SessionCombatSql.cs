@@ -89,12 +89,24 @@ JOIN DndDb.dbo.Encounter AS E ON C.EncounterId = E.Id WHERE C.Id = @c", conn);
                 using var tx = conn.BeginTransaction(IsolationLevel.Serializable);
                 if (!SessionLive(conn, tx, req.SessionId)) return "This session isn't live";
                 if (ActiveEncounterId(conn, tx, req.SessionId) != null) return "A fight is already under way";
+                var monsters = req.Monsters;
+                Prep.Models.PreparedEncounter? prepared = null;
+                if (req.PreparedEncounterId != null)
+                {
+                    prepared = PrepSql.LoadOne(conn, tx, CampaignOfSession(conn, tx, req.SessionId), req.PreparedEncounterId.Value);
+                    if (prepared == null) return "That prepared encounter isn't in this campaign";
+                    monsters = prepared.Monsters.Concat(req.Monsters).ToList();
+                    using var bump = new SqlCommand("UPDATE DndDb.dbo.PreparedEncounter SET TimesRun = TimesRun + 1 WHERE Id = @p", conn, tx);
+                    bump.Parameters.Add("@p", SqlDbType.Int).Value = prepared.Id;
+                    bump.ExecuteNonQuery();
+                }
                 var now = NowMs();
                 int encounterId;
-                using (var cmd = new SqlCommand(@"INSERT INTO DndDb.dbo.Encounter (SessionId, Status, Round, StartedTime) OUTPUT INSERTED.Id VALUES (@s, 1, 1, @now)", conn, tx))
+                using (var cmd = new SqlCommand(@"INSERT INTO DndDb.dbo.Encounter (SessionId, Status, Round, StartedTime, PreparedEncounterId) OUTPUT INSERTED.Id VALUES (@s, 1, 1, @now, @p)", conn, tx))
                 {
                     cmd.Parameters.Add("@s", SqlDbType.Int).Value = req.SessionId;
                     cmd.Parameters.Add("@now", SqlDbType.BigInt).Value = now;
+                    cmd.Parameters.Add("@p", SqlDbType.Int).Value = (object?)prepared?.Id ?? DBNull.Value;
                     encounterId = Convert.ToInt32(cmd.ExecuteScalar());
                 }
                 using (var cmd = new SqlCommand(@"INSERT INTO DndDb.dbo.Combatant (EncounterId, Kind, CharacterId, Name, InitiativeBonus, JoinedOrder)
@@ -107,8 +119,9 @@ WHERE A.SessionId = @s", conn, tx))
                     cmd.Parameters.Add("@s", SqlDbType.Int).Value = req.SessionId;
                     cmd.ExecuteNonQuery();
                 }
-                AddEvent(conn, tx, req.SessionId, SessionEventKind.General, null, req.UserId, null, "Combat started. Roll initiative!", false, now);
-                InsertMonsters(conn, tx, req.SessionId, encounterId, req.UserId, req.Monsters, now);
+                AddEvent(conn, tx, req.SessionId, SessionEventKind.General, null, req.UserId, null,
+                    prepared != null ? $"Combat started: {prepared.Name}. Roll initiative!" : "Combat started. Roll initiative!", false, now);
+                InsertMonsters(conn, tx, req.SessionId, encounterId, req.UserId, monsters, now);
                 Touch(conn, tx, req.SessionId, now);
                 tx.Commit();
                 return null;
@@ -381,12 +394,13 @@ WHERE Id = @c AND EncounterId = @e AND Kind = 1", conn, tx))
         {
             var encounterId = ActiveEncounterId(conn, tx, sessionId);
             if (encounterId == null) return false;
-            int round, status;
-            using (var cmd = new SqlCommand("SELECT Round, Status FROM DndDb.dbo.Encounter WHERE Id = @e", conn, tx))
+            int round, status; string? place;
+            using (var cmd = new SqlCommand(@"SELECT E.Round, E.Status, P.Name FROM DndDb.dbo.Encounter AS E
+LEFT JOIN DndDb.dbo.PreparedEncounter AS P ON E.PreparedEncounterId = P.Id WHERE E.Id = @e", conn, tx))
             {
                 cmd.Parameters.Add("@e", SqlDbType.Int).Value = encounterId.Value;
                 using var r = cmd.ExecuteReader();
-                r.Read(); round = r.GetInt32(0); status = r.GetByte(1);
+                r.Read(); round = r.GetInt32(0); status = r.GetByte(1); place = r.IsDBNull(2) ? null : r.GetString(2);
             }
             var defeated = new List<string>();
             using (var cmd = new SqlCommand("SELECT Name FROM DndDb.dbo.Combatant WHERE EncounterId = @e AND Kind = 1 AND Hp <= 0 ORDER BY SortOrder", conn, tx))
@@ -405,8 +419,15 @@ WHERE Id = @c AND EncounterId = @e AND Kind = 1", conn, tx))
                 cmd.ExecuteNonQuery();
             }
             AddEvent(conn, tx, sessionId, SessionEventKind.General, null, userId, null,
-                $"Fought for {rounds} round{(rounds == 1 ? "" : "s")}" + (defeated.Count > 0 ? $"; defeated {string.Join(", ", defeated)}." : "."), true, now);
+                (place != null ? $"Fought the {place} encounter for " : "Fought for ") + $"{rounds} round{(rounds == 1 ? "" : "s")}" + (defeated.Count > 0 ? $"; defeated {string.Join(", ", defeated)}." : "."), true, now);
             return true;
+        }
+
+        static int CampaignOfSession(SqlConnection conn, SqlTransaction tx, int sessionId)
+        {
+            using var cmd = new SqlCommand("SELECT CampaignId FROM DndDb.dbo.CampaignSession WHERE Id = @s", conn, tx);
+            cmd.Parameters.Add("@s", SqlDbType.Int).Value = sessionId;
+            return Convert.ToInt32(cmd.ExecuteScalar());
         }
 
         static bool SessionLive(SqlConnection conn, SqlTransaction tx, int sessionId)

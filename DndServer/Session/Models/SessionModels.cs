@@ -35,6 +35,8 @@ namespace DndServer.Session.Models
         public int ItemType { get; set; }
         /// <summary>Only sent to the DM: how many secret sections the item has.</summary>
         public int SectionCount { get; set; }
+        /// <summary>Only sent to the DM: the prepared encounter this loot was set aside for, if any.</summary>
+        public string? PreparedFor { get; set; }
     }
 
     public class Attendee

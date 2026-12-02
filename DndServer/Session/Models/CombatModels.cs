@@ -62,6 +62,8 @@ namespace DndServer.Session.Models
 
     public class StartEncounterRequest : SessionRequest
     {
+        /// <summary>Optional: start from a prepared encounter (its monsters are added before any in Monsters).</summary>
+        public int? PreparedEncounterId { get; set; }
         public List<NewMonster> Monsters { get; set; } = new List<NewMonster>();
     }
 
