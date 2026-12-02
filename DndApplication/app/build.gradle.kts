@@ -8,11 +8,11 @@ plugins {
 }
 
 android {
-    namespace = "com.tudorEnterprises.dndapp"
+    namespace = "com.tudorEnterprises.bagofholding"
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "com.example.dndapplication"
+        applicationId = "com.tudorEnterprises.bagofholding"
         minSdk = 26
         targetSdk = 35
         versionCode = 3
