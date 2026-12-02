@@ -252,20 +252,7 @@ internal fun MonsterFormDialog(title: String, confirmLabel: String, allowEmpty: 
         title = { Text(title) },
         text = {
             LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                itemsIndexed(rows) { i, row ->
-                    fun update(r: MonsterDraft) { rows = rows.toMutableList().also { it[i] = r } }
-                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        OutlinedTextField(value = row.name, onValueChange = { update(row.copy(name = it.take(90))) }, label = { Text("Monster (e.g. Skeleton)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                            NumberBox("HP", row.hp, Modifier.weight(1f)) { update(row.copy(hp = it)) }
-                            NumberBox("AC", row.ac, Modifier.weight(1f)) { update(row.copy(ac = it)) }
-                            NumberBox("Init +", row.bonus, Modifier.weight(1f), allowMinus = true) { update(row.copy(bonus = it)) }
-                            NumberBox("How many", row.count, Modifier.weight(1f)) { update(row.copy(count = it)) }
-                        }
-                        if (rows.size > 1) TextButton(onClick = { rows = rows.toMutableList().also { it.removeAt(i) } }) { Text("Remove") }
-                    }
-                }
-                item { TextButton(onClick = { rows = rows + MonsterDraft() }) { Text("+ Another kind of monster") } }
+                monsterRowsEditor(rows, onRows = { rows = it })
                 if (allowEmpty) item { Text("Leave the name blank to start with just the party.", style = MaterialTheme.typography.bodySmall) }
                 error?.let { item { Text(it, color = MaterialTheme.colorScheme.error) } }
             }
@@ -284,6 +271,24 @@ internal fun MonsterFormDialog(title: String, confirmLabel: String, allowEmpty: 
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } }
     )
+}
+
+/** Editable monster rows (name, HP, AC, initiative bonus, how many), shared by the combat form and encounter prep. */
+internal fun LazyListScope.monsterRowsEditor(rows: List<MonsterDraft>, onRows: (List<MonsterDraft>) -> Unit, minRows: Int = 1) {
+    itemsIndexed(rows) { i, row ->
+        fun update(r: MonsterDraft) = onRows(rows.toMutableList().also { it[i] = r })
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            OutlinedTextField(value = row.name, onValueChange = { update(row.copy(name = it.take(90))) }, label = { Text("Monster (e.g. Skeleton)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                NumberBox("HP", row.hp, Modifier.weight(1f)) { update(row.copy(hp = it)) }
+                NumberBox("AC", row.ac, Modifier.weight(1f)) { update(row.copy(ac = it)) }
+                NumberBox("Init +", row.bonus, Modifier.weight(1f), allowMinus = true) { update(row.copy(bonus = it)) }
+                NumberBox("How many", row.count, Modifier.weight(1f)) { update(row.copy(count = it)) }
+            }
+            if (rows.size > minRows) TextButton(onClick = { onRows(rows.toMutableList().also { it.removeAt(i) }) }) { Text("Remove") }
+        }
+    }
+    item { TextButton(onClick = { onRows(rows + MonsterDraft()) }) { Text(if (rows.isEmpty()) "+ Add a monster" else "+ Another kind of monster") } }
 }
 
 @Composable

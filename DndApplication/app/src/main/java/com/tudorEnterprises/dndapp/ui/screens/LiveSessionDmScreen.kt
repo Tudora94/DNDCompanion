@@ -50,6 +50,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
+import com.tudorEnterprises.dndapp.networking.PrepHttp
+import com.tudorEnterprises.dndapp.dataModels.PreparedEncounter
 import com.tudorEnterprises.dndapp.constants.LIVE_POLL_MS
 import com.tudorEnterprises.dndapp.constants.STANDARD_CONDITIONS
 import com.tudorEnterprises.dndapp.dataModels.Attendee
@@ -90,6 +92,15 @@ fun LiveSessionDmScreen(navController: NavController, campaignId: Int) {
         var selectedMonsterId by remember { mutableStateOf<Int?>(null) }
         var monsterForm by remember { mutableStateOf<String?>(null) } // "start" or "add"
         var confirmEndCombat by remember { mutableStateOf(false) }
+        var preparedChoices by remember { mutableStateOf<List<PreparedEncounter>?>(null) }
+
+        /** Offer prepared encounters if there are any, otherwise go straight to the custom fight form. */
+        fun startCombat() {
+            scope.launch {
+                val prepared = PrepHttp(context).getEncounters(campaignId).orEmpty()
+                if (prepared.isEmpty()) monsterForm = "start" else preparedChoices = prepared
+            }
+        }
 
         suspend fun refresh() { http.getLiveSession(campaignId)?.let { state = it } }
 
@@ -155,7 +166,7 @@ fun LiveSessionDmScreen(navController: NavController, campaignId: Int) {
                         val combatAndLog: LazyListScope.() -> Unit = {
                             dmCombatSection(
                                 encounter = state?.encounter,
-                                onStart = { monsterForm = "start" },
+                                onStart = { startCombat() },
                                 onAddMonsters = { monsterForm = "add" },
                                 onSetInitiative = { c, value -> run { http.setInitiative(it, c.id, value) } },
                                 onBegin = { run { http.beginCombat(it) } },
@@ -223,6 +234,15 @@ fun LiveSessionDmScreen(navController: NavController, campaignId: Int) {
                     onCondition = { condition, on -> run { http.setMonsterCondition(it, monster.id, condition, on) } }
                 )
             }
+        }
+
+        preparedChoices?.let { choices ->
+            StartCombatChooser(
+                encounters = choices,
+                onPrepared = { e -> preparedChoices = null; tab = 1; run { http.startEncounter(it, emptyList(), e.id) } },
+                onCustom = { preparedChoices = null; monsterForm = "start" },
+                onDismiss = { preparedChoices = null }
+            )
         }
 
         monsterForm?.let { mode ->
@@ -329,6 +349,7 @@ private fun LootRow(item: SessionItem, attendees: List<Attendee>, onGive: (Sessi
         Column(Modifier.padding(12.dp)) {
             Text(item.name, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
             Text(LiveSessionLogic.lootLabel(item.itemType, item.sectionCount), style = MaterialTheme.typography.bodySmall)
+            if (!item.preparedFor.isNullOrBlank()) Text("From: ${item.preparedFor}", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 8.dp)) {
                 Box {
                     OutlinedButton(onClick = { picking = true }) { Text("Give to…") }

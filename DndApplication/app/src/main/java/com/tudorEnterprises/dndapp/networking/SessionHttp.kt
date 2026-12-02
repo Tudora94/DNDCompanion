@@ -56,7 +56,8 @@ class SessionHttp(val context: Context) {
     suspend fun markNoticesSeen(sessionId: Int, ids: List<Int>) = send { service.markNoticesSeen(MarkNoticesSeenRequest(userId, sessionId, ids)) }
 
     // ----- combat -----
-    suspend fun startEncounter(sessionId: Int, monsters: List<NewMonster>) = send { service.startEncounter(StartEncounterRequest(userId, sessionId, monsters)) }
+    suspend fun startEncounter(sessionId: Int, monsters: List<NewMonster>, preparedEncounterId: Int? = null) =
+        send { service.startEncounter(StartEncounterRequest(userId, sessionId, monsters, preparedEncounterId)) }
     suspend fun addMonsters(sessionId: Int, monsters: List<NewMonster>) = send { service.addMonsters(AddMonstersRequest(userId, sessionId, monsters)) }
     suspend fun setInitiative(sessionId: Int, combatantId: Int, initiative: Int) = send { service.setInitiative(SetInitiativeRequest(userId, sessionId, combatantId, initiative)) }
     suspend fun beginCombat(sessionId: Int) = send { service.beginCombat(SimpleSessionRequest(userId, sessionId)) }

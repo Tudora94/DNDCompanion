@@ -87,4 +87,11 @@ object LiveSessionLogic {
             else -> NewMonster(name, hp, ac, bonus, count) to null
         }
     }
+
+    /** "2× Skeleton, Drowned Priest", or "No monsters" */
+    fun monsterSummary(monsters: List<NewMonster>?): String =
+        monsters.orEmpty().joinToString(", ") { if (it.count > 1) "${it.count}× ${it.name}" else it.name }.ifEmpty { "No monsters" }
+
+    /** A saved monster back into an editable form row. */
+    fun toDraft(m: NewMonster): MonsterDraft = MonsterDraft(m.name, m.hp.toString(), m.armorClass.toString(), m.initiativeBonus.toString(), m.count.toString())
 }

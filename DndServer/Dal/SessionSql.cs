@@ -127,17 +127,18 @@ WHERE SessionId = @sessionId ORDER BY Id DESC", conn))
                         }
                     }
                     using (var cmd = new SqlCommand(@"SELECT I.Id, I.ItemName, I.ItemType,
-    (SELECT COUNT(*) FROM DndDb.dbo.InventoryItemSection AS X WHERE X.ItemId = I.Id AND X.IsRevealed = 0)
+    (SELECT COUNT(*) FROM DndDb.dbo.InventoryItemSection AS X WHERE X.ItemId = I.Id AND X.IsRevealed = 0), P.Name
 FROM DndDb.dbo.Inventory AS I
 JOIN DndDb.dbo.CampaignName AS C ON I.CampaignId = C.Id AND I.UserId = C.UserId
+LEFT JOIN DndDb.dbo.PreparedEncounter AS P ON I.PreparedEncounterId = P.Id
 WHERE I.CampaignId = @campaignId AND I.PlayerId IS NULL
-ORDER BY I.ItemName", conn))
+ORDER BY CASE WHEN P.Name IS NULL THEN 1 ELSE 0 END, P.Name, I.ItemName", conn))
                     {
                         cmd.Parameters.Add("@campaignId", SqlDbType.Int).Value = session.CampaignId;
                         using var r = cmd.ExecuteReader();
                         while (r.Read())
                         {
-                            response.Loot.Add(new SessionItem { Id = r.GetInt32(0), Name = r.GetString(1), ItemType = r.GetByte(2), SectionCount = r.GetInt32(3) });
+                            response.Loot.Add(new SessionItem { Id = r.GetInt32(0), Name = r.GetString(1), ItemType = r.GetByte(2), SectionCount = r.GetInt32(3), PreparedFor = r.IsDBNull(4) ? null : r.GetString(4) });
                         }
                     }
                 }
@@ -451,6 +452,120 @@ UPDATE DndDb.dbo.PlayerCharacterName SET UpdateTime = @t WHERE Id = @c;", conn, 
             }
         }
 
+        /// <summary>
+        /// After the DM reveals a secret section: if the item's holder is at a live session in its campaign, pop up
+        /// "Something new about {item}" on their phone and log it. Best effort; the reveal itself already happened.
+        /// </summary>
+        public void NotifyReveal(int sectionId)
+        {
+            try
+            {
+                using var conn = Open();
+                using var tx = conn.BeginTransaction();
+                int sessionId, characterId, dmUserId; string itemName, sectionTitle, characterName;
+                using (var cmd = new SqlCommand(@"SELECT S.Id, I.PlayerId, I.UserId, I.ItemName, X.Title, P.CharacterName
+FROM DndDb.dbo.InventoryItemSection AS X
+JOIN DndDb.dbo.Inventory AS I ON X.ItemId = I.Id
+JOIN DndDb.dbo.PlayerCharacterName AS P ON I.PlayerId = P.Id
+JOIN DndDb.dbo.CampaignSession AS S ON S.CampaignId = I.CampaignId AND S.Status = 1
+JOIN DndDb.dbo.SessionAttendee AS A ON A.SessionId = S.Id AND A.CharacterId = I.PlayerId
+WHERE X.Id = @x AND X.IsRevealed = 1", conn, tx))
+                {
+                    cmd.Parameters.Add("@x", SqlDbType.Int).Value = sectionId;
+                    using var r = cmd.ExecuteReader();
+                    if (!r.Read()) return;
+                    sessionId = r.GetInt32(0); characterId = r.GetInt32(1); dmUserId = r.GetInt32(2);
+                    itemName = r.GetString(3); sectionTitle = r.GetString(4); characterName = r.GetString(5);
+                }
+                var now = NowMs();
+                Notify(conn, tx, sessionId, characterId, $"Something new about {itemName}", sectionTitle, now);
+                AddEvent(conn, tx, sessionId, SessionEventKind.Item, characterId, dmUserId, null,
+                    $"Revealed to {characterName}: {itemName}" + (sectionTitle.Length > 0 ? $" ({sectionTitle})." : "."), true, now);
+                Touch(conn, tx, sessionId, now);
+                tx.Commit();
+            }
+            catch
+            {
+                // The reveal is saved either way; a missed pop-up isn't worth failing it for.
+            }
+        }
+
+        /// <summary>
+        /// Gives every character in the campaign their own copy of an item the DM created that nobody holds, secret
+        /// sections included. If a session is live, attendees get a pop-up and it's logged.
+        /// </summary>
+        public string? GiveItemToCampaign(int campaignId, int dmUserId, int itemId)
+        {
+            try
+            {
+                using var conn = Open();
+                using var tx = conn.BeginTransaction();
+                string name; int type;
+                using (var cmd = new SqlCommand(@"SELECT ItemName, ItemType FROM DndDb.dbo.Inventory WITH (UPDLOCK, HOLDLOCK)
+WHERE Id = @i AND UserId = @u AND CampaignId = @c AND PlayerId IS NULL", conn, tx))
+                {
+                    cmd.Parameters.Add("@i", SqlDbType.Int).Value = itemId;
+                    cmd.Parameters.Add("@u", SqlDbType.Int).Value = dmUserId;
+                    cmd.Parameters.Add("@c", SqlDbType.Int).Value = campaignId;
+                    using var r = cmd.ExecuteReader();
+                    if (!r.Read()) return "That item isn't available to give";
+                    name = r.GetString(0); type = r.GetByte(1);
+                }
+                var characters = new List<(int id, string name)>();
+                using (var cmd = new SqlCommand("SELECT Id, CharacterName FROM DndDb.dbo.PlayerCharacterName WHERE CampaignId = @c ORDER BY CharacterName", conn, tx))
+                {
+                    cmd.Parameters.Add("@c", SqlDbType.Int).Value = campaignId;
+                    using var r = cmd.ExecuteReader();
+                    while (r.Read()) characters.Add((r.GetInt32(0), r.GetString(1)));
+                }
+                if (characters.Count == 0) return "No characters have joined this campaign yet";
+                int? liveSessionId = null;
+                var attending = new HashSet<int>();
+                using (var cmd = new SqlCommand(@"SELECT S.Id, A.CharacterId FROM DndDb.dbo.CampaignSession AS S
+LEFT JOIN DndDb.dbo.SessionAttendee AS A ON A.SessionId = S.Id WHERE S.CampaignId = @c AND S.Status = 1", conn, tx))
+                {
+                    cmd.Parameters.Add("@c", SqlDbType.Int).Value = campaignId;
+                    using var r = cmd.ExecuteReader();
+                    while (r.Read()) { liveSessionId = r.GetInt32(0); if (!r.IsDBNull(1)) attending.Add(r.GetInt32(1)); }
+                }
+                var now = NowMs();
+                for (int i = 0; i < characters.Count; i++)
+                {
+                    var copyId = i == 0 ? itemId : CopyItem(conn, tx, itemId);
+                    Assign(conn, tx, copyId, characters[i].id);
+                    if (liveSessionId != null && attending.Contains(characters[i].id))
+                        Notify(conn, tx, liveSessionId.Value, characters[i].id, "You received: " + name, ItemTypeName(type), now);
+                }
+                if (liveSessionId != null)
+                {
+                    AddEvent(conn, tx, liveSessionId.Value, SessionEventKind.Item, null, dmUserId, null,
+                        $"Everyone in the campaign received a {name} ({string.Join(", ", characters.Select(c => c.name))}).", true, now);
+                    Touch(conn, tx, liveSessionId.Value, now);
+                }
+                tx.Commit();
+                return null;
+            }
+            catch
+            {
+                return "Couldn't give the item";
+            }
+        }
+
+        public bool IsSectionRevealed(int sectionId)
+        {
+            try
+            {
+                using var conn = Open();
+                using var cmd = new SqlCommand("SELECT IsRevealed FROM DndDb.dbo.InventoryItemSection WHERE Id = @x", conn);
+                cmd.Parameters.Add("@x", SqlDbType.Int).Value = sectionId;
+                return cmd.ExecuteScalar() is bool b && b;
+            }
+            catch
+            {
+                return false;
+            }
+        }
+
         public bool MarkNoticesSeen(int sessionId, int userId, List<int> noticeIds)
         {
             if (noticeIds.Count == 0) return true;
@@ -540,7 +655,8 @@ WHERE I.Id = @i AND I.UserId = @u AND I.PlayerId IS NULL AND S.Id = @s AND S.Sta
 
         static void Assign(SqlConnection conn, SqlTransaction tx, int itemId, int characterId)
         {
-            using var cmd = new SqlCommand("UPDATE DndDb.dbo.Inventory SET PlayerId = @c, UpdateTime = @t WHERE Id = @i", conn, tx);
+            // Handed out, so it's no longer set aside for a prepared encounter.
+            using var cmd = new SqlCommand("UPDATE DndDb.dbo.Inventory SET PlayerId = @c, PreparedEncounterId = NULL, UpdateTime = @t WHERE Id = @i", conn, tx);
             cmd.Parameters.Add("@c", SqlDbType.Int).Value = characterId;
             cmd.Parameters.Add("@t", SqlDbType.BigInt).Value = NowSeconds();
             cmd.Parameters.Add("@i", SqlDbType.Int).Value = itemId;
