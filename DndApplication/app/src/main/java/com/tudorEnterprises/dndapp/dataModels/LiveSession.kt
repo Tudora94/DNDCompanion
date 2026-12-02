@@ -79,7 +79,9 @@ data class SessionItem(
     val name: String,
     val itemType: Int = 0,
     /** Only sent to the DM. */
-    val sectionCount: Int = 0
+    val sectionCount: Int = 0,
+    /** Only sent to the DM: the prepared encounter this loot was set aside for. */
+    val preparedFor: String? = null
 )
 
 /** [round] is the combat round, 0 while rolling initiative, null outside combat. */

@@ -9,7 +9,7 @@ data class SimpleSessionRequest(val userId: Int, val sessionId: Int)
 data class MarkNoticesSeenRequest(val userId: Int, val sessionId: Int, val noticeIds: List<Int>)
 
 data class NewMonster(val name: String, val hp: Int, val armorClass: Int, val initiativeBonus: Int, val count: Int)
-data class StartEncounterRequest(val userId: Int, val sessionId: Int, val monsters: List<NewMonster>)
+data class StartEncounterRequest(val userId: Int, val sessionId: Int, val monsters: List<NewMonster>, val preparedEncounterId: Int? = null)
 data class AddMonstersRequest(val userId: Int, val sessionId: Int, val monsters: List<NewMonster>)
 data class SetInitiativeRequest(val userId: Int, val sessionId: Int, val combatantId: Int, val initiative: Int)
 data class AdjustMonsterHpRequest(val userId: Int, val sessionId: Int, val combatantId: Int, val delta: Int)

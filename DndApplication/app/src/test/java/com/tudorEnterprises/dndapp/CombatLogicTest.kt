@@ -75,3 +75,18 @@ class CombatLogicTest {
         assertEquals(2, state.events!![0].round)
     }
 }
+
+class PrepLogicTest {
+    @org.junit.Test
+    fun monsterSummary() {
+        val monsters = listOf(com.tudorEnterprises.dndapp.dataModels.requests.NewMonster("Skeleton", 13, 13, 2, 2), com.tudorEnterprises.dndapp.dataModels.requests.NewMonster("Drowned Priest", 27, 12, 0, 1))
+        org.junit.Assert.assertEquals("2× Skeleton, Drowned Priest", LiveSessionLogic.monsterSummary(monsters))
+        org.junit.Assert.assertEquals("No monsters", LiveSessionLogic.monsterSummary(emptyList()))
+    }
+
+    @org.junit.Test
+    fun savedMonstersRoundTripThroughTheForm() {
+        val m = com.tudorEnterprises.dndapp.dataModels.requests.NewMonster("Bandit", 11, 12, -1, 4)
+        org.junit.Assert.assertEquals(m, LiveSessionLogic.parseMonster(LiveSessionLogic.toDraft(m)).first)
+    }
+}

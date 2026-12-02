@@ -19,6 +19,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import com.tudorEnterprises.dndapp.constants.preparedEncountersRoute
 import com.tudorEnterprises.dndapp.networking.SessionHttp
 import com.tudorEnterprises.dndapp.constants.liveSessionDmRoute
 import androidx.compose.runtime.rememberCoroutineScope
@@ -208,6 +209,12 @@ fun GetCampaignBaseScreen(navController: NavController, campaignId: Int) {
                     modifier = Modifier.fillMaxWidth().padding(start = 8.dp, top = 8.dp, end = 8.dp)
                 ) {
                     Text(text = "Journal")
+                }
+                ElevatedButton(
+                    onClick = { navController.navigate(preparedEncountersRoute(campaignId, campaign.campaignName)) },
+                    modifier = Modifier.fillMaxWidth().padding(start = 8.dp, top = 8.dp, end = 8.dp)
+                ) {
+                    Text(text = "Prepared encounters")
                 }
                 Button(
                     onClick = {

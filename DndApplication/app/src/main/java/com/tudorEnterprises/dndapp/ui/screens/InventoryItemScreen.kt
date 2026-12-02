@@ -2,6 +2,8 @@ package com.tudorEnterprises.dndapp.ui.screens
 
 import android.content.Context
 import android.util.Log
+import androidx.compose.runtime.rememberCoroutineScope
+import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -215,6 +217,20 @@ fun GetInventoryItemScreen(
                             }
 
                         }
+                    }
+                    // Handouts often go to the whole party: each character gets their own copy, secret sections included.
+                    if (inventory?.characterId == null && inventory?.itemId != 0 && campaignId != null) {
+                        val giveScope = rememberCoroutineScope()
+                        TextButton(
+                            onClick = {
+                                giveScope.launch {
+                                    val error = InventoryHttp(context).giveItemToCampaign(inventoryItemId, campaignId)
+                                    Toast.makeText(context, error ?: "Everyone in the campaign has their own copy", Toast.LENGTH_SHORT).show()
+                                    if (error == null) refreshItem(context, inventorySql, userRole, campaignId, characterId)
+                                }
+                            },
+                            modifier = Modifier.padding(horizontal = 8.dp)
+                        ) { Text("Give a copy to everyone in the campaign") }
                     }
                 }
                 LazyColumn(
