@@ -13,6 +13,12 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import kotlinx.coroutines.delay
+import com.tudorEnterprises.dndapp.networking.SessionHttp
+import com.tudorEnterprises.dndapp.constants.liveSessionPlayerRoute
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Button
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -51,6 +57,7 @@ fun GetCharacterBaseScreen(navController: NavController, characterId: Int) {
     DndApplicationTheme {
 
     var showDialog by remember { mutableStateOf(false) }
+    var liveInCampaign by remember { mutableStateOf(false) }
     var roomCode by remember { mutableStateOf("") }
 
     val character by characterSql.getCharacterByIdFlow(characterId)
@@ -142,6 +149,23 @@ fun GetCharacterBaseScreen(navController: NavController, characterId: Int) {
                     }
                     val campaignId = character.campaignId
                     if (campaignId != null) {
+                        // Check every few seconds whether the DM has started a session with this character at the table.
+                        LaunchedEffect(campaignId) {
+                            while (true) {
+                                val live = SessionHttp(context).getLiveSession(campaignId)
+                                if (live != null) liveInCampaign = live.attendees.orEmpty().any { it.characterId == characterId }
+                                delay(5000)
+                            }
+                        }
+                        if (liveInCampaign) {
+                            Button(
+                                onClick = { navController.navigate(liveSessionPlayerRoute(campaignId, characterId)) },
+                                colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error),
+                                modifier = Modifier.fillMaxWidth().padding(start = 8.dp, top = 16.dp, end = 8.dp)
+                            ) {
+                                Text(text = "Session live: join")
+                            }
+                        }
                         ElevatedButton(
                             onClick = { navController.navigate(campaignJournalRoute(campaignId, character.campaignName ?: "")) },
                             modifier = Modifier.fillMaxWidth().padding(start = 8.dp, top = 8.dp, end = 8.dp)
