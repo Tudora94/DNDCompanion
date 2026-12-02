@@ -5,9 +5,12 @@ import android.util.Log
 import androidx.room.Room
 import com.tudorEnterprises.dndapp.constants.UserRole
 import com.tudorEnterprises.dndapp.dataStorage.databases.InventoryDatabase
+import com.tudorEnterprises.dndapp.dataModels.responses.ItemSectionResponse
 import com.tudorEnterprises.dndapp.dataStorage.tables.InventoryItemData
+import com.tudorEnterprises.dndapp.dataStorage.tables.sectionsToJson
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 
 class InventorySqlActivity(context: Context) {
@@ -20,7 +23,18 @@ class InventorySqlActivity(context: Context) {
         .fallbackToDestructiveMigration(true)
         .build()
 
-    suspend fun checkAndInsertInventoryItem(campaignInt: Int, itemName: String, description: String, detail: String, itemId: Int, updateTime: Long, characterId: Int? = null) {
+    suspend fun checkAndInsertInventoryItem(
+        campaignInt: Int,
+        itemName: String,
+        description: String,
+        detail: String,
+        itemId: Int,
+        updateTime: Long,
+        characterId: Int? = null,
+        itemType: Int = 0,
+        sections: List<ItemSectionResponse>? = null,
+        hiddenSectionCount: Int = 0
+    ) {
 
         withContext(Dispatchers.IO) {
 
@@ -37,7 +51,10 @@ class InventorySqlActivity(context: Context) {
                         itemName = itemName,
                         description = description,
                         detail = detail,
-                        updateTime = updateTime
+                        updateTime = updateTime,
+                        itemType = itemType,
+                        sectionsJson = sectionsToJson(sections),
+                        hiddenSectionCount = hiddenSectionCount
                     )
                 )
                 Log.d(this::class.java.simpleName, "Inventory item saved successfully with id $itemId")
@@ -61,6 +78,11 @@ class InventorySqlActivity(context: Context) {
         return db.inventoryDao.getItemById(
             itemId = itemId
         )
+    }
+
+    /** The item's stored update time, or null if it isn't stored locally. */
+    suspend fun getItemUpdateTime(itemId: Int): Long? = withContext(Dispatchers.IO) {
+        db.inventoryDao.getItemById(itemId).first()?.updateTime
     }
 
     private fun validateInventoryItemExists(

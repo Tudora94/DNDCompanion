@@ -213,7 +213,8 @@ private fun launchInventoryItemCreation(
         )
 
         if( syncItemId != 0) {
-            sql.checkAndInsertInventoryItem(campaignId, inventoryItem.name, inventoryItem.description, inventoryItem.detail, syncItemId, updateTime)
+            // Re-fetch rather than inserting locally, so the new item's sections arrive with their server ids.
+            GenericRefreshService(context).fetchAndUpdateInventoryItems(sql, campaignId, UserRole.DUNGEON_MASTER.role)
         }
 
     }

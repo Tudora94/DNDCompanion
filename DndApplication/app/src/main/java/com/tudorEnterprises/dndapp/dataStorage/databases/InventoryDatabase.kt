@@ -6,7 +6,7 @@ import com.tudorEnterprises.dndapp.dataStorage.interfaces.InventoryDao
 import com.tudorEnterprises.dndapp.dataStorage.tables.InventoryItemData
 
 
-@Database(entities = [InventoryItemData:: class], version = 1)
+@Database(entities = [InventoryItemData:: class], version = 2)
 abstract class InventoryDatabase : RoomDatabase() {
     abstract val inventoryDao: InventoryDao
 }

@@ -11,5 +11,7 @@
         public string ItemName { get { return _itemName; } set { _itemName = value; } }
         public string ItemDescription { get { return _itemDescription; } set { _itemDescription = value; } }
         public string ItemDetail { get { return _itemDetail; } set { _itemDetail = value; } }
+        public int ItemType { get; set; }
+        public List<NewInventoryItemSection> Sections { get; set; } = new List<NewInventoryItemSection>();
     }
 }

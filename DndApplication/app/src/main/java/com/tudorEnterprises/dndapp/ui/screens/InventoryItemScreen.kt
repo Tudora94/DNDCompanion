@@ -2,6 +2,7 @@ package com.tudorEnterprises.dndapp.ui.screens
 
 import android.content.Context
 import android.util.Log
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -10,6 +11,17 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Card
+import androidx.compose.material3.ElevatedButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Switch
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenuBox
@@ -19,6 +31,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -32,10 +45,15 @@ import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
+import com.tudorEnterprises.dndapp.constants.ItemType
 import com.tudorEnterprises.dndapp.constants.UserRole
+import com.tudorEnterprises.dndapp.dataModels.responses.ItemSectionResponse
+import com.tudorEnterprises.dndapp.dataStorage.tables.sections
+import com.tudorEnterprises.dndapp.services.GenericRefreshService
 import com.tudorEnterprises.dndapp.dataStorage.CampaignCharacterSqlActivity
 import com.tudorEnterprises.dndapp.dataStorage.InventorySqlActivity
 import com.tudorEnterprises.dndapp.dataStorage.tables.CampaignCharactersData
@@ -46,6 +64,7 @@ import com.tudorEnterprises.dndapp.ui.navigation.GetBottomAppBar
 import com.tudorEnterprises.dndapp.ui.theme.DndApplicationTheme
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.time.Instant
 
@@ -61,7 +80,6 @@ fun GetInventoryItemScreen(
     navController: NavController,
     characterId: Int? = null //this is used when the item is assigned to a character, otherwise it will be null
 ) {
-    //THIS PAGE IS NOT REAL TIME SO NO LAUNCHED EFFECTS ARE NEEDED
     val context = LocalContext.current
     val characterSql = CampaignCharacterSqlActivity(context)
     val inventorySql = InventorySqlActivity(context) //to get inventory items for the campaign
@@ -70,6 +88,16 @@ fun GetInventoryItemScreen(
 
         var expanded by remember { mutableStateOf(false) }
         var selectedOption by remember { mutableStateOf(-1) }
+        var showAddSectionDialog by remember { mutableStateOf(false) }
+        val isDm = userRole == UserRole.DUNGEON_MASTER.role
+
+        // Keep the item fresh so a section the DM reveals appears on the player's screen mid-session.
+        LaunchedEffect(inventoryItemId) {
+            while (true) {
+                refreshItem(context, inventorySql, userRole, campaignId, characterId)
+                delay(5000)
+            }
+        }
 
         val inventory by inventorySql.getInventoryItemById(inventoryItemId)
             .collectAsStateWithLifecycle(initialValue = InventoryItemData(
@@ -110,7 +138,7 @@ fun GetInventoryItemScreen(
                         .padding(horizontal = 8.dp),
                 ) {
                     Text(
-                        text = "Inventory Item",
+                        text = ItemType.fromValue(inventory?.itemType ?: 0).label,
                         style = MaterialTheme.typography.titleLarge,
                         modifier = Modifier.padding(top = 16.dp)
                     )
@@ -257,11 +285,228 @@ fun GetInventoryItemScreen(
                             Spacer(modifier = Modifier.height(16.dp))
                         }
                     }
+                    val sections = inventory?.sections() ?: emptyList()
+                    items(sections, key = { it.id }) { section ->
+                        ItemSectionCard(
+                            section = section,
+                            isDm = isDm,
+                            onRevealChange = { revealed ->
+                                runSectionAction(context, inventorySql, inventoryItemId, userRole, campaignId, characterId) { updateTime ->
+                                    InventoryHttp(context).setSectionRevealed(section.id, revealed, updateTime)
+                                }
+                            },
+                            onDelete = {
+                                runSectionAction(context, inventorySql, inventoryItemId, userRole, campaignId, characterId) { updateTime ->
+                                    InventoryHttp(context).deleteSection(section.id, updateTime)
+                                }
+                            }
+                        )
+                    }
+                    val hiddenCount = inventory?.hiddenSectionCount ?: 0
+                    if (!isDm && hiddenCount > 0) {
+                        item {
+                            HiddenSectionsCard(hiddenCount)
+                        }
+                    }
+                    if (isDm && inventory != null && inventory?.itemId != 0) {
+                        item {
+                            TextButton(
+                                onClick = { showAddSectionDialog = true },
+                                modifier = Modifier.padding(horizontal = 8.dp)
+                            ) {
+                                Text("+ Add secret section")
+                            }
+                        }
+                    }
                 }
 
             }
         }
 
+        if (showAddSectionDialog) {
+            AddSectionDialog(
+                onDismiss = { showAddSectionDialog = false },
+                onConfirm = { title, body ->
+                    showAddSectionDialog = false
+                    runSectionAction(context, inventorySql, inventoryItemId, userRole, campaignId, characterId) { updateTime ->
+                        InventoryHttp(context).addSection(inventoryItemId, title, body, updateTime)
+                    }
+                }
+            )
+        }
+
+    }
+}
+
+@Composable
+internal fun ItemSectionCard(
+    section: ItemSectionResponse,
+    isDm: Boolean,
+    onRevealChange: (Boolean) -> Unit,
+    onDelete: () -> Unit
+) {
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 8.dp, vertical = 4.dp)
+    ) {
+        Column(modifier = Modifier.padding(12.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = section.title,
+                    style = MaterialTheme.typography.labelLarge,
+                    modifier = Modifier.weight(1f)
+                )
+                if (isDm) {
+                    Text(
+                        text = if (section.isRevealed) "Revealed" else "Hidden",
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                    Switch(
+                        checked = section.isRevealed,
+                        onCheckedChange = onRevealChange,
+                        modifier = Modifier.padding(horizontal = 8.dp)
+                    )
+                    IconButton(onClick = onDelete) {
+                        Icon(imageVector = Icons.Default.Delete, contentDescription = "Delete section")
+                    }
+                }
+            }
+            Text(
+                text = parseStyledText(section.body),
+                style = MaterialTheme.typography.bodyMedium,
+                modifier = Modifier.padding(top = 4.dp)
+            )
+        }
+    }
+}
+
+@Composable
+internal fun HiddenSectionsCard(hiddenCount: Int) {
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 8.dp, vertical = 4.dp)
+    ) {
+        Column(modifier = Modifier.padding(12.dp)) {
+            Text(text = "???", style = MaterialTheme.typography.labelLarge)
+            Text(
+                text = if (hiddenCount == 1) "There's more to this item still to discover."
+                else "There are $hiddenCount more things about this item still to discover.",
+                style = MaterialTheme.typography.bodyMedium,
+                fontStyle = FontStyle.Italic,
+                modifier = Modifier.padding(top = 4.dp)
+            )
+        }
+    }
+}
+
+@Composable
+private fun AddSectionDialog(onDismiss: () -> Unit, onConfirm: (String, String) -> Unit) {
+    var title by remember { mutableStateOf("") }
+    var body by remember { mutableStateOf("") }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("New secret section") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("Players won't see this until you reveal it.", style = MaterialTheme.typography.bodySmall)
+                OutlinedTextField(
+                    value = title,
+                    onValueChange = { if (it.length <= 255) title = it },
+                    label = { Text("Title (e.g. Curse)") },
+                    modifier = Modifier.fillMaxWidth()
+                )
+                OutlinedTextField(
+                    value = body,
+                    onValueChange = { body = it },
+                    label = { Text("What it reveals") },
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+        },
+        confirmButton = {
+            ElevatedButton(
+                onClick = { onConfirm(title, body) },
+                enabled = title.isNotBlank() || body.isNotBlank()
+            ) { Text("Add") }
+        },
+        dismissButton = { ElevatedButton(onClick = onDismiss) { Text("Cancel") } }
+    )
+}
+
+private val previewSections = listOf(
+    ItemSectionResponse(1, 1, 0, "Effect", "+1 to <b>Wisdom</b> saving throws while worn.", isRevealed = true),
+    ItemSectionResponse(2, 1, 1, "Curse", "Once attuned, you can't remove it until the curse is broken.", isRevealed = false)
+)
+
+@Preview(showBackground = true, name = "Sections - DM view")
+@Composable
+internal fun ItemSectionsDmPreview() {
+    DndApplicationTheme {
+        Column {
+            previewSections.forEach { ItemSectionCard(it, isDm = true, onRevealChange = {}, onDelete = {}) }
+        }
+    }
+}
+
+@Preview(showBackground = true, name = "Sections - player view")
+@Composable
+internal fun ItemSectionsPlayerPreview() {
+    DndApplicationTheme {
+        Column {
+            previewSections.filter { it.isRevealed }.forEach { ItemSectionCard(it, isDm = false, onRevealChange = {}, onDelete = {}) }
+            HiddenSectionsCard(hiddenCount = 1)
+        }
+    }
+}
+
+private suspend fun refreshItem(
+    context: Context,
+    sql: InventorySqlActivity,
+    userRole: String,
+    campaignId: Int?,
+    characterId: Int?
+) {
+    try {
+        if (userRole == UserRole.DUNGEON_MASTER.role) {
+            if (campaignId != null) {
+                GenericRefreshService(context).fetchAndUpdateInventoryItems(sql, campaignId, userRole)
+            }
+        } else if (characterId != null && campaignId != null) {
+            GenericRefreshService(context).fetchAndUpdateInventoryItems(sql, characterId, userRole, campaignId)
+        }
+    } catch (exception: Exception) {
+        Log.e("InventoryItemScreen", "Error refreshing item: ${exception.message}")
+    }
+}
+
+/**
+ * Sends a section change to the server, then re-fetches so the screen shows the result.
+ * The update time is kept strictly increasing: the sync skips items whose update time hasn't changed,
+ * so two changes within the same second would otherwise leave the screen stale.
+ */
+private fun runSectionAction(
+    context: Context,
+    sql: InventorySqlActivity,
+    itemId: Int,
+    userRole: String,
+    campaignId: Int?,
+    characterId: Int?,
+    action: suspend (updateTime: Long) -> Boolean
+) {
+    CoroutineScope(Dispatchers.IO).launch {
+        try {
+            val lastUpdate = sql.getItemUpdateTime(itemId) ?: 0L
+            val updateTime = maxOf(Instant.now().epochSecond, lastUpdate + 1)
+            if (action(updateTime)) {
+                refreshItem(context, sql, userRole, campaignId, characterId)
+            } else {
+                Log.e("InventoryItemScreen", "Section change was rejected for item $itemId")
+            }
+        } catch (exception: Exception) {
+            Log.e("InventoryItemScreen", "Error changing section: ${exception.message}")
+        }
     }
 }
 

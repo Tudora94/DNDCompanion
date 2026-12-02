@@ -2,7 +2,9 @@ package com.tudorEnterprises.dndapp.networking
 
 import android.content.Context
 import android.util.Log
+import com.tudorEnterprises.dndapp.dataModels.requests.AddItemSectionRequest
 import com.tudorEnterprises.dndapp.dataModels.requests.AddItemToPlayerRequest
+import com.tudorEnterprises.dndapp.dataModels.requests.SetSectionRevealedRequest
 import com.tudorEnterprises.dndapp.dataModels.requests.CreateItemRequest
 import com.tudorEnterprises.dndapp.dataModels.responses.InventoryItemResponse
 import com.tudorEnterprises.dndapp.objects.InventoryItem
@@ -25,7 +27,9 @@ class InventoryHttp(val context: Context) {
                     campaignId,
                     item.name,
                     item.description,
-                    item.detail
+                    item.detail,
+                    item.itemType.value,
+                    item.sections.filter { it.title.isNotBlank() || it.body.isNotBlank() }
                 )
             )
         }
@@ -104,5 +108,30 @@ class InventoryHttp(val context: Context) {
             )
         }
         return response.body()?.success == true
+    }
+
+    /** Adds a hidden section to the end of an item. Returns true on success. */
+    suspend fun addSection(itemId: Int, title: String, body: String, updateTime: Long): Boolean {
+        val userId = SecureStorage.getUserId(context).toInt()
+        val response = withContext(Dispatchers.IO) {
+            InventoryService.addItemSection(AddItemSectionRequest(userId, updateTime, itemId, title, body))
+        }
+        return response.isSuccessful && response.body()?.success == true
+    }
+
+    suspend fun setSectionRevealed(sectionId: Int, isRevealed: Boolean, updateTime: Long): Boolean {
+        val userId = SecureStorage.getUserId(context).toInt()
+        val response = withContext(Dispatchers.IO) {
+            InventoryService.setSectionRevealed(SetSectionRevealedRequest(userId, updateTime, sectionId, isRevealed))
+        }
+        return response.isSuccessful && response.body()?.success == true
+    }
+
+    suspend fun deleteSection(sectionId: Int, updateTime: Long): Boolean {
+        val userId = SecureStorage.getUserId(context).toInt()
+        val response = withContext(Dispatchers.IO) {
+            InventoryService.deleteItemSection(userId, sectionId, updateTime)
+        }
+        return response.isSuccessful && response.body()?.success == true
     }
 }

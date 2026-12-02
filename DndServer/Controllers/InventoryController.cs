@@ -191,13 +191,15 @@ namespace DndServer.Controllers
             if (claimAccepted)
             {
                 // The campaign's DM can see any character's items; a player can only see their own character's.
-                if (!accessSql.IsCampaignOwner(userId, campaignId) && !accessSql.OwnsCharacter(userId, playerId))
+                var isDm = accessSql.IsCampaignOwner(userId, campaignId);
+                if (!isDm && !accessSql.OwnsCharacter(userId, playerId))
                 {
                     response.Message = "You can only view your own character's items";
                     return StatusCode(StatusCodes.Status403Forbidden, response);
                 }
 
-                inventoryService.getPlayerInventoryItems(playerId, campaignId, response);
+                // Only the DM sees sections that haven't been revealed yet.
+                inventoryService.getPlayerInventoryItems(playerId, campaignId, isDm, response);
                 return Ok(response);
             }
             else
@@ -207,6 +209,78 @@ namespace DndServer.Controllers
             }
 
 
+        }
+    
+
+        // ----- Item sections (DM only: the SQL only touches items the caller created) -----
+
+        [HttpPost("AddItemSection")]
+        public async Task<ActionResult<AddItemSectionResponse>> AddItemSection(AddItemSectionRequest request)
+        {
+            var response = new AddItemSectionResponse();
+            if (!callerIs(request.UserId))
+            {
+                response.Message = "Invalid user";
+                return BadRequest(response);
+            }
+
+            response.SectionId = inventoryService.AddItemSection(request);
+            response.Success = response.SectionId != 0;
+            response.Message = response.Success ? "section added" : "section failed to add";
+            return Ok(response);
+        }
+
+        [HttpPut("UpdateItemSection")]
+        public async Task<ActionResult<InventoryBaseResponse>> UpdateItemSection(UpdateItemSectionRequest request)
+        {
+            var response = new InventoryBaseResponse();
+            if (!callerIs(request.UserId))
+            {
+                response.Message = "Invalid user";
+                return BadRequest(response);
+            }
+
+            response.Success = inventoryService.UpdateItemSection(request);
+            response.Message = response.Success ? "section updated" : "section failed to update";
+            return Ok(response);
+        }
+
+        [HttpPatch("SetSectionRevealed")]
+        public async Task<ActionResult<InventoryBaseResponse>> SetSectionRevealed(SetSectionRevealedRequest request)
+        {
+            var response = new InventoryBaseResponse();
+            if (!callerIs(request.UserId))
+            {
+                response.Message = "Invalid user";
+                return BadRequest(response);
+            }
+
+            response.Success = inventoryService.SetSectionRevealed(request);
+            response.Message = response.Success
+                ? (request.IsRevealed ? "section revealed" : "section hidden")
+                : "section failed to update";
+            return Ok(response);
+        }
+
+        [HttpDelete("DeleteItemSection/{userId}/{sectionId}/{updateTime}")]
+        public async Task<ActionResult<InventoryBaseResponse>> DeleteItemSection([System.Web.Http.FromUri] int userId, [System.Web.Http.FromUri] int sectionId, [System.Web.Http.FromUri] long updateTime)
+        {
+            var response = new InventoryBaseResponse();
+            if (!callerIs(userId))
+            {
+                response.Message = "Invalid user";
+                return BadRequest(response);
+            }
+
+            response.Success = inventoryService.DeleteItemSection(userId, sectionId, updateTime);
+            response.Message = response.Success ? "section deleted" : "section failed to delete";
+            return Ok(response);
+        }
+
+        private bool callerIs(int userId)
+        {
+            var token = HttpContext.Request.Headers["Authorization"].ToString().Replace("Bearer ", "");
+            return claimValidator.validateClaimUser(userId, token, authSql);
         }
     }
 }

@@ -1,6 +1,9 @@
 package com.tudorEnterprises.dndapp.interfaces
 
+import com.tudorEnterprises.dndapp.dataModels.requests.AddItemSectionRequest
 import com.tudorEnterprises.dndapp.dataModels.requests.AddItemToPlayerRequest
+import com.tudorEnterprises.dndapp.dataModels.requests.SetSectionRevealedRequest
+import com.tudorEnterprises.dndapp.dataModels.responses.AddItemSectionResponse
 import com.tudorEnterprises.dndapp.dataModels.requests.CreateItemRequest
 import com.tudorEnterprises.dndapp.dataModels.responses.BaseResponse
 import com.tudorEnterprises.dndapp.dataModels.responses.CreateItemResponse
@@ -39,5 +42,18 @@ interface InventoryService {
     @PATCH("/api/Inventory/AddItemToPlayer")
     suspend fun addItemToPlayer(
         @Body request: AddItemToPlayerRequest
+    ): Response<BaseResponse>
+
+    @POST("/api/Inventory/AddItemSection")
+    suspend fun addItemSection(@Body request: AddItemSectionRequest): Response<AddItemSectionResponse>
+
+    @PATCH("/api/Inventory/SetSectionRevealed")
+    suspend fun setSectionRevealed(@Body request: SetSectionRevealedRequest): Response<BaseResponse>
+
+    @DELETE("/api/Inventory/DeleteItemSection/{userId}/{sectionId}/{updateTime}")
+    suspend fun deleteItemSection(
+        @Path("userId") userId: Int,
+        @Path("sectionId") sectionId: Int,
+        @Path("updateTime") updateTime: Long
     ): Response<BaseResponse>
 }

@@ -27,6 +27,16 @@ enum class UserRole(val role: String) {
     PLAYER("Player"),
 }
 
+/** Matches the server's InventoryItemType values. */
+enum class ItemType(val value: Int, val label: String) {
+    ITEM(0, "Item"),
+    QUEST_ITEM(1, "Quest item"),
+    HANDOUT(2, "Handout");
+
+    companion object {
+        fun fromValue(value: Int): ItemType = entries.firstOrNull { it.value == value } ?: ITEM
+    }
+}
 /** The standard 5e conditions offered on the character sheet. */
 val STANDARD_CONDITIONS = listOf(
     "Blinded", "Charmed", "Deafened", "Exhaustion", "Frightened", "Grappled", "Incapacitated", "Invisible",

@@ -14,6 +14,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import androidx.navigation.compose.rememberNavController
+import com.tudorEnterprises.dndapp.constants.ItemType
 import com.tudorEnterprises.dndapp.constants.Screen
 import com.tudorEnterprises.dndapp.constants.UserRole
 import com.tudorEnterprises.dndapp.dataStorage.tables.InventoryItemData
@@ -35,7 +36,8 @@ fun GetInventoryButton(
                     "&characterId=${inventoryItem.characterId}") },
             modifier = Modifier.weight(4f)
         ) {
-            Text(inventoryItem.itemName)
+            val type = ItemType.fromValue(inventoryItem.itemType)
+            Text(if (type == ItemType.ITEM) inventoryItem.itemName else "${inventoryItem.itemName} (${type.label})")
         }
 
         if( userRole == UserRole.DUNGEON_MASTER.role) {
