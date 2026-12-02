@@ -3,7 +3,11 @@ package com.tudorEnterprises.dndapp.networking
 import android.content.Context
 import android.util.Log
 import com.tudorEnterprises.dndapp.dataModels.requests.AddPlayerToCampaignRequest
+import com.google.gson.Gson
+import com.tudorEnterprises.dndapp.dataModels.CharacterSheet
+import com.tudorEnterprises.dndapp.dataModels.responses.BaseResponse
 import com.tudorEnterprises.dndapp.dataModels.requests.CreateCharacterRequest
+import com.tudorEnterprises.dndapp.dataModels.requests.UpdateCharacterSheetRequest
 import com.tudorEnterprises.dndapp.dataModels.responses.AddPlayerToCampaignResponse
 import com.tudorEnterprises.dndapp.dataModels.responses.GetCharacterResponse
 import com.tudorEnterprises.dndapp.objects.RetroFitHttpCharacterClient
@@ -80,5 +84,43 @@ class CharacterHttp(val context: Context) {
             return response.body()
         }
         return AddPlayerToCampaignResponse()
+    }
+
+    /** The character's sheet from the server, or null if it couldn't be fetched (offline, no access, ...). */
+    suspend fun getCharacterSheet(characterId: Int): CharacterSheet? {
+        return try {
+            val response = withContext(Dispatchers.IO) {
+                characterService.getCharacterSheet(SecureStorage.getUserId(context).toInt(), characterId)
+            }
+            if (response.isSuccessful && response.body()?.success == true) response.body()?.sheet else null
+        } catch (ex: Exception) {
+            Log.d(this::class.java.simpleName, "getCharacterSheet failed with exception: $ex")
+            null
+        }
+    }
+
+    /** Saves the sheet. Returns null on success, otherwise a message saying why it failed. */
+    suspend fun saveCharacterSheet(sheet: CharacterSheet, updateTime: Long): String? {
+        return try {
+            val request = UpdateCharacterSheetRequest.from(sheet, SecureStorage.getUserId(context).toInt(), updateTime)
+            val response = withContext(Dispatchers.IO) { characterService.updateCharacterSheet(request) }
+            if (response.isSuccessful && response.body()?.success == true) {
+                null
+            } else {
+                // The server explains validation failures (e.g. "Level must be between 1 and 20") in the body
+                val error = response.errorBody()?.string()
+                val errorMessage = try {
+                    Gson().fromJson(error, BaseResponse::class.java)?.message
+                } catch (ex: Exception) {
+                    null
+                }
+                errorMessage?.takeIf { it.isNotBlank() }
+                    ?: response.body()?.message
+                    ?: "Couldn't save the character sheet"
+            }
+        } catch (ex: Exception) {
+            Log.d(this::class.java.simpleName, "saveCharacterSheet failed with exception: $ex")
+            "Couldn't reach the server"
+        }
     }
 }

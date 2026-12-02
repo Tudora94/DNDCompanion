@@ -3,6 +3,7 @@ package com.tudorEnterprises.dndapp.dataStorage
 import android.content.Context
 import android.util.Log
 import androidx.room.Room
+import com.tudorEnterprises.dndapp.dataModels.responses.CampaignCharacterResponse
 import com.tudorEnterprises.dndapp.dataStorage.databases.CampaignCharactersDatabase
 import com.tudorEnterprises.dndapp.dataStorage.tables.CampaignCharactersData
 import com.tudorEnterprises.dndapp.objects.SecureStorage
@@ -22,7 +23,7 @@ class CampaignCharacterSqlActivity(context: Context) {
 
     private val loggedInUser = SecureStorage.getUserId(context)
 
-    suspend fun insertCharacterData(campaignId: Int, characterName: String, characterId: Int, updateTime: Long) {
+    suspend fun insertCharacterData(campaignId: Int, characterName: String, characterId: Int, updateTime: Long, summary: CampaignCharacterResponse? = null) {
         withContext(Dispatchers.IO) {
             try {
                 val primaryKey = "$campaignId$characterId".toInt()
@@ -37,7 +38,15 @@ class CampaignCharacterSqlActivity(context: Context) {
                         campaignId = campaignId,
                         playerId = characterId,
                         characterName = characterName,
-                        updateTime = updateTime
+                        updateTime = updateTime,
+                        hasSheet = summary?.hasSheet ?: false,
+                        className = summary?.className,
+                        level = summary?.level ?: 0,
+                        currentHp = summary?.currentHp ?: 0,
+                        maxHp = summary?.maxHp ?: 0,
+                        tempHp = summary?.tempHp ?: 0,
+                        armorClass = summary?.armorClass ?: 0,
+                        conditions = summary?.conditions?.joinToString(", ")
                     )
                 )
                 Log.d(this::class.java.simpleName, "character saved successfully with id $characterId")

@@ -186,10 +186,8 @@ namespace DndServer.Controllers
                 }
 
                 CampaignSql campaignSql = new CampaignSql();
-                campaignSql.deleteCampaign(campaignId);
-
-                response.Success = true;
-                response.Message = "Campaign Deleted";
+                response.Success = campaignSql.deleteCampaign(campaignId);
+                response.Message = response.Success ? "Campaign Deleted" : "Campaign could not be deleted";
 
                 return Ok(response);
 

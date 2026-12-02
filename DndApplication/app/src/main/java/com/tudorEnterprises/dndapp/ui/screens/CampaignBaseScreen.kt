@@ -19,6 +19,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import com.tudorEnterprises.dndapp.dataStorage.tables.CampaignCharactersData
+import com.tudorEnterprises.dndapp.constants.campaignJournalRoute
+import com.tudorEnterprises.dndapp.constants.characterSheetRoute
+import androidx.compose.foundation.clickable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -162,7 +166,7 @@ fun GetCampaignBaseScreen(navController: NavController, campaignId: Int) {
                 }
                 Box(
                     modifier = Modifier
-                        .height(160.dp) // Fixed height for the LazyColumn
+                        .height(240.dp) // Fixed height for the LazyColumn
                         .fillMaxWidth()
                         .padding(top = 8.dp)
 
@@ -172,11 +176,11 @@ fun GetCampaignBaseScreen(navController: NavController, campaignId: Int) {
                             .fillMaxSize()
                     ) {
                         items(characters) { character ->
-                            Text(
-                                text = character.characterName.toString(),
-                                modifier = Modifier.padding(16.dp),
-                                style = MaterialTheme.typography.bodyMedium
-                            )
+                            PartyMemberRow(character) {
+                                navController.navigate(
+                                    characterSheetRoute(character.playerId ?: 0, character.characterName ?: "", canEdit = false)
+                                )
+                            }
                         }
                     }
                 }
@@ -186,7 +190,47 @@ fun GetCampaignBaseScreen(navController: NavController, campaignId: Int) {
                 ) {
                     Text(text = "Inventory")
                 }
+                ElevatedButton(
+                    onClick = { navController.navigate(campaignJournalRoute(campaignId, campaign.campaignName)) },
+                    modifier = Modifier.fillMaxWidth().padding(start = 8.dp, top = 8.dp, end = 8.dp)
+                ) {
+                    Text(text = "Journal")
+                }
             }
+        }
+    }
+}
+
+/** One party member: name, then level/class, HP, AC and any conditions. Tapping opens their sheet. */
+@Composable
+internal fun PartyMemberRow(character: CampaignCharactersData, onClick: () -> Unit) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 8.dp)
+    ) {
+        Text(text = character.characterName.toString(), style = MaterialTheme.typography.bodyLarge)
+        if (character.hasSheet) {
+            val classLevel = listOf("Lvl ${character.level}", character.className.orEmpty()).filter { it.isNotBlank() }.joinToString(" ")
+            val hp = "HP ${character.currentHp}/${character.maxHp}" + if (character.tempHp > 0) " (+${character.tempHp})" else ""
+            Text(text = "$classLevel · $hp · AC ${character.armorClass}", style = MaterialTheme.typography.bodyMedium)
+            if (!character.conditions.isNullOrBlank()) {
+                Text(text = character.conditions, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+            }
+        } else {
+            Text(text = "No character sheet yet", style = MaterialTheme.typography.bodySmall)
+        }
+    }
+}
+
+@Preview(showBackground = true, name = "Party member row")
+@Composable
+internal fun PartyMemberRowPreview() {
+    DndApplicationTheme {
+        Column {
+            PartyMemberRow(CampaignCharactersData(1, "1", 1, 1, "Svalbard the Mighty", 0, true, "Bard", 3, 12, 20, 3, 14, "Poisoned")) {}
+            PartyMemberRow(CampaignCharactersData(2, "1", 1, 2, "Newcomer", 0)) {}
         }
     }
 }

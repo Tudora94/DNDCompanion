@@ -2,6 +2,8 @@ package com.tudorEnterprises.dndapp.interfaces
 
 import com.tudorEnterprises.dndapp.dataModels.requests.AddPlayerToCampaignRequest
 import com.tudorEnterprises.dndapp.dataModels.requests.CreateCharacterRequest
+import com.tudorEnterprises.dndapp.dataModels.requests.UpdateCharacterSheetRequest
+import com.tudorEnterprises.dndapp.dataModels.responses.GetCharacterSheetResponse
 import com.tudorEnterprises.dndapp.dataModels.responses.AddPlayerToCampaignResponse
 import com.tudorEnterprises.dndapp.dataModels.responses.BaseResponse
 import com.tudorEnterprises.dndapp.dataModels.responses.CreateCharacterResponse
@@ -12,6 +14,7 @@ import retrofit2.http.DELETE
 import retrofit2.http.GET
 import retrofit2.http.PATCH
 import retrofit2.http.POST
+import retrofit2.http.PUT
 import retrofit2.http.Path
 
 interface CharacterService {
@@ -26,4 +29,10 @@ interface CharacterService {
 
     @PATCH("api/Player/AddPlayerToCampaign")
     suspend fun addCharacterToCampaign(@Body request: AddPlayerToCampaignRequest): Response<AddPlayerToCampaignResponse>
+
+    @GET("api/Player/GetCharacterSheet/{userId}/{characterId}")
+    suspend fun getCharacterSheet(@Path("userId") userId: Int, @Path("characterId") characterId: Int): Response<GetCharacterSheetResponse>
+
+    @PUT("api/Player/UpdateCharacterSheet")
+    suspend fun updateCharacterSheet(@Body request: UpdateCharacterSheetRequest): Response<BaseResponse>
 }
