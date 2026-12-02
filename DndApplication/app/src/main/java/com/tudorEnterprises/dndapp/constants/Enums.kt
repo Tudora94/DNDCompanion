@@ -14,6 +14,7 @@ enum class Screen(val route: String) {
     CampaignJournal("Campaign_Journal"),
     LiveSessionDm("Live_Session_Dm"),
     LiveSessionPlayer("Live_Session_Player"),
+    PreparedEncounters("Prepared_Encounters"),
 }
 
 enum class Buttons(val buttonText: String, val buttonRoute: Screen) {
@@ -59,3 +60,6 @@ const val LIVE_POLL_MS = 2000L
 fun liveSessionDmRoute(campaignId: Int): String = Screen.LiveSessionDm.route + "/$campaignId"
 
 fun liveSessionPlayerRoute(campaignId: Int, characterId: Int): String = Screen.LiveSessionPlayer.route + "/$campaignId/$characterId"
+
+fun preparedEncountersRoute(campaignId: Int, campaignName: String): String =
+    Screen.PreparedEncounters.route + "/$campaignId?name=" + android.net.Uri.encode(campaignName)

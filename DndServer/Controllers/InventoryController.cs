@@ -1,6 +1,7 @@
 ﻿using DndServer.Campaign.Models;
 using DndServer.Dal;
 using DndServer.Inventory.Models;
+using DndServer.Prep.Models;
 using DndServer.Inventory.Services;
 using DndServer.User.Services;
 using Microsoft.AspNetCore.Authorization;
@@ -17,6 +18,7 @@ namespace DndServer.Controllers
         ClaimValidator claimValidator = new ClaimValidator();
         InventoryService inventoryService = new InventoryService();
         AccessSql accessSql = new AccessSql();
+        SessionSql sessionSql = new SessionSql();
 
         private readonly ILogger<PlayerController> _logger;
 
@@ -255,10 +257,34 @@ namespace DndServer.Controllers
                 return BadRequest(response);
             }
 
+            var wasRevealed = sessionSql.IsSectionRevealed(request.SectionId);
             response.Success = inventoryService.SetSectionRevealed(request);
             response.Message = response.Success
                 ? (request.IsRevealed ? "section revealed" : "section hidden")
                 : "section failed to update";
+            // A fresh reveal on an item someone holds pops up on their phone if they're at a live session.
+            if (response.Success && request.IsRevealed && !wasRevealed) sessionSql.NotifyReveal(request.SectionId);
+            return Ok(response);
+        }
+
+        /// <summary>DM only: every character in the campaign gets their own copy of an unassigned item, secret sections included.</summary>
+        [HttpPost("GiveItemToCampaign")]
+        public async Task<ActionResult<InventoryBaseResponse>> GiveItemToCampaign(GiveItemToCampaignRequest request)
+        {
+            var response = new InventoryBaseResponse();
+            if (!callerIs(request.UserId))
+            {
+                response.Message = "Invalid user";
+                return BadRequest(response);
+            }
+            if (!accessSql.IsCampaignOwner(request.UserId, request.CampaignId))
+            {
+                response.Message = "Only the campaign's DM can hand out its items";
+                return StatusCode(StatusCodes.Status403Forbidden, response);
+            }
+            var error = sessionSql.GiveItemToCampaign(request.CampaignId, request.UserId, request.ItemId);
+            response.Success = error == null;
+            response.Message = error ?? "everyone received a copy";
             return Ok(response);
         }
 

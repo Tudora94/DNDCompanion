@@ -6,6 +6,7 @@ import com.tudorEnterprises.dndapp.dataModels.requests.AddItemSectionRequest
 import com.tudorEnterprises.dndapp.dataModels.requests.AddItemToPlayerRequest
 import com.tudorEnterprises.dndapp.dataModels.requests.SetSectionRevealedRequest
 import com.tudorEnterprises.dndapp.dataModels.requests.CreateItemRequest
+import com.tudorEnterprises.dndapp.dataModels.requests.GiveItemToCampaignRequest
 import com.tudorEnterprises.dndapp.dataModels.responses.InventoryItemResponse
 import com.tudorEnterprises.dndapp.objects.InventoryItem
 import com.tudorEnterprises.dndapp.objects.RetroFitHttpCharacterClient
@@ -133,5 +134,14 @@ class InventoryHttp(val context: Context) {
             InventoryService.deleteItemSection(userId, sectionId, updateTime)
         }
         return response.isSuccessful && response.body()?.success == true
+    }
+
+    /** DM only: every character in the campaign gets their own copy. Returns null on success, otherwise a message. */
+    suspend fun giveItemToCampaign(itemId: Int, campaignId: Int): String? = try {
+        val userId = SecureStorage.getUserId(context).toInt()
+        val response = withContext(Dispatchers.IO) { InventoryService.giveItemToCampaign(GiveItemToCampaignRequest(userId, campaignId, itemId)) }
+        if (response.isSuccessful && response.body()?.success == true) null else response.body()?.message ?: "Couldn't give the item"
+    } catch (ex: Exception) {
+        "Couldn't reach the server"
     }
 }

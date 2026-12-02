@@ -15,6 +15,7 @@ import com.tudorEnterprises.dndapp.ui.screens.GetCampaignBaseScreen
 import com.tudorEnterprises.dndapp.ui.screens.CampaignJournalScreen
 import com.tudorEnterprises.dndapp.ui.screens.LiveSessionDmScreen
 import com.tudorEnterprises.dndapp.ui.screens.LiveSessionPlayerScreen
+import com.tudorEnterprises.dndapp.ui.screens.PreparedEncountersScreen
 import com.tudorEnterprises.dndapp.ui.screens.CharacterSheetScreen
 import com.tudorEnterprises.dndapp.ui.screens.GetCharacterBaseScreen
 import com.tudorEnterprises.dndapp.ui.screens.LoginScreen
@@ -71,6 +72,17 @@ fun NavigationController() {
                 navController = navController,
                 campaignId = backStackEntry.arguments?.getInt("campaignId") ?: 0,
                 characterId = backStackEntry.arguments?.getInt("characterId") ?: 0
+            )
+        }
+        composable(route = Screen.PreparedEncounters.route + "/{campaignId}?name={name}",
+            arguments = listOf(
+                navArgument("campaignId") { type = NavType.IntType },
+                navArgument("name") { type = NavType.StringType; defaultValue = "" }
+            )) { backStackEntry ->
+            PreparedEncountersScreen(
+                navController = navController,
+                campaignId = backStackEntry.arguments?.getInt("campaignId") ?: 0,
+                campaignName = backStackEntry.arguments?.getString("name") ?: ""
             )
         }
         composable(route = Screen.CampaignJournal.route + "/{campaignId}?name={name}",

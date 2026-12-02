@@ -92,6 +92,63 @@ namespace DndServer.Controllers
             return Ok(response);
         }
 
+        // ----- Combat -----
+
+        [HttpPost("StartEncounter")]
+        public async Task<ActionResult<SessionActionResponse>> StartEncounter(StartEncounterRequest request)
+        {
+            var invalid = request.Monsters.Select(m => m.Validate()).FirstOrDefault(v => v != null);
+            if (invalid != null) return BadRequest(new SessionActionResponse { SessionId = request.SessionId, Message = invalid });
+            return Run(request, null, dmOnly: true, _ => sessionSql.StartEncounter(request));
+        }
+
+        [HttpPost("AddMonsters")]
+        public async Task<ActionResult<SessionActionResponse>> AddMonsters(AddMonstersRequest request)
+        {
+            if (request.Monsters.Count == 0) return BadRequest(new SessionActionResponse { SessionId = request.SessionId, Message = "Add at least one monster" });
+            var invalid = request.Monsters.Select(m => m.Validate()).FirstOrDefault(v => v != null);
+            if (invalid != null) return BadRequest(new SessionActionResponse { SessionId = request.SessionId, Message = invalid });
+            return Run(request, null, dmOnly: true, _ => sessionSql.AddMonsters(request));
+        }
+
+        /// <summary>The DM can set anyone's initiative at any time; a player can set their own character's while initiative is being rolled.</summary>
+        [HttpPost("SetInitiative")]
+        public async Task<ActionResult<SessionActionResponse>> SetInitiative(SetInitiativeRequest request)
+        {
+            if (request.Initiative < -20 || request.Initiative > 60) return BadRequest(new SessionActionResponse { SessionId = request.SessionId, Message = "Initiative must be between -20 and 60" });
+            var combatant = sessionSql.GetCombatant(request.CombatantId);
+            if (combatant == null || combatant.Value.sessionId != request.SessionId) return BadRequest(new SessionActionResponse { SessionId = request.SessionId, Message = "That combatant isn't in this fight" });
+            var playerMayRoll = combatant.Value.characterId != null && combatant.Value.encounterStatus == EncounterStatus.Rolling;
+            return Run(request, playerMayRoll ? combatant.Value.characterId : null, dmOnly: !playerMayRoll, _ => sessionSql.SetInitiative(request));
+        }
+
+        [HttpPost("BeginCombat")]
+        public async Task<ActionResult<SessionActionResponse>> BeginCombat(SimpleSessionRequest request) =>
+            Run(request, null, dmOnly: true, _ => sessionSql.BeginCombat(request));
+
+        [HttpPost("NextTurn")]
+        public async Task<ActionResult<SessionActionResponse>> NextTurn(SimpleSessionRequest request) =>
+            Run(request, null, dmOnly: true, _ => sessionSql.NextTurn(request));
+
+        [HttpPost("AdjustMonsterHp")]
+        public async Task<ActionResult<SessionActionResponse>> AdjustMonsterHp(AdjustMonsterHpRequest request)
+        {
+            if (Math.Abs(request.Delta) > 9999) return BadRequest(new SessionActionResponse { SessionId = request.SessionId, Message = "That's too big a change" });
+            return Run(request, null, dmOnly: true, _ => sessionSql.AdjustMonsterHp(request));
+        }
+
+        [HttpPost("SetMonsterCondition")]
+        public async Task<ActionResult<SessionActionResponse>> SetMonsterCondition(SetMonsterConditionRequest request)
+        {
+            if (string.IsNullOrWhiteSpace(request.Condition) || request.Condition.Contains(',') || request.Condition.Length > 50)
+                return BadRequest(new SessionActionResponse { SessionId = request.SessionId, Message = "That isn't a valid condition" });
+            return Run(request, null, dmOnly: true, _ => sessionSql.SetMonsterCondition(request));
+        }
+
+        [HttpPost("EndCombat")]
+        public async Task<ActionResult<SessionActionResponse>> EndCombat(SimpleSessionRequest request) =>
+            Run(request, null, dmOnly: true, _ => sessionSql.EndCombat(request));
+
         [HttpPost("MarkNoticesSeen")]
         public async Task<ActionResult<SessionActionResponse>> MarkNoticesSeen(MarkNoticesSeenRequest request)
         {

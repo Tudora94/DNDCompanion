@@ -13,6 +13,8 @@ namespace DndServer.Session.Models
         public const int Condition = 2;
         public const int Item = 3;
         public const int Rest = 4;
+        /// <summary>A character dropping to 0 HP or a monster being defeated.</summary>
+        public const int Down = 5;
     }
 
     public class SessionInfo
@@ -33,6 +35,8 @@ namespace DndServer.Session.Models
         public int ItemType { get; set; }
         /// <summary>Only sent to the DM: how many secret sections the item has.</summary>
         public int SectionCount { get; set; }
+        /// <summary>Only sent to the DM: the prepared encounter this loot was set aside for, if any.</summary>
+        public string? PreparedFor { get; set; }
     }
 
     public class Attendee
@@ -57,6 +61,8 @@ namespace DndServer.Session.Models
         public int Kind { get; set; }
         public string Text { get; set; } = "";
         public long CreatedTime { get; set; }
+        /// <summary>The combat round, 0 while rolling initiative, null outside combat.</summary>
+        public int? Round { get; set; }
     }
 
     public class SessionNotice
@@ -79,6 +85,8 @@ namespace DndServer.Session.Models
         public List<SessionEvent> Events { get; set; } = new List<SessionEvent>();
         /// <summary>DM only. Campaign items not yet given to anyone.</summary>
         public List<SessionItem> Loot { get; set; } = new List<SessionItem>();
+        /// <summary>The active fight, or null.</summary>
+        public EncounterState? Encounter { get; set; }
         /// <summary>Unseen pop-ups for the caller's characters.</summary>
         public List<SessionNotice> Notices { get; set; } = new List<SessionNotice>();
     }

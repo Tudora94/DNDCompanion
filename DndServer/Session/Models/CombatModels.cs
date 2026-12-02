@@ -1,0 +1,93 @@
+namespace DndServer.Session.Models
+{
+    public static class EncounterStatus
+    {
+        public const int Rolling = 1;
+        public const int Fighting = 2;
+        public const int Ended = 3;
+    }
+
+    public static class CombatantKind
+    {
+        public const int Character = 0;
+        public const int Monster = 1;
+    }
+
+    public class EncounterState
+    {
+        public int Id { get; set; }
+        public int Status { get; set; }
+        public int Round { get; set; }
+        public int? CurrentCombatantId { get; set; }
+        /// <summary>Initiative order once fighting; joining order while rolling.</summary>
+        public List<CombatantState> Combatants { get; set; } = new List<CombatantState>();
+    }
+
+    public class CombatantState
+    {
+        public int Id { get; set; }
+        public int Kind { get; set; }
+        public int? CharacterId { get; set; }
+        public string Name { get; set; } = "";
+        public int? Initiative { get; set; }
+        public int InitiativeBonus { get; set; }
+        /// <summary>For players, monsters' HP, max HP, temp HP and AC are 0: they only get HpStatus.</summary>
+        public int Hp { get; set; }
+        public int MaxHp { get; set; }
+        public int TempHp { get; set; }
+        public int ArmorClass { get; set; }
+        /// <summary>"Healthy", "Bloodied" (half HP or less) or "Down".</summary>
+        public string HpStatus { get; set; } = "";
+        public List<string> Conditions { get; set; } = new List<string>();
+    }
+
+    public class NewMonster
+    {
+        public string Name { get; set; } = "";
+        public int Hp { get; set; }
+        public int ArmorClass { get; set; } = 10;
+        public int InitiativeBonus { get; set; }
+        public int Count { get; set; } = 1;
+
+        public string? Validate()
+        {
+            if (string.IsNullOrWhiteSpace(Name) || Name.Trim().Length > 90) return "Monsters need a name of up to 90 characters";
+            if (Hp < 1 || Hp > 9999) return "Monster HP must be between 1 and 9999";
+            if (ArmorClass < 0 || ArmorClass > 50) return "Monster AC must be between 0 and 50";
+            if (InitiativeBonus < -10 || InitiativeBonus > 20) return "Initiative bonus must be between -10 and +20";
+            if (Count < 1 || Count > 20) return "Add between 1 and 20 of a monster at a time";
+            return null;
+        }
+    }
+
+    public class StartEncounterRequest : SessionRequest
+    {
+        /// <summary>Optional: start from a prepared encounter (its monsters are added before any in Monsters).</summary>
+        public int? PreparedEncounterId { get; set; }
+        public List<NewMonster> Monsters { get; set; } = new List<NewMonster>();
+    }
+
+    public class AddMonstersRequest : SessionRequest
+    {
+        public List<NewMonster> Monsters { get; set; } = new List<NewMonster>();
+    }
+
+    public class SetInitiativeRequest : SessionRequest
+    {
+        public int CombatantId { get; set; }
+        public int Initiative { get; set; }
+    }
+
+    public class AdjustMonsterHpRequest : SessionRequest
+    {
+        public int CombatantId { get; set; }
+        public int Delta { get; set; }
+    }
+
+    public class SetMonsterConditionRequest : SessionRequest
+    {
+        public int CombatantId { get; set; }
+        public string Condition { get; set; } = "";
+        public bool On { get; set; }
+    }
+}

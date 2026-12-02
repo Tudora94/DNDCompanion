@@ -5,6 +5,7 @@ import com.tudorEnterprises.dndapp.dataModels.requests.AddItemToPlayerRequest
 import com.tudorEnterprises.dndapp.dataModels.requests.SetSectionRevealedRequest
 import com.tudorEnterprises.dndapp.dataModels.responses.AddItemSectionResponse
 import com.tudorEnterprises.dndapp.dataModels.requests.CreateItemRequest
+import com.tudorEnterprises.dndapp.dataModels.requests.GiveItemToCampaignRequest
 import com.tudorEnterprises.dndapp.dataModels.responses.BaseResponse
 import com.tudorEnterprises.dndapp.dataModels.responses.CreateItemResponse
 import com.tudorEnterprises.dndapp.dataModels.responses.getInventoryItemResponse
@@ -43,6 +44,9 @@ interface InventoryService {
     suspend fun addItemToPlayer(
         @Body request: AddItemToPlayerRequest
     ): Response<BaseResponse>
+
+    @POST("/api/Inventory/GiveItemToCampaign")
+    suspend fun giveItemToCampaign(@Body request: GiveItemToCampaignRequest): Response<BaseResponse>
 
     @POST("/api/Inventory/AddItemSection")
     suspend fun addItemSection(@Body request: AddItemSectionRequest): Response<AddItemSectionResponse>
