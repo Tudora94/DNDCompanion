@@ -12,6 +12,8 @@ enum class Screen(val route: String) {
     InventoryItem("Inventory_Item"),
     CharacterSheet("Character_Sheet"),
     CampaignJournal("Campaign_Journal"),
+    LiveSessionDm("Live_Session_Dm"),
+    LiveSessionPlayer("Live_Session_Player"),
 }
 
 enum class Buttons(val buttonText: String, val buttonRoute: Screen) {
@@ -50,3 +52,10 @@ fun characterSheetRoute(characterId: Int, characterName: String, canEdit: Boolea
 /** Route to a campaign's journal; the name is URL-encoded. */
 fun campaignJournalRoute(campaignId: Int, campaignName: String): String =
     Screen.CampaignJournal.route + "/$campaignId?name=" + android.net.Uri.encode(campaignName)
+
+/** How often the live session screens poll the server (the agreed "option A"). */
+const val LIVE_POLL_MS = 2000L
+
+fun liveSessionDmRoute(campaignId: Int): String = Screen.LiveSessionDm.route + "/$campaignId"
+
+fun liveSessionPlayerRoute(campaignId: Int, characterId: Int): String = Screen.LiveSessionPlayer.route + "/$campaignId/$characterId"

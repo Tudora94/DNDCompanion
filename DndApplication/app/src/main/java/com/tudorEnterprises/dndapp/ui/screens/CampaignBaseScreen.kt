@@ -19,6 +19,13 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import com.tudorEnterprises.dndapp.networking.SessionHttp
+import com.tudorEnterprises.dndapp.constants.liveSessionDmRoute
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.Button
+import androidx.compose.material3.AlertDialog
 import com.tudorEnterprises.dndapp.dataStorage.tables.CampaignCharactersData
 import com.tudorEnterprises.dndapp.constants.campaignJournalRoute
 import com.tudorEnterprises.dndapp.constants.characterSheetRoute
@@ -75,9 +82,15 @@ fun GetCampaignBaseScreen(navController: NavController, campaignId: Int) {
             }
         }
 
+        var liveSessionId by remember { mutableStateOf<Int?>(null) }
+        var showStartSession by remember { mutableStateOf(false) }
+        var startError by remember { mutableStateOf<String?>(null) }
+        val sessionScope = rememberCoroutineScope()
+
         LaunchedEffect(Unit) {
             while (true) {
                 GenericRefreshService(context).fetchAndUpdateCampaignCharacters(characterSql, campaignId)
+                SessionHttp(context).getLiveSession(campaignId)?.let { liveSessionId = it.session?.id }
                 delay(5000)
             }
         }
@@ -196,9 +209,69 @@ fun GetCampaignBaseScreen(navController: NavController, campaignId: Int) {
                 ) {
                     Text(text = "Journal")
                 }
+                Button(
+                    onClick = {
+                        if (liveSessionId != null) navController.navigate(liveSessionDmRoute(campaignId))
+                        else { startError = null; showStartSession = true }
+                    },
+                    modifier = Modifier.fillMaxWidth().padding(start = 8.dp, top = 16.dp, end = 8.dp)
+                ) {
+                    Text(text = if (liveSessionId != null) "Resume live session" else "Start session")
+                }
             }
         }
+
+        if (showStartSession) {
+            StartSessionDialog(
+                characters = characters,
+                error = startError,
+                onDismiss = { showStartSession = false },
+                onStart = { ids ->
+                    sessionScope.launch {
+                        val (sessionId, error) = SessionHttp(context).startSession(campaignId, ids)
+                        if (sessionId != null) {
+                            liveSessionId = sessionId
+                            showStartSession = false
+                            navController.navigate(liveSessionDmRoute(campaignId))
+                        } else startError = error
+                    }
+                }
+            )
+        }
     }
+}
+
+/** Choose who's at the table, then start the session. Everyone in the campaign starts ticked. */
+@Composable
+private fun StartSessionDialog(
+    characters: List<CampaignCharactersData>,
+    error: String?,
+    onDismiss: () -> Unit,
+    onStart: (List<Int>) -> Unit
+) {
+    var chosen by remember(characters) { mutableStateOf(characters.mapNotNull { it.playerId }.toSet()) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Who's at the table?") },
+        text = {
+            Column {
+                if (characters.isEmpty()) Text("No characters have joined this campaign yet. Share a room code first.")
+                characters.forEach { c ->
+                    val id = c.playerId ?: return@forEach
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.fillMaxWidth().clickable { chosen = if (id in chosen) chosen - id else chosen + id }
+                    ) {
+                        Checkbox(checked = id in chosen, onCheckedChange = { chosen = if (it) chosen + id else chosen - id })
+                        Text(c.characterName.orEmpty())
+                    }
+                }
+                if (error != null) Text(error, color = MaterialTheme.colorScheme.error)
+            }
+        },
+        confirmButton = { Button(onClick = { onStart(chosen.toList()) }, enabled = chosen.isNotEmpty()) { Text("Start session") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } }
+    )
 }
 
 /** One party member: name, then level/class, HP, AC and any conditions. Tapping opens their sheet. */

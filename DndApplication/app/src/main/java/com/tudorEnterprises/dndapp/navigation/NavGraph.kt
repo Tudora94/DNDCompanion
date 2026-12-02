@@ -13,6 +13,8 @@ import com.tudorEnterprises.dndapp.ui.screens.DMLandingScreen
 import com.tudorEnterprises.dndapp.ui.screens.DmOrPlayerScreen
 import com.tudorEnterprises.dndapp.ui.screens.GetCampaignBaseScreen
 import com.tudorEnterprises.dndapp.ui.screens.CampaignJournalScreen
+import com.tudorEnterprises.dndapp.ui.screens.LiveSessionDmScreen
+import com.tudorEnterprises.dndapp.ui.screens.LiveSessionPlayerScreen
 import com.tudorEnterprises.dndapp.ui.screens.CharacterSheetScreen
 import com.tudorEnterprises.dndapp.ui.screens.GetCharacterBaseScreen
 import com.tudorEnterprises.dndapp.ui.screens.LoginScreen
@@ -55,6 +57,21 @@ fun NavigationController() {
             backStackEntry ->
             val characterId = backStackEntry.arguments?.getInt("characterId") ?: 0
             GetCharacterBaseScreen(navController = navController, characterId = characterId)
+        }
+        composable(route = Screen.LiveSessionDm.route + "/{campaignId}",
+            arguments = listOf(navArgument("campaignId") { type = NavType.IntType })) { backStackEntry ->
+            LiveSessionDmScreen(navController = navController, campaignId = backStackEntry.arguments?.getInt("campaignId") ?: 0)
+        }
+        composable(route = Screen.LiveSessionPlayer.route + "/{campaignId}/{characterId}",
+            arguments = listOf(
+                navArgument("campaignId") { type = NavType.IntType },
+                navArgument("characterId") { type = NavType.IntType }
+            )) { backStackEntry ->
+            LiveSessionPlayerScreen(
+                navController = navController,
+                campaignId = backStackEntry.arguments?.getInt("campaignId") ?: 0,
+                characterId = backStackEntry.arguments?.getInt("characterId") ?: 0
+            )
         }
         composable(route = Screen.CampaignJournal.route + "/{campaignId}?name={name}",
             arguments = listOf(

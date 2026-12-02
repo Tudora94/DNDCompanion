@@ -244,7 +244,7 @@ WHERE CampaignId = @campaignId";
             SqlConnection conn = new SqlConnection();
             connections.SqlOpenConnection(conn);
 
-            // All-or-nothing: if any delete fails (e.g. the campaign still has inventory items), nothing is removed.
+            // All-or-nothing: the campaign, its items, sessions and journal go together, or nothing is removed.
             string Sql = @"SET XACT_ABORT ON;
   BEGIN TRANSACTION;
   DELETE FROM DndDb.dbo.CampaignSourceData WHERE CampaignId = @CampaignId;
@@ -252,6 +252,12 @@ WHERE CampaignId = @campaignId";
   UPDATE DndDb.dbo.PlayerCharacterName SET CampaignId = NULL WHERE CampaignId = @CampaignID;
   DELETE FROM DndDb.dbo.CampaignRoomCode WHERE CampaignId = @CampaignID;
   DELETE FROM DndDb.dbo.CampaignJournalEntry WHERE CampaignId = @CampaignId;
+  DELETE N FROM DndDb.dbo.SessionNotice AS N JOIN DndDb.dbo.CampaignSession AS S ON N.SessionId = S.Id WHERE S.CampaignId = @CampaignId;
+  DELETE E FROM DndDb.dbo.SessionEvent AS E JOIN DndDb.dbo.CampaignSession AS S ON E.SessionId = S.Id WHERE S.CampaignId = @CampaignId;
+  DELETE A FROM DndDb.dbo.SessionAttendee AS A JOIN DndDb.dbo.CampaignSession AS S ON A.SessionId = S.Id WHERE S.CampaignId = @CampaignId;
+  DELETE FROM DndDb.dbo.CampaignSession WHERE CampaignId = @CampaignId;
+  DELETE X FROM DndDb.dbo.InventoryItemSection AS X JOIN DndDb.dbo.Inventory AS I ON X.ItemId = I.Id WHERE I.CampaignId = @CampaignId;
+  DELETE FROM DndDb.dbo.Inventory WHERE CampaignId = @CampaignId;
   DELETE FROM DndDb.dbo.CampaignName WHERE Id = @CampaignId;
   COMMIT;";
 

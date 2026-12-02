@@ -7,6 +7,7 @@ import com.tudorEnterprises.dndapp.interfaces.CharacterService
 import com.tudorEnterprises.dndapp.interfaces.InventoryService
 import com.tudorEnterprises.dndapp.interfaces.JournalService
 import com.tudorEnterprises.dndapp.interfaces.LoginService
+import com.tudorEnterprises.dndapp.interfaces.SessionService
 import com.tudorEnterprises.dndapp.networking.JwtHandler
 import okhttp3.OkHttpClient
 import retrofit2.Retrofit
@@ -95,5 +96,20 @@ object RetroFitHttpJournalClient {
             .client(client)
             .build()
             .create(JournalService::class.java)
+    }
+}
+
+object RetroFitHttpSessionClient {
+    fun create(context: Context): SessionService {
+        val client = OkHttpClient.Builder()
+            .addInterceptor(JwtHandler(context))
+            .build()
+
+        return Retrofit.Builder()
+            .baseUrl(baseUrl)
+            .addConverterFactory(GsonConverterFactory.create())
+            .client(client)
+            .build()
+            .create(SessionService::class.java)
     }
 }
