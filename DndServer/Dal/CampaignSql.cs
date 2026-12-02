@@ -255,6 +255,8 @@ WHERE CampaignId = @campaignId";
   DELETE N FROM DndDb.dbo.SessionNotice AS N JOIN DndDb.dbo.CampaignSession AS S ON N.SessionId = S.Id WHERE S.CampaignId = @CampaignId;
   DELETE E FROM DndDb.dbo.SessionEvent AS E JOIN DndDb.dbo.CampaignSession AS S ON E.SessionId = S.Id WHERE S.CampaignId = @CampaignId;
   DELETE A FROM DndDb.dbo.SessionAttendee AS A JOIN DndDb.dbo.CampaignSession AS S ON A.SessionId = S.Id WHERE S.CampaignId = @CampaignId;
+  DELETE C FROM DndDb.dbo.Combatant AS C JOIN DndDb.dbo.Encounter AS E ON C.EncounterId = E.Id JOIN DndDb.dbo.CampaignSession AS S ON E.SessionId = S.Id WHERE S.CampaignId = @CampaignId;
+  DELETE E FROM DndDb.dbo.Encounter AS E JOIN DndDb.dbo.CampaignSession AS S ON E.SessionId = S.Id WHERE S.CampaignId = @CampaignId;
   DELETE FROM DndDb.dbo.CampaignSession WHERE CampaignId = @CampaignId;
   DELETE X FROM DndDb.dbo.InventoryItemSection AS X JOIN DndDb.dbo.Inventory AS I ON X.ItemId = I.Id WHERE I.CampaignId = @CampaignId;
   DELETE FROM DndDb.dbo.Inventory WHERE CampaignId = @CampaignId;

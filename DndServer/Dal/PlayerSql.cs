@@ -145,6 +145,7 @@ namespace DndServer.Dal
 "DELETE S FROM DndDb.dbo.CharacterSheet AS S JOIN DndDb.dbo.PlayerCharacterName AS P ON S.CharacterId = P.Id WHERE P.UserId = @userId AND P.Id = @charId " +
 "DELETE N FROM DndDb.dbo.SessionNotice AS N JOIN DndDb.dbo.PlayerCharacterName AS P ON N.CharacterId = P.Id WHERE P.UserId = @userId AND P.Id = @charId " +
 "DELETE A FROM DndDb.dbo.SessionAttendee AS A JOIN DndDb.dbo.PlayerCharacterName AS P ON A.CharacterId = P.Id WHERE P.UserId = @userId AND P.Id = @charId " +
+"DELETE C FROM DndDb.dbo.Combatant AS C JOIN DndDb.dbo.PlayerCharacterName AS P ON C.CharacterId = P.Id WHERE P.UserId = @userId AND P.Id = @charId " +
 "DELETE FROM DndDb.dbo.PlayerCharacterName WHERE UserId = @userId AND ID = @charId";
                 SqlCommand command = new SqlCommand( sqlString, conn);
 
