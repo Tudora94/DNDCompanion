@@ -79,6 +79,36 @@
 						}
 					},
 					"response": []
+				},
+				{
+					"name": "ValidateToken",
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{bearerToken}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_Url}}/api/auth/validateToken/{{userId}}",
+							"host": [
+								"{{base_Url}}"
+							],
+							"path": [
+								"api",
+								"auth",
+								"validateToken",
+								"{{userId}}"
+							]
+						}
+					},
+					"response": []
 				}
 			]
 		},
@@ -492,6 +522,20 @@
 				},
 				{
 					"name": "DeletePlayer",
+					"event": [
+						{
+							"listen": "prerequest",
+							"script": {
+								"exec": [
+									"var upTime = Date.now(); // returns milliseconds since epoch\r",
+									"var uptimeSeconds = Math.floor(upTime / 1000); // convert to seconds\r",
+									"pm.environment.set(\"updateTime\", uptimeSeconds);"
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
 					"request": {
 						"auth": {
 							"type": "bearer",
@@ -515,7 +559,7 @@
 							}
 						},
 						"url": {
-							"raw": "{{base_Url}}/api/Player/DeleteCharacter/userId/{{userId}}/characterId/{{characterId}}",
+							"raw": "{{base_Url}}/api/Player/DeleteCharacter/userId/{{userId}}/characterId/{{characterId}}/updateTime/{{updateTime}}",
 							"host": [
 								"{{base_Url}}"
 							],
@@ -526,7 +570,9 @@
 								"userId",
 								"{{userId}}",
 								"characterId",
-								"{{characterId}}"
+								"{{characterId}}",
+								"updateTime",
+								"{{updateTime}}"
 							]
 						}
 					},
@@ -631,6 +677,89 @@
 								"api",
 								"Player",
 								"AddPlayerToCampaign"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "GetCharacterSheet",
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{bearerToken}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_Url}}/api/Player/GetCharacterSheet/{{userId}}/{{characterId}}",
+							"host": [
+								"{{base_Url}}"
+							],
+							"path": [
+								"api",
+								"Player",
+								"GetCharacterSheet",
+								"{{userId}}",
+								"{{characterId}}"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "UpdateCharacterSheet",
+					"event": [
+						{
+							"listen": "prerequest",
+							"script": {
+								"exec": [
+									"var upTime = Date.now(); // returns milliseconds since epoch\r",
+									"var uptimeSeconds = Math.floor(upTime / 1000); // convert to seconds\r",
+									"pm.environment.set(\"updateTime\", uptimeSeconds);"
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{bearerToken}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "PUT",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{\r\n  \"userId\": {{userId}},\r\n  \"updateTime\": {{updateTime}},\r\n  \"characterId\": {{characterId}},\r\n  \"className\": \"Fighter\",\r\n  \"race\": \"Human\",\r\n  \"level\": 1,\r\n  \"maxHp\": 12,\r\n  \"currentHp\": 12,\r\n  \"tempHp\": 0,\r\n  \"armorClass\": 16,\r\n  \"speed\": 30,\r\n  \"strength\": 16,\r\n  \"dexterity\": 12,\r\n  \"constitution\": 14,\r\n  \"intelligence\": 10,\r\n  \"wisdom\": 10,\r\n  \"charisma\": 8,\r\n  \"gold\": 15,\r\n  \"conditions\": [],\r\n  \"notes\": \"Notes about the character\"\r\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{base_Url}}/api/Player/UpdateCharacterSheet",
+							"host": [
+								"{{base_Url}}"
+							],
+							"path": [
+								"api",
+								"Player",
+								"UpdateCharacterSheet"
 							]
 						}
 					},
@@ -924,6 +1053,1257 @@
 						}
 					},
 					"response": []
+				},
+				{
+					"name": "AddItemSection",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"var jsonData = JSON.parse(responseBody);\r",
+									"\r",
+									"if(jsonData.success == true) {\r",
+									"    pm.environment.set(\"sectionId\", jsonData.sectionId)\r",
+									"}"
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						},
+						{
+							"listen": "prerequest",
+							"script": {
+								"exec": [
+									"var upTime = Date.now(); // returns milliseconds since epoch\r",
+									"var uptimeSeconds = Math.floor(upTime / 1000); // convert to seconds\r",
+									"pm.environment.set(\"updateTime\", uptimeSeconds);"
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{bearerToken}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{\r\n  \"userId\": {{userId}},\r\n  \"updateTime\": {{updateTime}},\r\n  \"itemId\": {{itemId}},\r\n  \"title\": \"Hidden property\",\r\n  \"body\": \"Glows when orcs are near\",\r\n  \"isRevealed\": false\r\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{base_Url}}/api/Inventory/AddItemSection",
+							"host": [
+								"{{base_Url}}"
+							],
+							"path": [
+								"api",
+								"Inventory",
+								"AddItemSection"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "UpdateItemSection",
+					"event": [
+						{
+							"listen": "prerequest",
+							"script": {
+								"exec": [
+									"var upTime = Date.now(); // returns milliseconds since epoch\r",
+									"var uptimeSeconds = Math.floor(upTime / 1000); // convert to seconds\r",
+									"pm.environment.set(\"updateTime\", uptimeSeconds);"
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{bearerToken}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "PUT",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{\r\n  \"userId\": {{userId}},\r\n  \"updateTime\": {{updateTime}},\r\n  \"sectionId\": {{sectionId}},\r\n  \"title\": \"Hidden property\",\r\n  \"body\": \"Glows blue when orcs are within 60 ft\"\r\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{base_Url}}/api/Inventory/UpdateItemSection",
+							"host": [
+								"{{base_Url}}"
+							],
+							"path": [
+								"api",
+								"Inventory",
+								"UpdateItemSection"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "SetSectionRevealed",
+					"event": [
+						{
+							"listen": "prerequest",
+							"script": {
+								"exec": [
+									"var upTime = Date.now(); // returns milliseconds since epoch\r",
+									"var uptimeSeconds = Math.floor(upTime / 1000); // convert to seconds\r",
+									"pm.environment.set(\"updateTime\", uptimeSeconds);"
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{bearerToken}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "PATCH",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{\r\n  \"userId\": {{userId}},\r\n  \"updateTime\": {{updateTime}},\r\n  \"sectionId\": {{sectionId}},\r\n  \"isRevealed\": true\r\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{base_Url}}/api/Inventory/SetSectionRevealed",
+							"host": [
+								"{{base_Url}}"
+							],
+							"path": [
+								"api",
+								"Inventory",
+								"SetSectionRevealed"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "DeleteItemSection",
+					"event": [
+						{
+							"listen": "prerequest",
+							"script": {
+								"exec": [
+									"var upTime = Date.now(); // returns milliseconds since epoch\r",
+									"var uptimeSeconds = Math.floor(upTime / 1000); // convert to seconds\r",
+									"pm.environment.set(\"updateTime\", uptimeSeconds);"
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{bearerToken}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "DELETE",
+						"header": [],
+						"url": {
+							"raw": "{{base_Url}}/api/Inventory/DeleteItemSection/{{userId}}/{{sectionId}}/{{updateTime}}",
+							"host": [
+								"{{base_Url}}"
+							],
+							"path": [
+								"api",
+								"Inventory",
+								"DeleteItemSection",
+								"{{userId}}",
+								"{{sectionId}}",
+								"{{updateTime}}"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "GiveItemToCampaign",
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{bearerToken}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{\r\n  \"userId\": {{userId}},\r\n  \"campaignId\": {{campaignId}},\r\n  \"itemId\": {{itemId}}\r\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{base_Url}}/api/Inventory/GiveItemToCampaign",
+							"host": [
+								"{{base_Url}}"
+							],
+							"path": [
+								"api",
+								"Inventory",
+								"GiveItemToCampaign"
+							]
+						}
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "Journal",
+			"item": [
+				{
+					"name": "GetJournal",
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{bearerToken}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_Url}}/api/Journal/GetJournal/{{userId}}/{{campaignId}}",
+							"host": [
+								"{{base_Url}}"
+							],
+							"path": [
+								"api",
+								"Journal",
+								"GetJournal",
+								"{{userId}}",
+								"{{campaignId}}"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "CreateJournalEntry",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"var jsonData = JSON.parse(responseBody);\r",
+									"\r",
+									"if(jsonData.success == true) {\r",
+									"    pm.environment.set(\"entryId\", jsonData.entryId)\r",
+									"}"
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						},
+						{
+							"listen": "prerequest",
+							"script": {
+								"exec": [
+									"var upTime = Date.now(); // returns milliseconds since epoch\r",
+									"var uptimeSeconds = Math.floor(upTime / 1000); // convert to seconds\r",
+									"pm.environment.set(\"updateTime\", uptimeSeconds);",
+									"\r",
+									"pm.variables.set(\"sessionDate\", new Date().toISOString().slice(0, 10));"
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{bearerToken}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{\r\n  \"userId\": {{userId}},\r\n  \"updateTime\": {{updateTime}},\r\n  \"campaignId\": {{campaignId}},\r\n  \"title\": \"Session 1\",\r\n  \"body\": \"The party met in a tavern.\",\r\n  \"sessionDate\": \"{{sessionDate}}\",\r\n  \"isShared\": true\r\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{base_Url}}/api/Journal/CreateJournalEntry",
+							"host": [
+								"{{base_Url}}"
+							],
+							"path": [
+								"api",
+								"Journal",
+								"CreateJournalEntry"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "UpdateJournalEntry",
+					"event": [
+						{
+							"listen": "prerequest",
+							"script": {
+								"exec": [
+									"var upTime = Date.now(); // returns milliseconds since epoch\r",
+									"var uptimeSeconds = Math.floor(upTime / 1000); // convert to seconds\r",
+									"pm.environment.set(\"updateTime\", uptimeSeconds);",
+									"\r",
+									"pm.variables.set(\"sessionDate\", new Date().toISOString().slice(0, 10));"
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{bearerToken}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "PUT",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{\r\n  \"userId\": {{userId}},\r\n  \"updateTime\": {{updateTime}},\r\n  \"entryId\": {{entryId}},\r\n  \"title\": \"Session 1\",\r\n  \"body\": \"The party met in a tavern and took the job.\",\r\n  \"sessionDate\": \"{{sessionDate}}\",\r\n  \"isShared\": true\r\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{base_Url}}/api/Journal/UpdateJournalEntry",
+							"host": [
+								"{{base_Url}}"
+							],
+							"path": [
+								"api",
+								"Journal",
+								"UpdateJournalEntry"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "DeleteJournalEntry",
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{bearerToken}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "DELETE",
+						"header": [],
+						"url": {
+							"raw": "{{base_Url}}/api/Journal/DeleteJournalEntry/{{userId}}/{{entryId}}",
+							"host": [
+								"{{base_Url}}"
+							],
+							"path": [
+								"api",
+								"Journal",
+								"DeleteJournalEntry",
+								"{{userId}}",
+								"{{entryId}}"
+							]
+						}
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "Prep",
+			"item": [
+				{
+					"name": "GetPreparedEncounters",
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{bearerToken}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_Url}}/api/Prep/GetPreparedEncounters/{{userId}}/{{campaignId}}",
+							"host": [
+								"{{base_Url}}"
+							],
+							"path": [
+								"api",
+								"Prep",
+								"GetPreparedEncounters",
+								"{{userId}}",
+								"{{campaignId}}"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "SavePreparedEncounter",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"var jsonData = JSON.parse(responseBody);\r",
+									"\r",
+									"if(jsonData.success == true) {\r",
+									"    pm.environment.set(\"preparedEncounterId\", jsonData.id)\r",
+									"}"
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{bearerToken}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{\r\n  \"userId\": {{userId}},\r\n  \"campaignId\": {{campaignId}},\r\n  \"id\": 0,\r\n  \"name\": \"Goblin ambush\",\r\n  \"notes\": \"On the road to Phandalin\",\r\n  \"monsters\": [\r\n    {\r\n      \"name\": \"Goblin\",\r\n      \"hp\": 7,\r\n      \"armorClass\": 15,\r\n      \"initiativeBonus\": 2,\r\n      \"count\": 3\r\n    }\r\n  ],\r\n  \"lootItemIds\": []\r\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{base_Url}}/api/Prep/SavePreparedEncounter",
+							"host": [
+								"{{base_Url}}"
+							],
+							"path": [
+								"api",
+								"Prep",
+								"SavePreparedEncounter"
+							]
+						},
+						"description": "Creates an encounter when id is 0; updates the encounter with that id otherwise."
+					},
+					"response": []
+				},
+				{
+					"name": "DeletePreparedEncounter",
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{bearerToken}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "DELETE",
+						"header": [],
+						"url": {
+							"raw": "{{base_Url}}/api/Prep/DeletePreparedEncounter/{{userId}}/{{preparedEncounterId}}",
+							"host": [
+								"{{base_Url}}"
+							],
+							"path": [
+								"api",
+								"Prep",
+								"DeletePreparedEncounter",
+								"{{userId}}",
+								"{{preparedEncounterId}}"
+							]
+						}
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "Session",
+			"item": [
+				{
+					"name": "GetLiveSession",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"var jsonData = JSON.parse(responseBody);\r",
+									"\r",
+									"if(jsonData.success == true && jsonData.session) {\r",
+									"    pm.environment.set(\"sessionId\", jsonData.session.id)\r",
+									"    var monster = jsonData.encounter && jsonData.encounter.combatants.find(c => c.kind == 1);\r",
+									"    if(monster) pm.environment.set(\"combatantId\", monster.id)\r",
+									"    if(jsonData.notices.length > 0) pm.environment.set(\"noticeId\", jsonData.notices[0].id)\r",
+									"}"
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{bearerToken}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_Url}}/api/Session/GetLiveSession/{{userId}}/{{campaignId}}",
+							"host": [
+								"{{base_Url}}"
+							],
+							"path": [
+								"api",
+								"Session",
+								"GetLiveSession",
+								"{{userId}}",
+								"{{campaignId}}"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "StartSession",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"var jsonData = JSON.parse(responseBody);\r",
+									"\r",
+									"if(jsonData.success == true) {\r",
+									"    pm.environment.set(\"sessionId\", jsonData.sessionId)\r",
+									"}"
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{bearerToken}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{\r\n  \"userId\": {{userId}},\r\n  \"campaignId\": {{campaignId}},\r\n  \"characterIds\": [\r\n    {{characterId}}\r\n  ]\r\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{base_Url}}/api/Session/StartSession",
+							"host": [
+								"{{base_Url}}"
+							],
+							"path": [
+								"api",
+								"Session",
+								"StartSession"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "AdjustHp",
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{bearerToken}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{\r\n  \"userId\": {{userId}},\r\n  \"sessionId\": {{sessionId}},\r\n  \"characterId\": {{characterId}},\r\n  \"delta\": -5\r\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{base_Url}}/api/Session/AdjustHp",
+							"host": [
+								"{{base_Url}}"
+							],
+							"path": [
+								"api",
+								"Session",
+								"AdjustHp"
+							]
+						},
+						"description": "Negative delta for damage, positive for healing."
+					},
+					"response": []
+				},
+				{
+					"name": "SetCondition",
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{bearerToken}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{\r\n  \"userId\": {{userId}},\r\n  \"sessionId\": {{sessionId}},\r\n  \"characterId\": {{characterId}},\r\n  \"condition\": \"Poisoned\",\r\n  \"on\": true\r\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{base_Url}}/api/Session/SetCondition",
+							"host": [
+								"{{base_Url}}"
+							],
+							"path": [
+								"api",
+								"Session",
+								"SetCondition"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "GiveItem",
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{bearerToken}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{\r\n  \"userId\": {{userId}},\r\n  \"sessionId\": {{sessionId}},\r\n  \"itemId\": {{itemId}},\r\n  \"characterId\": {{characterId}}\r\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{base_Url}}/api/Session/GiveItem",
+							"host": [
+								"{{base_Url}}"
+							],
+							"path": [
+								"api",
+								"Session",
+								"GiveItem"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "GiveItemToAll",
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{bearerToken}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{\r\n  \"userId\": {{userId}},\r\n  \"sessionId\": {{sessionId}},\r\n  \"itemId\": {{itemId}}\r\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{base_Url}}/api/Session/GiveItemToAll",
+							"host": [
+								"{{base_Url}}"
+							],
+							"path": [
+								"api",
+								"Session",
+								"GiveItemToAll"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "LongRest",
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{bearerToken}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{\r\n  \"userId\": {{userId}},\r\n  \"sessionId\": {{sessionId}}\r\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{base_Url}}/api/Session/LongRest",
+							"host": [
+								"{{base_Url}}"
+							],
+							"path": [
+								"api",
+								"Session",
+								"LongRest"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "MarkNoticesSeen",
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{bearerToken}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{\r\n  \"userId\": {{userId}},\r\n  \"sessionId\": {{sessionId}},\r\n  \"noticeIds\": [\r\n    {{noticeId}}\r\n  ]\r\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{base_Url}}/api/Session/MarkNoticesSeen",
+							"host": [
+								"{{base_Url}}"
+							],
+							"path": [
+								"api",
+								"Session",
+								"MarkNoticesSeen"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "EndSession",
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{bearerToken}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{\r\n  \"userId\": {{userId}},\r\n  \"sessionId\": {{sessionId}}\r\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{base_Url}}/api/Session/EndSession",
+							"host": [
+								"{{base_Url}}"
+							],
+							"path": [
+								"api",
+								"Session",
+								"EndSession"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Encounter",
+					"item": [
+						{
+							"name": "StartEncounter",
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{bearerToken}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "POST",
+								"header": [],
+								"body": {
+									"mode": "raw",
+									"raw": "{\r\n  \"userId\": {{userId}},\r\n  \"sessionId\": {{sessionId}},\r\n  \"preparedEncounterId\": null,\r\n  \"monsters\": [\r\n    {\r\n      \"name\": \"Goblin\",\r\n      \"hp\": 7,\r\n      \"armorClass\": 15,\r\n      \"initiativeBonus\": 2,\r\n      \"count\": 3\r\n    }\r\n  ]\r\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{base_Url}}/api/Session/StartEncounter",
+									"host": [
+										"{{base_Url}}"
+									],
+									"path": [
+										"api",
+										"Session",
+										"StartEncounter"
+									]
+								},
+								"description": "Set preparedEncounterId to start from a prepared encounter, or leave it null and list monsters. Run GetLiveSession afterwards to store a combatantId."
+							},
+							"response": []
+						},
+						{
+							"name": "AddMonsters",
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{bearerToken}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "POST",
+								"header": [],
+								"body": {
+									"mode": "raw",
+									"raw": "{\r\n  \"userId\": {{userId}},\r\n  \"sessionId\": {{sessionId}},\r\n  \"monsters\": [\r\n    {\r\n      \"name\": \"Goblin Boss\",\r\n      \"hp\": 21,\r\n      \"armorClass\": 17,\r\n      \"initiativeBonus\": 2,\r\n      \"count\": 1\r\n    }\r\n  ]\r\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{base_Url}}/api/Session/AddMonsters",
+									"host": [
+										"{{base_Url}}"
+									],
+									"path": [
+										"api",
+										"Session",
+										"AddMonsters"
+									]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "SetInitiative",
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{bearerToken}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "POST",
+								"header": [],
+								"body": {
+									"mode": "raw",
+									"raw": "{\r\n  \"userId\": {{userId}},\r\n  \"sessionId\": {{sessionId}},\r\n  \"combatantId\": {{combatantId}},\r\n  \"initiative\": 14\r\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{base_Url}}/api/Session/SetInitiative",
+									"host": [
+										"{{base_Url}}"
+									],
+									"path": [
+										"api",
+										"Session",
+										"SetInitiative"
+									]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "BeginCombat",
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{bearerToken}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "POST",
+								"header": [],
+								"body": {
+									"mode": "raw",
+									"raw": "{\r\n  \"userId\": {{userId}},\r\n  \"sessionId\": {{sessionId}}\r\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{base_Url}}/api/Session/BeginCombat",
+									"host": [
+										"{{base_Url}}"
+									],
+									"path": [
+										"api",
+										"Session",
+										"BeginCombat"
+									]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "NextTurn",
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{bearerToken}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "POST",
+								"header": [],
+								"body": {
+									"mode": "raw",
+									"raw": "{\r\n  \"userId\": {{userId}},\r\n  \"sessionId\": {{sessionId}}\r\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{base_Url}}/api/Session/NextTurn",
+									"host": [
+										"{{base_Url}}"
+									],
+									"path": [
+										"api",
+										"Session",
+										"NextTurn"
+									]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "AdjustMonsterHp",
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{bearerToken}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "POST",
+								"header": [],
+								"body": {
+									"mode": "raw",
+									"raw": "{\r\n  \"userId\": {{userId}},\r\n  \"sessionId\": {{sessionId}},\r\n  \"combatantId\": {{combatantId}},\r\n  \"delta\": -4\r\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{base_Url}}/api/Session/AdjustMonsterHp",
+									"host": [
+										"{{base_Url}}"
+									],
+									"path": [
+										"api",
+										"Session",
+										"AdjustMonsterHp"
+									]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "SetMonsterCondition",
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{bearerToken}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "POST",
+								"header": [],
+								"body": {
+									"mode": "raw",
+									"raw": "{\r\n  \"userId\": {{userId}},\r\n  \"sessionId\": {{sessionId}},\r\n  \"combatantId\": {{combatantId}},\r\n  \"condition\": \"Prone\",\r\n  \"on\": true\r\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{base_Url}}/api/Session/SetMonsterCondition",
+									"host": [
+										"{{base_Url}}"
+									],
+									"path": [
+										"api",
+										"Session",
+										"SetMonsterCondition"
+									]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "EndCombat",
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{bearerToken}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "POST",
+								"header": [],
+								"body": {
+									"mode": "raw",
+									"raw": "{\r\n  \"userId\": {{userId}},\r\n  \"sessionId\": {{sessionId}}\r\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{base_Url}}/api/Session/EndCombat",
+									"host": [
+										"{{base_Url}}"
+									],
+									"path": [
+										"api",
+										"Session",
+										"EndCombat"
+									]
+								}
+							},
+							"response": []
+						}
+					]
 				}
 			]
 		}
