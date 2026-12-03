@@ -45,4 +45,4 @@ ORDER BY x.Script;
 
 ## Not schema
 
-`AbilityScores table build.sql`, `Characters Database Creation (and default entry).sql` and `SourceContent table build.sql` are early reference-data experiments that no code uses. `ChangeServerLoginMode.sql` and `CreateServerUser.sql` are one-time server setup.
+`AbilityScores table build.sql`, `Characters Database Creation (and default entry).sql` and `SourceContent table build.sql` are early reference-data experiments that no code uses. `ChangeServerLoginMode.sql` and `CreateServerUser.sql` are one-time server setup. `CreateServerUser.sql` takes the password as a sqlcmd variable (`-v SqlPassword="..."`); see `docs/server-secrets.md`.

@@ -34,6 +34,27 @@ jobs:
           name: DndServer-Published
           path: publish
 
+      # After the artifact upload on purpose: the downloadable artifact never contains the secrets, only the
+      # package deployed to the server does. Values go through env vars, never inline ${{ }} in the script.
+      - name: Write secrets into appsettings.json
+        shell: pwsh
+        env:
+          JWT_SIGNING_KEY: ${{ secrets.JWT_SIGNING_KEY }}
+          SQL_PASS: ${{ secrets.SQL_PASS }}
+        run: |
+          if ([string]::IsNullOrWhiteSpace($env:JWT_SIGNING_KEY) -or [string]::IsNullOrWhiteSpace($env:SQL_PASS)) {
+            throw "The JWT_SIGNING_KEY and SQL_PASS repository secrets must both be set."
+          }
+          if ([System.Text.Encoding]::UTF8.GetByteCount($env:JWT_SIGNING_KEY) -lt 64) {
+            throw "JWT_SIGNING_KEY must be at least 64 characters (HS512). Generate one with: openssl rand -base64 64"
+          }
+          $path = Join-Path $env:LOCAL_PUBLISH_PATH 'appsettings.json'
+          $settings = Get-Content $path -Raw | ConvertFrom-Json
+          $settings.AppSettings.Token = $env:JWT_SIGNING_KEY
+          $settings.Sql.Password = $env:SQL_PASS
+          $settings | ConvertTo-Json -Depth 20 | Set-Content $path -Encoding utf8
+          Write-Host "Secrets written to appsettings.json"
+
       - name: Zip published files
         run: |
           Write-Host "Current directory: $(Get-Location)"
