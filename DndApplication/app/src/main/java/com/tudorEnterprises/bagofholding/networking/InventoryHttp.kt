@@ -20,26 +20,32 @@ class InventoryHttp(val context: Context) {
 
     suspend fun createNewItem(campaignId: Int, item: InventoryItem, updateTime: Long): Int {
         val userId = SecureStorage.getUserId(context).toInt()
-        val response = withContext(Dispatchers.IO) {
-            InventoryService.createInventoryItem(
-                CreateItemRequest(
-                    userId,
-                    updateTime,
-                    campaignId,
-                    item.name,
-                    item.description,
-                    item.detail,
-                    item.itemType.value,
-                    item.sections.filter { it.title.isNotBlank() || it.body.isNotBlank() }
+        val response = try {
+            withContext(Dispatchers.IO) {
+                InventoryService.createInventoryItem(
+                    CreateItemRequest(
+                        userId,
+                        updateTime,
+                        campaignId,
+                        item.name,
+                        item.description,
+                        item.detail,
+                        item.itemType.value,
+                        item.sections.filter { it.title.isNotBlank() || it.body.isNotBlank() }
+                    )
                 )
-            )
+            }
+        } catch (e: java.io.IOException) {
+            Log.e("InventoryHttp", "Failed to create item: ${e.message}")
+            return 0
         }
 
         return if (response.isSuccessful) {
             Log.i("InventoryHttp", "itemId = ${response.body()?.itemId}")
             response.body()?.itemId ?: 0
         } else {
-            throw Exception("Failed to create item: ${response.errorBody()?.string()}")
+            Log.e("InventoryHttp", "Failed to create item (${response.code()}): ${response.errorBody()?.string()}")
+            0
         }
 
     }
