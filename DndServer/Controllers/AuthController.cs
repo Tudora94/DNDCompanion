@@ -124,5 +124,34 @@ namespace DndServer.Controllers
 
             }
         }
+
+        /// <summary>
+        /// Permanently deletes the signed-in user's account and their data. The token must belong to userId.
+        /// </summary>
+        [HttpDelete("DeleteAccount/{userId}")]
+        [Authorize]
+        public async Task<ActionResult<BaseResponse>> DeleteAccount([System.Web.Http.FromUri] int userId)
+        {
+            var token = HttpContext.Request.Headers["Authorization"].ToString().Replace("Bearer ", "");
+            var response = new BaseResponse();
+
+            if (!claimValidator.validateClaimUser(userId, token, authentication))
+            {
+                response.Success = false;
+                response.Message = "Invalid User";
+                return BadRequest(response);
+            }
+
+            if (authentication.DeleteUser(userId))
+            {
+                response.Success = true;
+                response.Message = "Account deleted";
+                return Ok(response);
+            }
+
+            response.Success = false;
+            response.Message = "Account could not be deleted";
+            return StatusCode(StatusCodes.Status500InternalServerError, response);
+        }
     }
 }

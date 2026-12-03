@@ -68,6 +68,15 @@ fun GetAppBarTopLoggedIn(navController: NavController) {
                     onDismissRequest = { menuExpanded = false }
                 ) {
                     DropdownMenuItem(
+                        text = { Text("Settings") },
+                        onClick = {
+                            menuExpanded = false
+                            if (currentScreen?.destination?.route != Screen.Settings.route) {
+                                navController.navigate(Screen.Settings.route)
+                            }
+                        }
+                    )
+                    DropdownMenuItem(
                         text = { Text("Logout") },
                         onClick = {
                             menuExpanded = false

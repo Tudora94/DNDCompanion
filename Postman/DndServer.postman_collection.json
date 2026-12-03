@@ -109,6 +109,37 @@
 						}
 					},
 					"response": []
+				},
+				{
+					"name": "DeleteAccount",
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{bearerToken}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "DELETE",
+						"header": [],
+						"url": {
+							"raw": "{{base_Url}}/api/auth/DeleteAccount/{{userId}}",
+							"host": [
+								"{{base_Url}}"
+							],
+							"path": [
+								"api",
+								"auth",
+								"DeleteAccount",
+								"{{userId}}"
+							]
+						},
+						"description": "Permanently deletes the signed-in user's account and all their data. Cannot be undone."
+					},
+					"response": []
 				}
 			]
 		},

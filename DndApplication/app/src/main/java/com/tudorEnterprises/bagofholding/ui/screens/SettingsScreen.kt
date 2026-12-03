@@ -1,0 +1,168 @@
+package com.tudorEnterprises.bagofholding.ui.screens
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import androidx.navigation.NavController
+import androidx.navigation.compose.rememberNavController
+import com.tudorEnterprises.bagofholding.constants.Screen
+import com.tudorEnterprises.bagofholding.networking.AccountHttp
+import com.tudorEnterprises.bagofholding.objects.DeviceData
+import com.tudorEnterprises.bagofholding.ui.navigation.GetAppBarTopLoggedIn
+import com.tudorEnterprises.bagofholding.ui.navigation.GetBottomAppBar
+import com.tudorEnterprises.bagofholding.ui.theme.DndApplicationTheme
+import kotlinx.coroutines.launch
+
+@Composable
+fun SettingsScreen(navController: NavController) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+
+    var showConfirm by remember { mutableStateOf(false) }
+    var deleting by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf<String?>(null) }
+    var deleted by remember { mutableStateOf(false) }
+
+    fun deleteAccount() {
+        deleting = true
+        error = null
+        scope.launch {
+            val failure = AccountHttp(context).deleteAccount()
+            deleting = false
+            if (failure == null) {
+                DeviceData.clearAll(context)
+                showConfirm = false
+                deleted = true
+            } else {
+                error = failure
+            }
+        }
+    }
+
+    fun goToLogin() {
+        navController.navigate(Screen.Home.route) {
+            // Clear the whole back stack so Back can't return to signed-in screens.
+            popUpTo(navController.graph.id) { inclusive = true }
+        }
+    }
+
+    DndApplicationTheme {
+        Scaffold(topBar = {
+            GetAppBarTopLoggedIn(navController)
+        }, bottomBar = {
+            GetBottomAppBar()
+        }) { innerPadding ->
+            Column(
+                modifier = Modifier
+                    .padding(innerPadding)
+                    .padding(horizontal = 24.dp)
+                    .fillMaxWidth()
+                    .fillMaxHeight(),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Text(
+                    style = MaterialTheme.typography.titleLarge,
+                    modifier = Modifier
+                        .padding(top = 16.dp)
+                        .align(Alignment.CenterHorizontally),
+                    text = "Settings",
+                )
+                HorizontalDivider()
+                Text(text = "Account", style = MaterialTheme.typography.titleMedium)
+                Text(
+                    text = "Deleting your account permanently removes it and all of your data.",
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+                Button(
+                    onClick = { error = null; showConfirm = true },
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.error,
+                        contentColor = MaterialTheme.colorScheme.onError,
+                    ),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text("Delete account")
+                }
+            }
+        }
+
+        if (showConfirm) {
+            AlertDialog(
+                onDismissRequest = { if (!deleting) showConfirm = false },
+                title = { Text("Delete your account?") },
+                text = {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(
+                            "This permanently deletes your account, your characters and journal entries, " +
+                                "and any campaigns you run along with their items, sessions and journals. " +
+                                "This can't be undone."
+                        )
+                        if (deleting) {
+                            CircularProgressIndicator(
+                                modifier = Modifier
+                                    .size(32.dp)
+                                    .align(Alignment.CenterHorizontally)
+                            )
+                        }
+                        error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+                    }
+                },
+                confirmButton = {
+                    TextButton(
+                        onClick = { deleteAccount() },
+                        enabled = !deleting,
+                        colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
+                    ) {
+                        Text("Yes, delete")
+                    }
+                },
+                dismissButton = {
+                    TextButton(onClick = { showConfirm = false }, enabled = !deleting) {
+                        Text("Cancel")
+                    }
+                },
+            )
+        }
+
+        if (deleted) {
+            AlertDialog(
+                onDismissRequest = { goToLogin() },
+                title = { Text("Account deleted") },
+                text = { Text("Your account and data have been deleted, and you've been logged out.") },
+                confirmButton = {
+                    TextButton(onClick = { goToLogin() }) { Text("OK") }
+                },
+            )
+        }
+    }
+}
+
+@Preview
+@Composable
+private fun GetScreen() {
+    val navController = rememberNavController()
+    SettingsScreen(navController)
+}
