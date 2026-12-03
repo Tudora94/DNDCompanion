@@ -49,11 +49,11 @@ cd DndApplication && ./gradlew :app:assembleDebug :app:testDebugUnitTest
 - **Live session HP changes are deltas, not totals** (see `docs/decisions.md`).
 - **App:** Gson model fields that the server may omit are nullable or defaulted. When a Room entity changes, bump that database's `version` (all use `fallbackToDestructiveMigration`). Live screens poll at `LIVE_POLL_MS`.
 - **Wording:** "DM", never "GM". Plain, friendly UI text.
-- **Secrets:** never commit passwords, keys or tokens. The existing committed DB password and JWT key are being rotated (#124).
+- **Secrets:** never commit passwords, keys or tokens. The JWT key and SQL password come from configuration (GitHub secrets `JWT_SIGNING_KEY` and `SQL_PASS` on deploy, user-secrets or env vars locally); see `docs/server-secrets.md`.
 - **Rules content (SRD):** CC-BY-4.0, needs attribution; don't use "D&D" or "Dungeons & Dragons" in the app name. See `docs/srd-plan.md`.
 
 ## Deploying
 
-- The server deploys from PRs into `Main` (`.github/workflows/Publish-Dnd-server.yml`). Run any new `SQL/` scripts on production first.
+- The server deploys from PRs into `Main` (`.github/workflows/Publish-Dnd-server.yml`), which writes the `JWT_SIGNING_KEY` and `SQL_PASS` secrets into the published `appsettings.json`. Run any new `SQL/` scripts on production first.
 - The Android release workflow is `.github/workflows/android-sign-release.yml`. Play needs an AAB (#127).
 - The web portal deploys by hand with `.github/workflows/deploy-portal.yml`. Its browser test is `Portal/tests/run.sh`.
