@@ -39,6 +39,8 @@ import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import com.tudorEnterprises.bagofholding.constants.ItemType
 import com.tudorEnterprises.bagofholding.constants.LIVE_POLL_MS
+import com.tudorEnterprises.bagofholding.constants.inventoryItemRoute
+import com.tudorEnterprises.bagofholding.constants.UserRole
 import com.tudorEnterprises.bagofholding.constants.STANDARD_CONDITIONS
 import com.tudorEnterprises.bagofholding.dataModels.LiveSessionState
 import com.tudorEnterprises.bagofholding.networking.SessionHttp
@@ -155,7 +157,7 @@ fun LiveSessionPlayerScreen(navController: NavController, campaignId: Int, chara
                             val items = me.items.orEmpty()
                             if (items.isEmpty()) item { Text("Nothing yet.", fontStyle = FontStyle.Italic) }
                             items(items, key = { "item" + it.id }) { item ->
-                                Card(Modifier.fillMaxWidth()) {
+                                Card(onClick = { navController.navigate(inventoryItemRoute(item.id, UserRole.PLAYER.role, campaignId, characterId)) }, modifier = Modifier.fillMaxWidth()) {
                                     Column(Modifier.padding(12.dp)) {
                                         Text(item.name, fontWeight = FontWeight.SemiBold)
                                         Text(ItemType.fromValue(item.itemType).label, style = MaterialTheme.typography.bodySmall)

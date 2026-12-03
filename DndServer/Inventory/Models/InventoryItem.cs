@@ -22,7 +22,7 @@
         /// <summary>The sections this caller may see: all of them for the DM, only revealed ones for players.</summary>
         public List<InventoryItemSection> Sections { get; set; } = new List<InventoryItemSection>();
 
-        /// <summary>How many sections are still hidden from this caller. Always 0 for the DM.</summary>
+        /// <summary>Always 0. Kept so older app builds still parse responses; players must never learn hidden sections exist.</summary>
         public int HiddenSectionCount { get; set; }
     }
 }

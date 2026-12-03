@@ -153,6 +153,10 @@ check("Svalbard gets a pop-up that doesn't mention secrets", note is not None an
 mine = next(x for x in r["attendees"] if x["name"] == "Svalbard")
 check("Svalbard's items list includes it, with no section count", any(i["name"] == "Amulet of Whispers" and i["sectionCount"] == 0 for i in mine["items"]))
 check("players only see their own items", next(x for x in r["attendees"] if x["name"] == "Mira")["items"] == [])
+dm_view = {x["name"]: x for x in live(dm_id, dm)[1]["attendees"]}
+held = dm_view["Svalbard"]["items"]
+check("the DM sees what each attendee holds, with secrets still hidden (#147)", [(i["name"], i["sectionCount"]) for i in held] == [("Amulet of Whispers", 1)], str(held))
+check("...including for characters the DM doesn't own", dm_view["Mira"]["items"] == [])
 s, r = act("MarkNoticesSeen", a, {"UserId": a_id, "SessionId": sid, "NoticeIds": [note["id"]]})
 check("pop-up can be dismissed", r["success"] and live(a_id, a)[1]["notices"] == [])
 
