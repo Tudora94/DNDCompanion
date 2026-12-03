@@ -52,4 +52,9 @@ object SecureStorage {
         getPreferences(context).edit().remove("userId").apply()
     }
 
+    /** Removes everything stored here: the access token, refresh token and user id. */
+    fun clearAll(context: Context) {
+        getPreferences(context).edit().clear().commit()
+    }
+
 }

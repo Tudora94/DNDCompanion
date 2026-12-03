@@ -20,6 +20,7 @@ import com.tudorEnterprises.bagofholding.ui.screens.CharacterSheetScreen
 import com.tudorEnterprises.bagofholding.ui.screens.GetCharacterBaseScreen
 import com.tudorEnterprises.bagofholding.ui.screens.LoginScreen
 import com.tudorEnterprises.bagofholding.ui.screens.PlayerLandingScreen
+import com.tudorEnterprises.bagofholding.ui.screens.SettingsScreen
 import com.tudorEnterprises.bagofholding.ui.screens.GetCampaignInventoryScreen
 import com.tudorEnterprises.bagofholding.ui.screens.GetInventoryItemScreen
 
@@ -46,6 +47,9 @@ fun NavigationController() {
         }
         composable(route = Screen.PlayerLanding.route) {
             PlayerLandingScreen(navController = navController)
+        }
+        composable(route = Screen.Settings.route) {
+            SettingsScreen(navController = navController)
         }
         composable(route = Screen.Campaign.route + "/{campaignId}",
             arguments = listOf(navArgument("campaignId") { type = NavType.IntType })) {
