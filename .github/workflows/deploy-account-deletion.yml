@@ -1,0 +1,144 @@
+name: Deploy Account Deletion Page
+
+# Deploys AccountDeletion/site to its own IIS application (e.g. https://www.tudor-enterprises.com/account-deletion/).
+# The IIS application and app pool must already exist: see AccountDeletion/README.md, "IIS server installation".
+#
+# Manual only for now. To deploy automatically, add a trigger like the server's, for example:
+#   pull_request:
+#     branches: [ Main ]
+#     paths: [ 'AccountDeletion/**' ]
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  # ---------------------------------------------------------------------------------------------
+  # PLACEHOLDERS: check every value below against the production server before the first run.
+  # ---------------------------------------------------------------------------------------------
+  IIS_APP_POOL: 'AccountDeletion'                                                  # PLACEHOLDER: app pool created for this app
+  REMOTE_APP_PATH: 'C:\inetpub\wwwroot\account-deletion'                           # PLACEHOLDER: physical path of the IIS application
+  REMOTE_STAGING_ZIP: 'C:\Program Files\PrimaryServer\Deploy\account-deletion.zip' # PLACEHOLDER: where the package is copied first
+  REMOTE_ARCHIVE_DIR: 'C:\Program Files\PrimaryServer\Archive\AccountDeletion'     # PLACEHOLDER: backups of the previous version
+
+jobs:
+  deploy:
+    runs-on: windows-latest
+    # Optional: add required reviewers to the "production" environment in Settings > Environments.
+    environment: production
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Prepare package and apply environment config
+        shell: pwsh
+        env:
+          # Repository VARIABLES (Settings > Secrets and variables > Actions > Variables). All optional:
+          # when one is empty, the value committed in config.json / web.config is kept.
+          API_BASE_URL: ${{ vars.ACCOUNT_DELETION_API_BASE_URL }}   # e.g. /DndServer or https://api.example.com/DndServer
+          API_ORIGIN: ${{ vars.ACCOUNT_DELETION_API_ORIGIN }}       # e.g. https://api.example.com (only if the API is on another origin)
+          SUPPORT_EMAIL: ${{ vars.ACCOUNT_DELETION_SUPPORT_EMAIL }} # e.g. support@example.com
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $out = Join-Path $env:RUNNER_TEMP 'site'
+          Copy-Item -Path 'AccountDeletion/site' -Destination $out -Recurse
+
+          # config.json: fail the run if it isn't valid JSON.
+          $configPath = Join-Path $out 'config.json'
+          $config = Get-Content $configPath -Raw | ConvertFrom-Json
+          if ($env:API_BASE_URL)  { $config.apiBaseUrl   = $env:API_BASE_URL }
+          if ($env:SUPPORT_EMAIL) { $config.supportEmail = $env:SUPPORT_EMAIL }
+          $config | ConvertTo-Json -Depth 10 | Set-Content $configPath -Encoding utf8
+
+          # web.config: let the page call the API's origin (Content-Security-Policy connect-src).
+          $webConfigPath = Join-Path $out 'web.config'
+          if ($env:API_ORIGIN) {
+            if ($env:API_ORIGIN -notmatch '^https://[A-Za-z0-9.-]+(:\d+)?$') {
+              throw "ACCOUNT_DELETION_API_ORIGIN must look like https://host or https://host:port (got '$($env:API_ORIGIN)')."
+            }
+            $text = Get-Content $webConfigPath -Raw
+            $text = $text.Replace("connect-src 'self' https://www.tudor-enterprises.com", "connect-src 'self' $($env:API_ORIGIN)")
+            Set-Content $webConfigPath $text -Encoding utf8
+          }
+          [xml](Get-Content $webConfigPath -Raw) | Out-Null   # fail the run if web.config isn't well-formed XML
+
+          Compress-Archive -Path "$out\*" -DestinationPath (Join-Path $env:RUNNER_TEMP 'account-deletion.zip')
+          Write-Host "apiBaseUrl: $($config.apiBaseUrl)"
+
+      - name: Upload package
+        uses: actions/upload-artifact@v4
+        with:
+          name: AccountDeletion-Site
+          path: ${{ runner.temp }}/account-deletion.zip
+
+      - name: Copy package to server
+        shell: pwsh
+        env:
+          # SECRETS: the same ones the server deploy (Publish-Dnd-server.yml) uses.
+          SERVER: ${{ secrets.WEBDEPLOY_SERVER }}       # server hostname, WinRM over HTTPS (port 5986)
+          USERNAME: ${{ secrets.WEBDEPLOY_USERNAME }}
+          PASSWORD: ${{ secrets.WEBDEPLOY_PASSWORD }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $securePass = ConvertTo-SecureString $env:PASSWORD -AsPlainText -Force
+          $cred = New-Object System.Management.Automation.PSCredential ($env:USERNAME, $securePass)
+          $session = New-PSSession -ComputerName $env:SERVER -Credential $cred -UseSSL -Port 5986 -Authentication Basic -SessionOption (New-PSSessionOption -SkipCNCheck)
+          Copy-Item -Path (Join-Path $env:RUNNER_TEMP 'account-deletion.zip') -Destination $env:REMOTE_STAGING_ZIP -ToSession $session
+          Remove-PSSession $session
+
+      - name: Deploy on server
+        shell: pwsh
+        env:
+          SERVER: ${{ secrets.WEBDEPLOY_SERVER }}
+          USERNAME: ${{ secrets.WEBDEPLOY_USERNAME }}
+          PASSWORD: ${{ secrets.WEBDEPLOY_PASSWORD }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $securePass = ConvertTo-SecureString $env:PASSWORD -AsPlainText -Force
+          $cred = New-Object System.Management.Automation.PSCredential ($env:USERNAME, $securePass)
+          $session = New-PSSession -ComputerName $env:SERVER -Credential $cred -UseSSL -Port 5986 -Authentication Basic -SessionOption (New-PSSessionOption -SkipCNCheck)
+
+          $appPath    = $env:REMOTE_APP_PATH
+          $zipPath    = $env:REMOTE_STAGING_ZIP
+          $archiveDir = $env:REMOTE_ARCHIVE_DIR
+          $appPool    = $env:IIS_APP_POOL
+
+          Invoke-Command -Session $session -ScriptBlock {
+            $ErrorActionPreference = 'Stop'
+            Import-Module WebAdministration
+
+            if (-not (Test-Path "IIS:\AppPools\$using:appPool")) {
+              throw "App pool '$using:appPool' not found. Create the IIS application first (AccountDeletion/README.md)."
+            }
+            if (-not (Test-Path $using:appPath)) {
+              throw "Folder '$using:appPath' not found. Create the IIS application first (AccountDeletion/README.md)."
+            }
+
+            # Keep a copy of the current version.
+            $backup = Join-Path $using:archiveDir ('AccountDeletion_{0:yyyyMMdd_HHmmss}' -f (Get-Date))
+            New-Item -ItemType Directory -Force -Path $backup | Out-Null
+            Copy-Item -Path (Join-Path $using:appPath '*') -Destination $backup -Recurse -Force
+
+            Remove-Item -Path (Join-Path $using:appPath '*') -Recurse -Force
+            Expand-Archive -Path $using:zipPath -DestinationPath $using:appPath -Force
+
+            # Static files need no recycle, but it makes IIS re-read web.config straight away.
+            Restart-WebAppPool -Name $using:appPool
+            Write-Host "Deployed to $using:appPath; backup at $backup"
+          }
+          Remove-PSSession $session
+
+      - name: Check the public page
+        shell: pwsh
+        env:
+          PUBLIC_URL: ${{ vars.ACCOUNT_DELETION_PUBLIC_URL }} # e.g. https://www.tudor-enterprises.com/account-deletion/ (optional)
+        run: |
+          if (-not $env:PUBLIC_URL) { Write-Host 'ACCOUNT_DELETION_PUBLIC_URL not set; skipping check.'; exit 0 }
+          $base = $env:PUBLIC_URL.TrimEnd('/') + '/'
+          $page = Invoke-WebRequest -Uri $base -UseBasicParsing
+          $config = Invoke-WebRequest -Uri ($base + 'config.json') -UseBasicParsing
+          if ($page.StatusCode -ne 200 -or $config.StatusCode -ne 200) { throw 'Page or config.json did not return 200.' }
+          if (-not $page.Headers['Content-Security-Policy']) { throw 'Content-Security-Policy header missing: is web.config being applied?' }
+          Write-Host "OK: $base"

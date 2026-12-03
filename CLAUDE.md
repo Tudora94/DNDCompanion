@@ -12,6 +12,7 @@ Two people work on this, Sheldon (product) and Alex (lead dev, repo owner), ofte
 - `tests/e2e/`: end-to-end API tests (Python) run against a real SQL Server in Docker. See `tests/README.md`.
 - `docs/`: `decisions.md` (product and technical decisions so far; read it before designing anything), design notes and plans (for example `srd-plan.md`).
 - `Postman/`: API collection.
+- `AccountDeletion/`: static account deletion web page for Google Play, deployed as its own IIS application at `/account-deletion`. See its `README.md`.
 
 ## How work is coordinated
 
@@ -55,3 +56,4 @@ cd DndApplication && ./gradlew :app:assembleDebug :app:testDebugUnitTest
 
 - The server deploys from PRs into `Main` (`.github/workflows/Publish-Dnd-server.yml`). Run any new `SQL/` scripts on production first.
 - The Android release workflow is `.github/workflows/android-sign-release.yml`. Play needs an AAB (#127).
+- The account deletion page deploys by hand with `.github/workflows/deploy-account-deletion.yml`. Its browser test is `AccountDeletion/tests/run.sh`.
