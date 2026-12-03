@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Home</title>
+  <link rel="stylesheet" href="../assets/styles.css">
+  <script src="../assets/portal.js" defer></script>
+  <script src="../assets/home.js" defer></script>
+</head>
+<body>
+  <header class="page-header">
+    <div class="wrap header-row">
+      <div>
+        <p class="eyebrow"><span data-config="appName">TTRPG Digital Companion</span></p>
+        <h1>Welcome, <span id="welcome-name"></span></h1>
+      </div>
+      <div class="account-bar" id="account-bar" hidden>
+        <span>Signed in as <strong id="signed-in-as"></strong></span>
+        <button id="signout-button" type="button" class="button button-secondary button-small">Sign out</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap" id="content" hidden>
+    <p id="config-error" class="notice notice-error" role="alert" hidden></p>
+
+    <div class="grid">
+      <section class="card" aria-labelledby="dm-heading">
+        <h2 id="dm-heading">DM tools</h2>
+        <p>Tools for running your campaigns from a browser are on the way. For now, use the app to manage campaigns, sessions and items.</p>
+      </section>
+
+      <section class="card" aria-labelledby="account-heading">
+        <h2 id="account-heading">Your account</h2>
+        <ul class="link-list">
+          <li><a href="../account-deletion/">Delete your account</a></li>
+        </ul>
+      </section>
+    </div>
+  </main>
+
+  <footer class="wrap page-footer">
+    <p>&copy; <span data-config="developerName">Tudor Enterprises</span></p>
+  </footer>
+</body>
+</html>

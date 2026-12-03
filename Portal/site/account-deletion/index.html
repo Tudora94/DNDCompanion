@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Delete your account</title>
+  <!-- Relative paths only: the portal is served from a sub-path such as /portal/. -->
+  <link rel="stylesheet" href="../assets/styles.css">
+  <script src="../assets/portal.js" defer></script>
+  <script src="../assets/delete.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#account">Skip to account deletion</a>
+
+  <header class="page-header">
+    <div class="wrap">
+      <p class="eyebrow">Account deletion</p>
+      <h1>Delete your <span data-config="appName">TTRPG Digital Companion</span> account</h1>
+      <p class="byline">
+        App: <strong data-config="appName">TTRPG Digital Companion</strong>
+        <span aria-hidden="true">·</span>
+        Developer: <strong data-config="developerName">Tudor Enterprises</strong>
+      </p>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <noscript>
+      <p class="notice notice-error">This page needs JavaScript turned on to show its details and delete your account.</p>
+    </noscript>
+
+    <p id="config-error" class="notice notice-error" role="alert" hidden></p>
+
+    <section aria-labelledby="disclosure-heading" class="card">
+      <h2 id="disclosure-heading">What happens when you delete your account</h2>
+
+      <h3>How to delete</h3>
+      <ol id="how-to-delete" class="list"></ol>
+
+      <h3>Data that is deleted</h3>
+      <ul id="data-deleted" class="list"></ul>
+
+      <h3>Data that is kept</h3>
+      <ul id="data-retained" class="list"></ul>
+      <p><strong>How long it's kept:</strong> <span id="retention-period"></span></p>
+
+      <h3>When deletion happens</h3>
+      <p id="deletion-timeframe"></p>
+    </section>
+
+    <section id="account" aria-labelledby="account-heading" class="card">
+      <h2 id="account-heading">Delete your account</h2>
+
+      <!-- Step 1: sign in -->
+      <div id="step-signin" data-step>
+        <h3 id="signin-heading" tabindex="-1">Sign in to delete your account</h3>
+        <p>Use the same username and password you use in the app.</p>
+        <form id="signin-form" novalidate>
+          <div class="field">
+            <label for="username">Username</label>
+            <input id="username" name="username" type="text" autocomplete="username"
+                   autocapitalize="none" spellcheck="false" required>
+          </div>
+          <div class="field">
+            <label for="password">Password</label>
+            <input id="password" name="password" type="password" autocomplete="current-password" required>
+          </div>
+          <p id="signin-error" class="notice notice-error" role="alert" hidden></p>
+          <button id="signin-button" type="submit" class="button button-primary" disabled>Sign in to Delete Account</button>
+        </form>
+      </div>
+
+      <!-- Step 2: confirm -->
+      <div id="step-confirm" data-step hidden>
+        <h3 id="confirm-heading" tabindex="-1">Confirm deletion</h3>
+        <p>Signed in as <strong id="signed-in-as"></strong>. <button id="switch-account" type="button" class="link-button">Not you? Sign out</button></p>
+        <div class="notice notice-warning">
+          <p><strong>This is permanent and can't be undone.</strong></p>
+          <p>Your account and all the data listed above will be deleted straight away. You won't be able to sign in again or get any of it back.</p>
+        </div>
+        <div class="field">
+          <label for="confirm-input">Type <strong>DELETE</strong> to confirm</label>
+          <input id="confirm-input" type="text" autocomplete="off" autocapitalize="characters"
+                 spellcheck="false" aria-describedby="confirm-hint">
+          <p id="confirm-hint" class="hint">Type the word in capital letters.</p>
+        </div>
+        <p id="delete-error" class="notice notice-error" role="alert" hidden></p>
+        <div class="actions">
+          <button id="delete-button" type="button" class="button button-danger" disabled>Permanently Delete My Account</button>
+          <button id="cancel-button" type="button" class="button button-secondary">Cancel</button>
+        </div>
+      </div>
+
+      <!-- Step 3: done -->
+      <div id="step-done" data-step hidden>
+        <h3 id="done-heading" tabindex="-1">Your account has been deleted</h3>
+        <p>Your <span data-config="appName">TTRPG Digital Companion</span> account and its data have been permanently deleted, and you've been signed out.</p>
+        <p>If the app is still installed on your phone, you can uninstall it.</p>
+      </div>
+
+      <p id="status" class="visually-hidden" role="status" aria-live="polite"></p>
+    </section>
+
+    <section id="support" class="card" aria-labelledby="support-heading" hidden>
+      <h2 id="support-heading">Can't sign in?</h2>
+      <p>If you can't sign in, email <a id="support-link" href="#"></a> from the email address on your account and ask us to delete it. We'll delete it and reply to confirm.</p>
+    </section>
+  </main>
+
+  <footer class="wrap page-footer">
+    <p><a href="../">Portal home</a></p>
+    <p>&copy; <span data-config="developerName">Tudor Enterprises</span></p>
+  </footer>
+</body>
+</html>

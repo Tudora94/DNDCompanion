@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Sign in</title>
+  <!-- Relative paths only: the portal is served from a sub-path such as /portal/. -->
+  <link rel="stylesheet" href="assets/styles.css">
+  <script src="assets/portal.js" defer></script>
+  <script src="assets/login.js" defer></script>
+</head>
+<body>
+  <header class="page-header">
+    <div class="wrap">
+      <p class="eyebrow"><span data-config="appName">TTRPG Digital Companion</span></p>
+      <h1>Sign in</h1>
+      <p class="byline">Use the same username and password you use in the app.</p>
+    </div>
+  </header>
+
+  <main class="wrap narrow">
+    <noscript>
+      <p class="notice notice-error">This page needs JavaScript turned on to sign in.</p>
+    </noscript>
+    <p id="config-error" class="notice notice-error" role="alert" hidden></p>
+    <p id="reason" class="notice notice-info" role="status" hidden></p>
+
+    <section class="card" aria-labelledby="signin-heading">
+      <h2 id="signin-heading" class="visually-hidden">Sign in</h2>
+      <form id="signin-form" novalidate>
+        <div class="field">
+          <label for="username">Username</label>
+          <input id="username" name="username" type="text" autocomplete="username"
+                 autocapitalize="none" spellcheck="false" required>
+        </div>
+        <div class="field">
+          <label for="password">Password</label>
+          <input id="password" name="password" type="password" autocomplete="current-password" required>
+        </div>
+        <p id="signin-error" class="notice notice-error" role="alert" hidden></p>
+        <button id="signin-button" type="submit" class="button button-primary button-block" disabled>Sign in</button>
+      </form>
+    </section>
+
+    <p class="center">Don't have an account? Create one in the app.</p>
+    <p class="center"><a href="account-deletion/">Delete your account</a></p>
+  </main>
+
+  <footer class="wrap page-footer">
+    <p>&copy; <span data-config="developerName">Tudor Enterprises</span></p>
+  </footer>
+</body>
+</html>
