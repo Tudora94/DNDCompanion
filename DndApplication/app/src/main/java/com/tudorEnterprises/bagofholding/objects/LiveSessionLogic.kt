@@ -88,6 +88,16 @@ object LiveSessionLogic {
         }
     }
 
+    /** For the DM, an item a character holds: "Quest item · 1 secret still hidden", or just the type when none are. */
+    fun heldItemLabel(itemType: Int, hiddenSections: Int): String {
+        val type = ItemType.fromValue(itemType).label
+        return when {
+            hiddenSections <= 0 -> type
+            hiddenSections == 1 -> "$type · 1 secret still hidden"
+            else -> "$type · $hiddenSections secrets still hidden"
+        }
+    }
+
     /** "2× Skeleton, Drowned Priest", or "No monsters" */
     fun monsterSummary(monsters: List<NewMonster>?): String =
         monsters.orEmpty().joinToString(", ") { if (it.count > 1) "${it.count}× ${it.name}" else it.name }.ifEmpty { "No monsters" }

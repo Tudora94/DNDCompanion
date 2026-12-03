@@ -318,12 +318,6 @@ fun GetInventoryItemScreen(
                             }
                         )
                     }
-                    val hiddenCount = inventory?.hiddenSectionCount ?: 0
-                    if (!isDm && hiddenCount > 0) {
-                        item {
-                            HiddenSectionsCard(hiddenCount)
-                        }
-                    }
                     if (isDm && inventory != null && inventory?.itemId != 0) {
                         item {
                             TextButton(
@@ -398,26 +392,6 @@ internal fun ItemSectionCard(
 }
 
 @Composable
-internal fun HiddenSectionsCard(hiddenCount: Int) {
-    Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 8.dp, vertical = 4.dp)
-    ) {
-        Column(modifier = Modifier.padding(12.dp)) {
-            Text(text = "???", style = MaterialTheme.typography.labelLarge)
-            Text(
-                text = if (hiddenCount == 1) "There's more to this item still to discover."
-                else "There are $hiddenCount more things about this item still to discover.",
-                style = MaterialTheme.typography.bodyMedium,
-                fontStyle = FontStyle.Italic,
-                modifier = Modifier.padding(top = 4.dp)
-            )
-        }
-    }
-}
-
-@Composable
 private fun AddSectionDialog(onDismiss: () -> Unit, onConfirm: (String, String) -> Unit) {
     var title by remember { mutableStateOf("") }
     var body by remember { mutableStateOf("") }
@@ -472,7 +446,6 @@ internal fun ItemSectionsPlayerPreview() {
     DndApplicationTheme {
         Column {
             previewSections.filter { it.isRevealed }.forEach { ItemSectionCard(it, isDm = false, onRevealChange = {}, onDelete = {}) }
-            HiddenSectionsCard(hiddenCount = 1)
         }
     }
 }

@@ -64,3 +64,8 @@ fun liveSessionPlayerRoute(campaignId: Int, characterId: Int): String = Screen.L
 
 fun preparedEncountersRoute(campaignId: Int, campaignName: String): String =
     Screen.PreparedEncounters.route + "/$campaignId?name=" + android.net.Uri.encode(campaignName)
+
+/** Route to an item's screen (where the DM reveals secret sections and players read revealed ones). */
+fun inventoryItemRoute(itemId: Int, userRole: String, campaignId: Int, characterId: Int?): String =
+    Screen.InventoryItem.route + "/$itemId/" + android.net.Uri.encode(userRole) +
+        "?campaignId=$campaignId" + (characterId?.let { "&characterId=$it" } ?: "")
