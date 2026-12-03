@@ -1,0 +1,69 @@
+#!/usr/bin/env bash
+# End-to-end API tests: SQL Server in Docker -> fresh DndDb from SQL/run-order.txt -> API on :5099 -> every tests/e2e/test_*.py.
+#
+# Needs: docker, the .NET SDK (8+ works; the project targets net6.0, so DOTNET_ROLL_FORWARD=Major is set), python3.
+# Designed for Linux (including Claude Code cloud sessions). The API connects to SQL Server at Environment.MachineName
+# with the login from SQL/CreateServerUser.sql, so the container uses host networking and the machine's hostname must
+# resolve to this host (it does by default on Linux).
+#
+# Usage: tests/e2e/run.sh [test_name ...]   e.g. tests/e2e/run.sh combat prep   (default: all)
+# Env:   KEEP_RUNNING=1 leaves the API running afterwards; DND_API_PORT (default 5099); SA_PASSWORD for the container.
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
+PORT="${DND_API_PORT:-5099}"
+SA_PASSWORD="${SA_PASSWORD:-E2e!Test-Passw0rd}"
+CONTAINER=dnd-e2e-sql
+WORK="$(mktemp -d)"
+API_PID=""
+
+cleanup() {
+  if [[ -n "$API_PID" && -z "${KEEP_RUNNING:-}" ]]; then kill "$API_PID" 2>/dev/null || true; fi
+  rm -rf "$WORK"
+}
+trap cleanup EXIT
+
+sqlcmd() { docker exec -i "$CONTAINER" /opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P "$SA_PASSWORD" -b "$@"; }
+
+echo "== SQL Server"
+if ! docker info >/dev/null 2>&1; then
+  echo "Docker isn't running. Start it (e.g. 'sudo dockerd &') and retry." >&2; exit 1
+fi
+if ! docker ps -a --format '{{.Names}}' | grep -qx "$CONTAINER"; then
+  docker run -d --name "$CONTAINER" --network host -e ACCEPT_EULA=Y -e "MSSQL_SA_PASSWORD=$SA_PASSWORD" \
+    mcr.microsoft.com/mssql/server:2022-latest >/dev/null
+fi
+docker start "$CONTAINER" >/dev/null
+for i in $(seq 1 90); do sqlcmd -Q "SELECT 1" >/dev/null 2>&1 && break; sleep 1; [[ $i == 90 ]] && { echo "SQL Server didn't start" >&2; exit 1; }; done
+
+echo "== Fresh DndDb from SQL/run-order.txt"
+sqlcmd -Q "IF DB_ID('DndDb') IS NOT NULL BEGIN ALTER DATABASE DndDb SET SINGLE_USER WITH ROLLBACK IMMEDIATE; DROP DATABASE DndDb END; CREATE DATABASE DndDb" >/dev/null
+# The API's login. CreateServerUser.sql fails harmlessly if the login already exists.
+sqlcmd < "$ROOT/SQL/CreateServerUser.sql" >/dev/null 2>&1 || true
+while IFS= read -r script; do
+  script="${script%%#*}"; script="$(echo "$script" | xargs)"; [[ -z "$script" ]] && continue
+  { echo "USE DndDb"; echo "GO"; cat "$ROOT/SQL/$script"; } | sqlcmd >/dev/null || { echo "FAILED: SQL/$script" >&2; exit 1; }
+  echo "   $script"
+done < "$ROOT/SQL/run-order.txt"
+
+echo "== API on :$PORT"
+dotnet build "$ROOT/DndServer/DndServer.csproj" -nologo -v q -o "$WORK/api" >/dev/null
+( cd "$WORK/api" && DOTNET_ROLL_FORWARD=Major ASPNETCORE_URLS="http://localhost:$PORT" exec dotnet DndServer.dll ) > "$WORK/api.log" 2>&1 &
+API_PID=$!
+for i in $(seq 1 60); do curl -s -o /dev/null "http://localhost:$PORT/api/Auth/Login" && break; sleep 1; [[ $i == 60 ]] && { cat "$WORK/api.log"; echo "API didn't start" >&2; exit 1; }; done
+
+echo "== Tests"
+cd "$ROOT/tests/e2e"
+if [[ $# -gt 0 ]]; then suites=("$@"); else suites=(); for f in test_*.py; do n="${f#test_}"; suites+=("${n%.py}"); done; fi
+failed=()
+for s in "${suites[@]}"; do
+  if out="$(python3 -I "test_$s.py" "http://localhost:$PORT" 2>&1)"; then
+    echo "PASS  $s: $(echo "$out" | tail -1)"
+  else
+    echo "FAIL  $s: $(echo "$out" | tail -1)"; echo "$out" | grep -E "^FAIL|Error|Traceback" | head -20 | sed 's/^/        /'
+    failed+=("$s")
+  fi
+done
+[[ -n "${KEEP_RUNNING:-}" ]] && echo "API still running on :$PORT (pid $API_PID)"
+if [[ ${#failed[@]} -gt 0 ]]; then echo "Failed: ${failed[*]}"; exit 1; fi
+echo "All suites passed."
