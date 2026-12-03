@@ -1,0 +1,66 @@
+package com.tudorEnterprises.bagofholding.constants
+
+enum class Screen(val route: String) {
+    Home("homeScreen"),
+    CreateUser("create_user"),
+    DmOrPlayer("Dm_Or_Player"),
+    DMLanding("DM_Landing"),
+    PlayerLanding("Player_Landing"),
+    Campaign("Dm_Campaign"),
+    Character("Player_Character"),
+    CampaignInventory("Campaign_Inventory"),
+    InventoryItem("Inventory_Item"),
+    CharacterSheet("Character_Sheet"),
+    CampaignJournal("Campaign_Journal"),
+    LiveSessionDm("Live_Session_Dm"),
+    LiveSessionPlayer("Live_Session_Player"),
+    PreparedEncounters("Prepared_Encounters"),
+    Settings("Settings"),
+}
+
+enum class Buttons(val buttonText: String, val buttonRoute: Screen) {
+    CreateNewUser("Register", Screen.CreateUser),
+    DungeonMaster("Dungeon Master", Screen.DMLanding),
+    Player("Player", Screen.PlayerLanding),
+    NewCampaign("Add New Campaign", Screen.DMLanding),
+    DmTools("DM Tools", Screen.DMLanding)
+}
+
+enum class UserRole(val role: String) {
+    DUNGEON_MASTER("Dungeon Master"),
+    PLAYER("Player"),
+}
+
+/** Matches the server's InventoryItemType values. */
+enum class ItemType(val value: Int, val label: String) {
+    ITEM(0, "Item"),
+    QUEST_ITEM(1, "Quest item"),
+    HANDOUT(2, "Handout");
+
+    companion object {
+        fun fromValue(value: Int): ItemType = entries.firstOrNull { it.value == value } ?: ITEM
+    }
+}
+/** The standard 5e conditions offered on the character sheet. */
+val STANDARD_CONDITIONS = listOf(
+    "Blinded", "Charmed", "Deafened", "Exhaustion", "Frightened", "Grappled", "Incapacitated", "Invisible",
+    "Paralyzed", "Petrified", "Poisoned", "Prone", "Restrained", "Stunned", "Unconscious"
+)
+
+/** Route to a character's sheet; the name is URL-encoded so names with spaces or slashes are safe. */
+fun characterSheetRoute(characterId: Int, characterName: String, canEdit: Boolean): String =
+    Screen.CharacterSheet.route + "/$characterId/$canEdit?name=" + android.net.Uri.encode(characterName)
+
+/** Route to a campaign's journal; the name is URL-encoded. */
+fun campaignJournalRoute(campaignId: Int, campaignName: String): String =
+    Screen.CampaignJournal.route + "/$campaignId?name=" + android.net.Uri.encode(campaignName)
+
+/** How often the live session screens poll the server (the agreed "option A"). */
+const val LIVE_POLL_MS = 2000L
+
+fun liveSessionDmRoute(campaignId: Int): String = Screen.LiveSessionDm.route + "/$campaignId"
+
+fun liveSessionPlayerRoute(campaignId: Int, characterId: Int): String = Screen.LiveSessionPlayer.route + "/$campaignId/$characterId"
+
+fun preparedEncountersRoute(campaignId: Int, campaignName: String): String =
+    Screen.PreparedEncounters.route + "/$campaignId?name=" + android.net.Uri.encode(campaignName)

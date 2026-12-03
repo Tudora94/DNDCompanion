@@ -27,7 +27,12 @@ namespace DndServer.Inventory.Services
             }
             else
             {
-                return dataTableToItemList(items);
+                var itemList = dataTableToItemList(items);
+                if (!attachSections(itemList, sql.getSectionsForCampaign(userId, campaignId), includeHidden: true))
+                {
+                    return null;
+                }
+                return itemList;
             }
         }
 
@@ -61,7 +66,7 @@ namespace DndServer.Inventory.Services
             }
         }
 
-        public void getPlayerInventoryItems(int playerId, int campaignId, GetInventoryItemsForCampaignResponse response)
+        public void getPlayerInventoryItems(int playerId, int campaignId, bool includeHiddenSections, GetInventoryItemsForCampaignResponse response)
         {
             DataTable? items = sql.getPlayerInventory(playerId, campaignId);
 
@@ -73,10 +78,62 @@ namespace DndServer.Inventory.Services
             }
             else
             {
+                var itemList = dataTableToItemList(items);
+                if (!attachSections(itemList, sql.getSectionsForPlayer(playerId, campaignId), includeHiddenSections))
+                {
+                    response.Success = false;
+                    response.Message = "unable to retrieve items";
+                    return;
+                }
                 response.Success = true;
                 response.Message = "items successfully retrieved";
-                response.InventoryItems = dataTableToItemList(items);
+                response.InventoryItems = itemList;
             }
+        }
+
+        public int AddItemSection(AddItemSectionRequest request) => sql.addItemSection(request);
+
+        public bool UpdateItemSection(UpdateItemSectionRequest request) => sql.updateItemSection(request);
+
+        public bool SetSectionRevealed(SetSectionRevealedRequest request) => sql.setSectionRevealed(request);
+
+        public bool DeleteItemSection(int userId, int sectionId, long updateTime) => sql.deleteItemSection(userId, sectionId, updateTime);
+
+        /// <summary>
+        /// Attaches sections to their items. When includeHidden is false (a player's view), hidden sections
+        /// are dropped here so their text never leaves the server; only a count of them is sent.
+        /// Returns false if the sections couldn't be loaded.
+        /// </summary>
+        private static bool attachSections(List<InventoryItem>? items, DataTable? sections, bool includeHidden)
+        {
+            if (items == null || sections == null)
+            {
+                return false;
+            }
+            var byId = items.ToDictionary(i => i.Id);
+            foreach (DataRow row in sections.Rows)
+            {
+                if (!byId.TryGetValue(row.Field<int>("ItemId"), out var item))
+                {
+                    continue;
+                }
+                var isRevealed = row.Field<bool>("IsRevealed");
+                if (!isRevealed && !includeHidden)
+                {
+                    item.HiddenSectionCount++;
+                    continue;
+                }
+                item.Sections.Add(new InventoryItemSection
+                {
+                    Id = row.Field<int>("Id"),
+                    ItemId = item.Id,
+                    SortOrder = row.Field<int>("SortOrder"),
+                    Title = row.Field<string>("Title") ?? "",
+                    Body = row.Field<string>("Body") ?? "",
+                    IsRevealed = isRevealed
+                });
+            }
+            return true;
         }
 
         private List<InventoryItem>? dataTableToItemList(DataTable items)
@@ -92,7 +149,8 @@ namespace DndServer.Inventory.Services
                     ItemName = row.Field<string>("ItemName"),
                     ItemDescription = row.Field<string>("Description"),
                     ItemDetail = row.Field<string>("Detail"),
-                    UpdateTime = row.Field<long>("UpdateTime")
+                    UpdateTime = row.Field<long>("UpdateTime"),
+                    ItemType = Convert.ToInt32(row["ItemType"])
                 });
             }
             return inventoryItems;

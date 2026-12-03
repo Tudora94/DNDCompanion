@@ -1,6 +1,7 @@
 ﻿using DndServer.Campaign.Models;
 using DndServer.Dal;
 using DndServer.Inventory.Models;
+using DndServer.Prep.Models;
 using DndServer.Inventory.Services;
 using DndServer.User.Services;
 using Microsoft.AspNetCore.Authorization;
@@ -16,6 +17,8 @@ namespace DndServer.Controllers
         AuthSql authSql = new AuthSql();
         ClaimValidator claimValidator = new ClaimValidator();
         InventoryService inventoryService = new InventoryService();
+        AccessSql accessSql = new AccessSql();
+        SessionSql sessionSql = new SessionSql();
 
         private readonly ILogger<PlayerController> _logger;
 
@@ -36,6 +39,12 @@ namespace DndServer.Controllers
 
             if (claimAccepted)
             {
+                if (request.CampaignId != null && !accessSql.IsCampaignOwner(request.UserId, request.CampaignId.Value))
+                {
+                    response.Message = "Only the campaign's DM can add items to it";
+                    return StatusCode(StatusCodes.Status403Forbidden, response);
+                }
+
                 var itemId = inventoryService.CreateInventoryItemAndGetId(request);
 
 
@@ -152,6 +161,17 @@ namespace DndServer.Controllers
             var response = new InventoryBaseResponse();
             if (claimAccepted)
             {
+                if (!accessSql.IsCampaignOwner(request.UserId, request.CampaignId))
+                {
+                    response.Message = "Only the campaign's DM can hand out its items";
+                    return StatusCode(StatusCodes.Status403Forbidden, response);
+                }
+                if (request.PlayerId != null && !accessSql.IsCharacterInCampaign(request.PlayerId.Value, request.CampaignId))
+                {
+                    response.Message = "That character is not in this campaign";
+                    return StatusCode(StatusCodes.Status403Forbidden, response);
+                }
+
                 inventoryService.assignItemToPlayer(request, response);
                 return Ok(response);
             }
@@ -172,7 +192,16 @@ namespace DndServer.Controllers
             var response = new GetInventoryItemsForCampaignResponse();
             if (claimAccepted)
             {
-                inventoryService.getPlayerInventoryItems(playerId, campaignId, response);
+                // The campaign's DM can see any character's items; a player can only see their own character's.
+                var isDm = accessSql.IsCampaignOwner(userId, campaignId);
+                if (!isDm && !accessSql.OwnsCharacter(userId, playerId))
+                {
+                    response.Message = "You can only view your own character's items";
+                    return StatusCode(StatusCodes.Status403Forbidden, response);
+                }
+
+                // Only the DM sees sections that haven't been revealed yet.
+                inventoryService.getPlayerInventoryItems(playerId, campaignId, isDm, response);
                 return Ok(response);
             }
             else
@@ -182,6 +211,102 @@ namespace DndServer.Controllers
             }
 
 
+        }
+    
+
+        // ----- Item sections (DM only: the SQL only touches items the caller created) -----
+
+        [HttpPost("AddItemSection")]
+        public async Task<ActionResult<AddItemSectionResponse>> AddItemSection(AddItemSectionRequest request)
+        {
+            var response = new AddItemSectionResponse();
+            if (!callerIs(request.UserId))
+            {
+                response.Message = "Invalid user";
+                return BadRequest(response);
+            }
+
+            response.SectionId = inventoryService.AddItemSection(request);
+            response.Success = response.SectionId != 0;
+            response.Message = response.Success ? "section added" : "section failed to add";
+            return Ok(response);
+        }
+
+        [HttpPut("UpdateItemSection")]
+        public async Task<ActionResult<InventoryBaseResponse>> UpdateItemSection(UpdateItemSectionRequest request)
+        {
+            var response = new InventoryBaseResponse();
+            if (!callerIs(request.UserId))
+            {
+                response.Message = "Invalid user";
+                return BadRequest(response);
+            }
+
+            response.Success = inventoryService.UpdateItemSection(request);
+            response.Message = response.Success ? "section updated" : "section failed to update";
+            return Ok(response);
+        }
+
+        [HttpPatch("SetSectionRevealed")]
+        public async Task<ActionResult<InventoryBaseResponse>> SetSectionRevealed(SetSectionRevealedRequest request)
+        {
+            var response = new InventoryBaseResponse();
+            if (!callerIs(request.UserId))
+            {
+                response.Message = "Invalid user";
+                return BadRequest(response);
+            }
+
+            var wasRevealed = sessionSql.IsSectionRevealed(request.SectionId);
+            response.Success = inventoryService.SetSectionRevealed(request);
+            response.Message = response.Success
+                ? (request.IsRevealed ? "section revealed" : "section hidden")
+                : "section failed to update";
+            // A fresh reveal on an item someone holds pops up on their phone if they're at a live session.
+            if (response.Success && request.IsRevealed && !wasRevealed) sessionSql.NotifyReveal(request.SectionId);
+            return Ok(response);
+        }
+
+        /// <summary>DM only: every character in the campaign gets their own copy of an unassigned item, secret sections included.</summary>
+        [HttpPost("GiveItemToCampaign")]
+        public async Task<ActionResult<InventoryBaseResponse>> GiveItemToCampaign(GiveItemToCampaignRequest request)
+        {
+            var response = new InventoryBaseResponse();
+            if (!callerIs(request.UserId))
+            {
+                response.Message = "Invalid user";
+                return BadRequest(response);
+            }
+            if (!accessSql.IsCampaignOwner(request.UserId, request.CampaignId))
+            {
+                response.Message = "Only the campaign's DM can hand out its items";
+                return StatusCode(StatusCodes.Status403Forbidden, response);
+            }
+            var error = sessionSql.GiveItemToCampaign(request.CampaignId, request.UserId, request.ItemId);
+            response.Success = error == null;
+            response.Message = error ?? "everyone received a copy";
+            return Ok(response);
+        }
+
+        [HttpDelete("DeleteItemSection/{userId}/{sectionId}/{updateTime}")]
+        public async Task<ActionResult<InventoryBaseResponse>> DeleteItemSection([System.Web.Http.FromUri] int userId, [System.Web.Http.FromUri] int sectionId, [System.Web.Http.FromUri] long updateTime)
+        {
+            var response = new InventoryBaseResponse();
+            if (!callerIs(userId))
+            {
+                response.Message = "Invalid user";
+                return BadRequest(response);
+            }
+
+            response.Success = inventoryService.DeleteItemSection(userId, sectionId, updateTime);
+            response.Message = response.Success ? "section deleted" : "section failed to delete";
+            return Ok(response);
+        }
+
+        private bool callerIs(int userId)
+        {
+            var token = HttpContext.Request.Headers["Authorization"].ToString().Replace("Bearer ", "");
+            return claimValidator.validateClaimUser(userId, token, authSql);
         }
     }
 }

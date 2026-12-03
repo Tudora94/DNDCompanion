@@ -11,5 +11,7 @@
         public string ItemDescription { get { return _itemDescription; } set { _itemDescription = value; } }
         public string ItemDetail { get { return _itemDetail; } set { _itemDetail = value; } }
         public int ItemId { get { return _itemId; } set { _itemId = value; } }
+        /// <summary>Leave null to keep the item's current type.</summary>
+        public int? ItemType { get; set; }
     }
 }

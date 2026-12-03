@@ -1,0 +1,19 @@
+# Schema scripts in the order they must run on a database (one per line, # = comment).
+# All are re-runnable. tests/e2e/run.sh builds its test database from this list, so keep it current:
+# add every new script here, at the end, in the same PR that adds it.
+#
+# One-time server setup (creates the SQL login the API uses) is CreateServerUser.sql, run against master; it is not listed here.
+CreateUserTables.sql
+CreateCampaignTables.sql
+CreatePlayerTables.sql
+CreateInventoryTables.sql
+CreateCampaignSpo.sql
+AddPlayerNameSpo.sql
+SetCampaignAttributesSpo.sql
+AddPlayerToCampaignSpo.sql
+CreateInventorySectionTables.sql
+CreateCharacterSheetTables.sql
+CreateCampaignJournalTables.sql
+CreateSessionTables.sql
+CreateEncounterTables.sql
+CreatePreparedEncounterTables.sql

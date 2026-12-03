@@ -1,4 +1,4 @@
-IF OBJECT_ID('DndDb.dbo.CampaignName')
+IF OBJECT_ID('DndDb.dbo.PlayerCharacterName')
 	IS NULL
 	BEGIN
 CREATE TABLE PlayerCharacterName

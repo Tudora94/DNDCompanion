@@ -19,6 +19,8 @@ namespace DndServer.Controllers
     {
         AuthSql authSql = new AuthSql();
         ClaimValidator claimValidator = new ClaimValidator();
+        AccessSql accessSql = new AccessSql();
+        CharacterSheetSql characterSheetSql = new CharacterSheetSql();
 
         private readonly ILogger<PlayerController> _logger;
 
@@ -178,6 +180,58 @@ namespace DndServer.Controllers
             {
                 return BadRequest("Invalid user");
             }
+        }
+    
+
+        /// <summary>The character's owner, or the DM of the campaign it has joined, can read its sheet.</summary>
+        [HttpGet("GetCharacterSheet/{userId}/{characterId}")]
+        public async Task<ActionResult<GetCharacterSheetResponse>> GetCharacterSheet([System.Web.Http.FromUri] int userId, [System.Web.Http.FromUri] int characterId)
+        {
+            var response = new GetCharacterSheetResponse();
+            var token = HttpContext.Request.Headers["Authorization"].ToString().Replace("Bearer ", "");
+            if (!claimValidator.validateClaimUser(userId, token, authSql))
+            {
+                response.Message = "Invalid user";
+                return BadRequest(response);
+            }
+            if (!accessSql.OwnsCharacter(userId, characterId) && !accessSql.IsDmOfCharacter(userId, characterId))
+            {
+                response.Message = "You can only view your own characters or characters in your campaign";
+                return StatusCode(StatusCodes.Status403Forbidden, response);
+            }
+
+            response.Sheet = characterSheetSql.GetSheet(characterId);
+            response.Success = response.Sheet != null;
+            response.Message = response.Success ? "sheet retrieved" : "unable to retrieve sheet";
+            return Ok(response);
+        }
+
+        /// <summary>Only the character's owner can change its sheet.</summary>
+        [HttpPut("UpdateCharacterSheet")]
+        public async Task<ActionResult<PlayerBaseResponse>> UpdateCharacterSheet(UpdateCharacterSheetRequest request)
+        {
+            var response = new PlayerBaseResponse();
+            var token = HttpContext.Request.Headers["Authorization"].ToString().Replace("Bearer ", "");
+            if (!claimValidator.validateClaimUser(request.UserId, token, authSql))
+            {
+                response.Message = "Invalid user";
+                return BadRequest(response);
+            }
+            var invalid = request.Validate();
+            if (invalid != null)
+            {
+                response.Message = invalid;
+                return BadRequest(response);
+            }
+            if (!accessSql.OwnsCharacter(request.UserId, request.CharacterId))
+            {
+                response.Message = "You can only edit your own characters";
+                return StatusCode(StatusCodes.Status403Forbidden, response);
+            }
+
+            response.Success = characterSheetSql.SaveSheet(request);
+            response.Message = response.Success ? "Character sheet saved" : "Character sheet failed to save";
+            return Ok(response);
         }
     }
 }

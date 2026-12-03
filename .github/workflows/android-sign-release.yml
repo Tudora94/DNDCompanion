@@ -25,6 +25,10 @@ jobs:
 
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
+        with:
+          # The legacy 'tools' package (installed by default) no longer exists
+          # in recent cmdline-tools, which makes sdkmanager fail.
+          packages: 'platform-tools'
 
       - name: Grant execute permission to Gradle
         run: chmod +x ./DndApplication/gradlew

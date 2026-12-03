@@ -1,0 +1,33 @@
+# Decisions log
+
+Product and technical decisions made so far, with the reason, so they don't get re-argued and so a new session (person or Claude) knows the ground rules. Add new decisions at the top, with the date and the PR or issue.
+
+## Product
+
+- **The problem we're solving first is between-session admin** (remembering items, stats, handouts, what happened), then in-session flow. *(Lean canvas; Sheldon, Dec 2026)*
+- **"DM", not "GM"**, everywhere: UI text, server messages, code comments. *(Alex, #108)*
+- **An enhancement layer for in-person play, not a virtual tabletop.** No battle maps.
+- **Secrets stay secret.** Players never receive: unrevealed item sections (filtered on the server, not just hidden in the UI), the fact that an item *has* secret sections, monster HP or AC (players get only Healthy, Bloodied at half or less, or Down), the DM's session log, or other players' private journal entries. *(#109, #112, #113)*
+- **Handouts and party loot:** "give to everyone" gives each character their own copy, secret sections included, because items have no quantity. *(#112, #114)*
+- **Physical dice.** The app records results (initiative, Hit Dice); it doesn't roll for players. Monsters' initiative is rolled by the server. *(Live session design)*
+- **Players enter their own initiative; the DM can type over any roll.** *(Live session design)*
+- **The DM can change any attendee's HP and conditions during a live session.** Players can change their own. Between sessions the sheet is the player's alone. *(#112)*
+- **The damage pad has quick 1/5/10 steps plus a typed amount.** To be settled by playtesting (#132).
+- **Quick taps merge in the log:** taps on the same target by the same person within 3s (same round) are one entry; opposite taps correct it. *(#112, #113)*
+- **The end-of-session recap is the story, not the arithmetic:** session start, items, conditions, knockouts, reveals, fights, rests; not each HP change. *(#112)*
+- **The DM can use a tablet or a phone.** Tablet: party and loot beside combat and the log. Phone: tabs, with the log at the bottom of the Combat tab. *(Mockup feedback, #112/#113)*
+- **Live session mockup:** https://claude.ai/artifact/WNqrXwoiq5zD4dNk9i7LwM
+
+## Technical
+
+- **Live updates poll every 2s** (`LIVE_POLL_MS`) through one endpoint, `Session/GetLiveSession`. Switch to SignalR only if the playtest shows it's too slow (#138); that needs WebSockets on IIS.
+- **HP changes are sent as deltas (−5, +1), never as totals,** and applied under a row lock, so simultaneous taps from the DM and a player all count. *(#112, tested with 10 concurrent requests)*
+- **Authorization:** every endpoint checks the token matches the `userId` (`ClaimValidator`), **and** that the user may act on that campaign, character or item (`AccessSql`: owner, DM of the campaign, member). Denials return 403. Never trust a `userId` alone. *(#108)*
+- **SQL is always parameterised, multi-step writes are transactional, and access checks fail closed** (a DB error means "no").
+- **Deleting a campaign is one transaction** that removes its items, sessions, fights, prep and journal. Deleting a character clears its attendance, pop-ups and combat rows. Deleting an account cascades through both. *(#111, #112, #121)*
+- **Web portal** (`Portal/`, served at `/portal`) is static HTML/JS on the same site as the API, so it needs no CORS, and it uses only the app's existing endpoints. The signed-in session (JWT, user id, username, expiry) is kept in `sessionStorage` (per tab, gone when the tab closes; never `localStorage` or cookies) and read through `Portal/site/assets/portal.js`. Moving to an HttpOnly cookie would need API changes. *(#144)*
+- **Account deletion web page** is `/portal/account-deletion/`, the URL given to Google Play. Its disclosures live in `Portal/site/config.json` and must match what `AuthSql.DeleteUser` deletes: items a user created in someone else's campaign pass to that DM, and session log lines naming their character stay. *(#128)*
+- **Schema scripts are re-runnable and listed in `SQL/run-order.txt`.**
+- **The app caches server data in Room** with `fallbackToDestructiveMigration`. When an entity changes, bump that database's version; the cache rebuilds from the server.
+- **Change detection uses strictly increasing `updateTime`s** (`max(now, last + 1)`), because the sync skips rows whose time hasn't changed. *(#109, #110)*
+- **Rules content:** see `docs/srd-plan.md`. Decisions pending in #133.
