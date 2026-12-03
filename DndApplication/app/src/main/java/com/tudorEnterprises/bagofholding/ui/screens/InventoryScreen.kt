@@ -2,6 +2,7 @@ package com.tudorEnterprises.bagofholding.ui.screens
 
 import android.content.Context
 import android.util.Log
+import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -46,6 +47,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.time.Instant
 
 @Composable
@@ -215,6 +217,10 @@ private fun launchInventoryItemCreation(
         if( syncItemId != 0) {
             // Re-fetch rather than inserting locally, so the new item's sections arrive with their server ids.
             GenericRefreshService(context).fetchAndUpdateInventoryItems(sql, campaignId, UserRole.DUNGEON_MASTER.role)
+        } else {
+            withContext(Dispatchers.Main) {
+                Toast.makeText(context, "Couldn't create ${inventoryItem.name}. Please try again.", Toast.LENGTH_SHORT).show()
+            }
         }
 
     }

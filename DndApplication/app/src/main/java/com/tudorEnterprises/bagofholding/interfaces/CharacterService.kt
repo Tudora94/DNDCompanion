@@ -18,7 +18,7 @@ import retrofit2.http.PUT
 import retrofit2.http.Path
 
 interface CharacterService {
-    @POST("/api/Player/CreatePlayer")
+    @POST("api/Player/CreatePlayer")
     suspend fun createCharacter(@Body request: CreateCharacterRequest): Response<CreateCharacterResponse>
 
     @GET("api/Player/GetPlayers/{userId}")
