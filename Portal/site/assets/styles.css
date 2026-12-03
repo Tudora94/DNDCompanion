@@ -159,3 +159,44 @@ a { color: var(--primary); }
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; }
 }
+
+/* ---------- Portal pages ---------- */
+
+.narrow { max-width: 28rem; }
+.center { text-align: center; }
+
+.button-block { width: 100%; }
+.button-small { min-height: 36px; padding: 0.4rem 0.8rem; font-size: 0.9rem; }
+
+/* A button that looks like a link (e.g. "Not you? Sign out"). */
+.link-button {
+  font: inherit;
+  color: var(--primary);
+  background: none;
+  border: 0;
+  padding: 0;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.notice-info { background: #e8f0fe; color: var(--text); border: 1px solid #a8c1f5; } /* text 15:1 */
+
+.header-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1rem;
+}
+.header-row h1 { margin-bottom: 0; }
+
+.account-bar { display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap; color: var(--muted); }
+.account-bar strong { color: var(--text); }
+
+.grid { display: grid; gap: 1.5rem; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); margin-bottom: 1.5rem; }
+.grid .card { margin-bottom: 0; }
+
+.link-list { list-style: none; margin: 0; padding: 0; }
+.link-list li + li { margin-top: 0.5rem; }
+
+.page-footer p { margin: 0.25rem 0; }

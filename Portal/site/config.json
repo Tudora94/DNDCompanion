@@ -5,12 +5,13 @@
   "apiBaseUrl": "/DndServer",
   "loginPath": "api/auth/Login",
   "deleteAccountPath": "api/auth/DeleteAccount/{userId}",
+  "validateTokenPath": "api/auth/validateToken/{userId}",
   "requestTimeoutSeconds": 20,
 
   "supportEmail": "",
 
   "howToDelete": [
-    "Sign in below with the username and password you use in the app.",
+    "Sign in below with the username and password you use in the app. If you're already signed in to the portal, this step is skipped.",
     "Check the account name shown, then type DELETE to confirm.",
     "Select \"Permanently Delete My Account\". Your account is deleted straight away.",
     "You can also delete your account in the app: open the menu, choose Settings, then Delete account."

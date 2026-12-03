@@ -5,9 +5,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex">
   <title>Delete your account</title>
-  <!-- Relative paths only: this page is served from a sub-path such as /account-deletion/. -->
-  <link rel="stylesheet" href="styles.css">
-  <script src="app.js" defer></script>
+  <!-- Relative paths only: the portal is served from a sub-path such as /portal/. -->
+  <link rel="stylesheet" href="../assets/styles.css">
+  <script src="../assets/portal.js" defer></script>
+  <script src="../assets/delete.js" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#account">Skip to account deletion</a>
@@ -73,7 +74,7 @@
       <!-- Step 2: confirm -->
       <div id="step-confirm" data-step hidden>
         <h3 id="confirm-heading" tabindex="-1">Confirm deletion</h3>
-        <p>Signed in as <strong id="signed-in-as"></strong>.</p>
+        <p>Signed in as <strong id="signed-in-as"></strong>. <button id="switch-account" type="button" class="link-button">Not you? Sign out</button></p>
         <div class="notice notice-warning">
           <p><strong>This is permanent and can't be undone.</strong></p>
           <p>Your account and all the data listed above will be deleted straight away. You won't be able to sign in again or get any of it back.</p>
@@ -87,7 +88,7 @@
         <p id="delete-error" class="notice notice-error" role="alert" hidden></p>
         <div class="actions">
           <button id="delete-button" type="button" class="button button-danger" disabled>Permanently Delete My Account</button>
-          <button id="cancel-button" type="button" class="button button-secondary">Cancel and sign out</button>
+          <button id="cancel-button" type="button" class="button button-secondary">Cancel</button>
         </div>
       </div>
 
@@ -108,6 +109,7 @@
   </main>
 
   <footer class="wrap page-footer">
+    <p><a href="../">Portal home</a></p>
     <p>&copy; <span data-config="developerName">Tudor Enterprises</span></p>
   </footer>
 </body>
