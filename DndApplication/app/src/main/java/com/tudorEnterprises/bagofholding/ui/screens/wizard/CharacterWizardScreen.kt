@@ -1,0 +1,271 @@
+package com.tudorEnterprises.bagofholding.ui.screens.wizard
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.Saver
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.navigation.NavController
+import com.google.gson.Gson
+import com.tudorEnterprises.bagofholding.constants.Screen
+import com.tudorEnterprises.bagofholding.dataStorage.CharacterSqlActivity
+import com.tudorEnterprises.bagofholding.networking.CharacterHttp
+import com.tudorEnterprises.bagofholding.services.CharacterRefreshService
+import com.tudorEnterprises.bagofholding.ui.dialogs.CreateCharacterDialog
+import com.tudorEnterprises.bagofholding.ui.screens.createNameOnlyCharacter
+import com.tudorEnterprises.bagofholding.ui.theme.DndApplicationTheme
+import com.tudorEnterprises.bagofholding.wizard.CharacterBuild
+import com.tudorEnterprises.bagofholding.wizard.RulesLoad
+import com.tudorEnterprises.bagofholding.wizard.RulesRepository
+import com.tudorEnterprises.bagofholding.wizard.WizardLogic
+import com.tudorEnterprises.bagofholding.wizard.WizardStep
+import kotlinx.coroutines.launch
+import java.time.Instant
+
+private val buildSaver = Saver<CharacterBuild, String>(
+    save = { Gson().toJson(it) },
+    restore = { Gson().fromJson(it, CharacterBuild::class.java) },
+)
+
+/**
+ * The character creation wizard (#162): six steps covering every level 1 choice in SRD 5.2.1. Creating the
+ * character saves it, its sheet and every choice on the server in one go. "Skip, just a name" keeps the old
+ * quick path.
+ */
+@Composable
+fun CharacterWizardScreen(navController: NavController) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+
+    var build by rememberSaveable(stateSaver = buildSaver) { mutableStateOf(CharacterBuild()) }
+    var stepIndex by rememberSaveable { mutableIntStateOf(0) }
+    var name by rememberSaveable { mutableStateOf("") }
+    var roomCode by rememberSaveable { mutableStateOf("") }
+
+    var loadAttempt by remember { mutableIntStateOf(0) }
+    var load by remember { mutableStateOf<RulesLoad?>(null) }
+    var creating by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf<String?>(null) }
+    var confirmLeave by remember { mutableStateOf(false) }
+    var showSkip by remember { mutableStateOf(false) }
+
+    LaunchedEffect(loadAttempt) {
+        load = null
+        load = RulesRepository(context).load(build.rulesVersion)
+    }
+
+    val step = WizardStep.entries[stepIndex]
+    val started = build != CharacterBuild() || name.isNotBlank()
+
+    fun leave() = navController.popBackStack()
+    fun close() {
+        if (started) confirmLeave = true else leave()
+    }
+    fun goTo(target: WizardStep) {
+        stepIndex = target.ordinal
+        error = null
+    }
+
+    BackHandler {
+        val previous = step.previous
+        if (confirmLeave) {
+            confirmLeave = false
+        } else if (previous != null) {
+            goTo(previous)
+        } else {
+            close()
+        }
+    }
+
+    fun create(rules: com.tudorEnterprises.bagofholding.wizard.RulesBook) {
+        creating = true
+        error = null
+        scope.launch {
+            val updateTime = Instant.now().epochSecond
+            val result = CharacterHttp(context).createCharacterFromBuild(
+                name = name,
+                roomCode = roomCode,
+                sheet = WizardLogic.sheet(rules, build),
+                build = build,
+                updateTime = updateTime,
+            )
+            if (result.success && result.playerId != 0) {
+                val sql = CharacterSqlActivity(context)
+                sql.insertCharacterData(name.trim(), result.playerId, updateTime)
+                if (result.joinedCampaign) CharacterRefreshService(context, sql).fetchAndUpdateCharacter()
+                navController.navigate(Screen.Character.route + "/${result.playerId}") {
+                    popUpTo(Screen.CharacterWizard.route) { inclusive = true }
+                }
+            } else {
+                creating = false
+                error = result.message ?: "Couldn't create the character"
+            }
+        }
+    }
+
+    DndApplicationTheme(darkTheme = true, dynamicColor = false) {
+        Column(
+            Modifier
+                .fillMaxSize()
+                .background(WizardColors.Background)
+                .safeDrawingPadding()
+        ) {
+            // Top: close, skip, progress and title
+            Column(Modifier.padding(horizontal = 16.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                    IconButton(onClick = { close() }) {
+                        Icon(Icons.Filled.Close, contentDescription = "Close", tint = WizardColors.Text)
+                    }
+                    Spacer(Modifier.weight(1f))
+                    if (step == WizardStep.CLASS) {
+                        TextButton(onClick = { showSkip = true }) {
+                            Text("Skip, just a name", color = WizardColors.Gold)
+                        }
+                    }
+                }
+                StepProgress(stepIndex, WizardStep.entries.size)
+                Text(
+                    "NEW CHARACTER · STEP ${step.number} OF ${WizardStep.entries.size}",
+                    color = WizardColors.Muted, fontSize = 12.sp, letterSpacing = 1.5.sp,
+                    modifier = Modifier.padding(top = 14.dp),
+                )
+                Text(step.title.uppercase(), style = WizardHeading.copy(fontSize = 24.sp), modifier = Modifier.padding(top = 4.dp, bottom = 12.dp))
+            }
+
+            // Middle: the step
+            Box(Modifier.weight(1f).fillMaxWidth()) {
+                when (val l = load) {
+                    null -> CircularProgressIndicator(color = WizardColors.Gold, modifier = Modifier.align(Alignment.Center))
+                    is RulesLoad.Failed -> Column(
+                        Modifier.align(Alignment.Center).padding(24.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        BodyText(l.message)
+                        Button(onClick = { loadAttempt++ }, colors = goldButtonColors()) { Text("Try again") }
+                        TextButton(onClick = { showSkip = true }) { Text("Skip, just a name", color = WizardColors.Gold) }
+                    }
+                    is RulesLoad.Loaded -> {
+                        val scroll = rememberScrollState()
+                        LaunchedEffect(stepIndex) { scroll.scrollTo(0) }
+                        Column(Modifier.fillMaxSize().verticalScroll(scroll).padding(horizontal = 16.dp, vertical = 4.dp)) {
+                            if (l.offline) MutedText("Offline: using the rules saved on this phone.", Modifier.padding(bottom = 8.dp))
+                            val onBuild: (CharacterBuild) -> Unit = { build = it }
+                            when (step) {
+                                WizardStep.CLASS -> ClassStep(l.rules, build, onBuild)
+                                WizardStep.BACKGROUND -> BackgroundStep(l.rules, build, onBuild)
+                                WizardStep.SPECIES -> SpeciesStep(l.rules, build, onBuild)
+                                WizardStep.ABILITIES -> AbilitiesStep(l.rules, build, onBuild)
+                                WizardStep.DETAILS -> DetailsStep(l.rules, build, name, roomCode, { name = it }, { roomCode = it }, onBuild)
+                                WizardStep.REVIEW -> ReviewStep(l.rules, build, name, WizardLogic.openChoices(l.rules, build, name), ::goTo)
+                            }
+                            error?.let { Text(it, color = WizardColors.Warning, fontSize = 14.sp, modifier = Modifier.padding(top = 12.dp)) }
+                            Spacer(Modifier.height(24.dp))
+                        }
+                    }
+                }
+            }
+
+            // Bottom: back and next / create
+            val rules = (load as? RulesLoad.Loaded)?.rules
+            Row(
+                Modifier.fillMaxWidth().padding(16.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                OutlinedButton(
+                    onClick = { step.previous?.let { goTo(it) } ?: close() },
+                    border = BorderStroke(1.dp, WizardColors.Border),
+                    modifier = Modifier.weight(1f).height(52.dp),
+                    enabled = !creating,
+                ) { Text("Back", color = WizardColors.Text) }
+                val next = step.next
+                if (next != null) {
+                    Button(
+                        onClick = { goTo(next) },
+                        enabled = rules != null,
+                        colors = goldButtonColors(),
+                        modifier = Modifier.weight(2f).height(52.dp),
+                    ) { Text("Next: ${next.label}") }
+                } else {
+                    val ready = rules != null && WizardLogic.openChoices(rules, build, name).isEmpty()
+                    Button(
+                        onClick = { rules?.let { create(it) } },
+                        enabled = ready && !creating,
+                        colors = goldButtonColors(),
+                        modifier = Modifier.weight(2f).height(52.dp),
+                    ) {
+                        if (creating) CircularProgressIndicator(color = WizardColors.OnGold, strokeWidth = 2.dp, modifier = Modifier.size(20.dp))
+                        else Text("Create character")
+                    }
+                }
+            }
+        }
+
+        if (confirmLeave) {
+            AlertDialog(
+                onDismissRequest = { confirmLeave = false },
+                title = { Text("Leave without saving?") },
+                text = { Text("Your choices so far won't be kept.") },
+                confirmButton = { TextButton(onClick = { confirmLeave = false; leave() }) { Text("Leave") } },
+                dismissButton = { TextButton(onClick = { confirmLeave = false }) { Text("Keep going") } },
+            )
+        }
+        if (showSkip) {
+            CreateCharacterDialog(
+                onDismiss = { showSkip = false },
+                onConfirm = { entered ->
+                    showSkip = false
+                    if (entered.isNotBlank()) {
+                        createNameOnlyCharacter(entered.trim(), context, CharacterSqlActivity(context))
+                        leave()
+                    }
+                },
+            )
+        }
+    }
+}
+
+@Composable
+private fun goldButtonColors() = ButtonDefaults.buttonColors(
+    containerColor = WizardColors.Gold,
+    contentColor = WizardColors.OnGold,
+    disabledContainerColor = WizardColors.Gold.copy(alpha = 0.35f),
+    disabledContentColor = WizardColors.OnGold.copy(alpha = 0.6f),
+)

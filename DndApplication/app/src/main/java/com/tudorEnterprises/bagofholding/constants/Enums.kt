@@ -16,6 +16,7 @@ enum class Screen(val route: String) {
     LiveSessionPlayer("Live_Session_Player"),
     PreparedEncounters("Prepared_Encounters"),
     Settings("Settings"),
+    CharacterWizard("Character_Wizard"),
 }
 
 enum class Buttons(val buttonText: String, val buttonRoute: Screen) {

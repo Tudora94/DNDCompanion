@@ -8,6 +8,8 @@ import com.tudorEnterprises.bagofholding.dataModels.responses.AddPlayerToCampaig
 import com.tudorEnterprises.bagofholding.dataModels.responses.BaseResponse
 import com.tudorEnterprises.bagofholding.dataModels.responses.CreateCharacterResponse
 import com.tudorEnterprises.bagofholding.dataModels.responses.GetCharacterResponse
+import com.tudorEnterprises.bagofholding.wizard.CreateCharacterFromBuildRequest
+import com.tudorEnterprises.bagofholding.wizard.CreateCharacterFromBuildResponse
 import retrofit2.Response
 import retrofit2.http.Body
 import retrofit2.http.DELETE
@@ -20,6 +22,10 @@ import retrofit2.http.Path
 interface CharacterService {
     @POST("api/Player/CreatePlayer")
     suspend fun createCharacter(@Body request: CreateCharacterRequest): Response<CreateCharacterResponse>
+
+    /** Creates a character from the creation wizard: character, sheet and every choice, optionally joining a campaign. */
+    @POST("api/Player/CreateCharacterFromBuild")
+    suspend fun createCharacterFromBuild(@Body request: CreateCharacterFromBuildRequest): Response<CreateCharacterFromBuildResponse>
 
     @GET("api/Player/GetPlayers/{userId}")
     suspend fun getCharactersForUser(@Path("userId") userId: Int): Response<GetCharacterResponse>

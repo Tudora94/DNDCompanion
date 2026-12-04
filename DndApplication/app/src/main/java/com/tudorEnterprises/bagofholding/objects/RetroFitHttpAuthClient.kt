@@ -8,6 +8,7 @@ import com.tudorEnterprises.bagofholding.interfaces.InventoryService
 import com.tudorEnterprises.bagofholding.interfaces.JournalService
 import com.tudorEnterprises.bagofholding.interfaces.LoginService
 import com.tudorEnterprises.bagofholding.interfaces.PrepService
+import com.tudorEnterprises.bagofholding.interfaces.RulesService
 import com.tudorEnterprises.bagofholding.interfaces.SessionService
 import com.tudorEnterprises.bagofholding.networking.JwtHandler
 import okhttp3.OkHttpClient
@@ -127,5 +128,20 @@ object RetroFitHttpPrepClient {
             .client(client)
             .build()
             .create(PrepService::class.java)
+    }
+}
+
+object RetroFitHttpRulesClient {
+    fun create(context: Context): RulesService {
+        val client = OkHttpClient.Builder()
+            .addInterceptor(JwtHandler(context))
+            .build()
+
+        return Retrofit.Builder()
+            .baseUrl(baseUrl)
+            .addConverterFactory(GsonConverterFactory.create())
+            .client(client)
+            .build()
+            .create(RulesService::class.java)
     }
 }

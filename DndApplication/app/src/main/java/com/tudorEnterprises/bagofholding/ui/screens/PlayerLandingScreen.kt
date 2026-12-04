@@ -21,9 +21,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -36,7 +33,7 @@ import com.tudorEnterprises.bagofholding.dataStorage.CharacterSqlActivity
 import com.tudorEnterprises.bagofholding.dataStorage.tables.CharacterNameData
 import com.tudorEnterprises.bagofholding.networking.CharacterHttp
 import com.tudorEnterprises.bagofholding.services.CharacterRefreshService
-import com.tudorEnterprises.bagofholding.ui.dialogs.CreateCharacterDialog
+import com.tudorEnterprises.bagofholding.constants.Screen
 import com.tudorEnterprises.bagofholding.ui.navigation.GetAppBarTopLoggedIn
 import com.tudorEnterprises.bagofholding.ui.navigation.GetBottomAppBar
 import com.tudorEnterprises.bagofholding.ui.navigation.GetCharacterButtons
@@ -54,9 +51,6 @@ fun PlayerLandingScreen(navController: NavController) {
 
 
     DndApplicationTheme {
-
-        var showDialog by remember { mutableStateOf(false) }
-        var playerName by remember { mutableStateOf("") }
 
         val characters by sql.getAllCharacters()
             .collectAsStateWithLifecycle(initialValue = emptyList())
@@ -110,19 +104,10 @@ fun PlayerLandingScreen(navController: NavController) {
                         .padding(16.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
-                    CreatePlayerButton { showDialog = true }
+                    // The creation wizard; it has a "Skip, just a name" option for the old quick path.
+                    CreatePlayerButton { navController.navigate(Screen.CharacterWizard.route) }
                 }
             }
-        }
-        if (showDialog) {
-            CreateCharacterDialog(
-                onDismiss = { showDialog = false },
-                onConfirm = { enteredName ->
-                    playerName = enteredName
-                    showDialog = false
-                    launchCharacterCreation(playerName, context, sql)
-                }
-            )
         }
     }
 }
@@ -163,7 +148,8 @@ private fun deleteCharacter(characterNameData: CharacterNameData, sql: Character
     }
 }
 
-private fun launchCharacterCreation(
+/** Creates a character with only a name (the wizard's "Skip, just a name"). */
+fun createNameOnlyCharacter(
     characterName: String,
     context: Context,
     sql: CharacterSqlActivity

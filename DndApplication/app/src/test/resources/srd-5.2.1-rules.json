@@ -1,0 +1,3156 @@
+{
+ "rulesVersion": "srd-5.2.1",
+ "revision": "1796342400-161",
+ "entries": [
+  {
+   "kind": "ability",
+   "key": "str",
+   "name": "Strength",
+   "source": "SRD 5.2.1",
+   "sortOrder": 0,
+   "data": {}
+  },
+  {
+   "kind": "ability",
+   "key": "dex",
+   "name": "Dexterity",
+   "source": "SRD 5.2.1",
+   "sortOrder": 1,
+   "data": {}
+  },
+  {
+   "kind": "ability",
+   "key": "con",
+   "name": "Constitution",
+   "source": "SRD 5.2.1",
+   "sortOrder": 2,
+   "data": {}
+  },
+  {
+   "kind": "ability",
+   "key": "int",
+   "name": "Intelligence",
+   "source": "SRD 5.2.1",
+   "sortOrder": 3,
+   "data": {}
+  },
+  {
+   "kind": "ability",
+   "key": "wis",
+   "name": "Wisdom",
+   "source": "SRD 5.2.1",
+   "sortOrder": 4,
+   "data": {}
+  },
+  {
+   "kind": "ability",
+   "key": "cha",
+   "name": "Charisma",
+   "source": "SRD 5.2.1",
+   "sortOrder": 5,
+   "data": {}
+  },
+  {
+   "kind": "skill",
+   "key": "acrobatics",
+   "name": "Acrobatics",
+   "source": "SRD 5.2.1",
+   "sortOrder": 0,
+   "data": {
+    "ability": "dex"
+   }
+  },
+  {
+   "kind": "skill",
+   "key": "animal-handling",
+   "name": "Animal Handling",
+   "source": "SRD 5.2.1",
+   "sortOrder": 1,
+   "data": {
+    "ability": "wis"
+   }
+  },
+  {
+   "kind": "skill",
+   "key": "arcana",
+   "name": "Arcana",
+   "source": "SRD 5.2.1",
+   "sortOrder": 2,
+   "data": {
+    "ability": "int"
+   }
+  },
+  {
+   "kind": "skill",
+   "key": "athletics",
+   "name": "Athletics",
+   "source": "SRD 5.2.1",
+   "sortOrder": 3,
+   "data": {
+    "ability": "str"
+   }
+  },
+  {
+   "kind": "skill",
+   "key": "deception",
+   "name": "Deception",
+   "source": "SRD 5.2.1",
+   "sortOrder": 4,
+   "data": {
+    "ability": "cha"
+   }
+  },
+  {
+   "kind": "skill",
+   "key": "history",
+   "name": "History",
+   "source": "SRD 5.2.1",
+   "sortOrder": 5,
+   "data": {
+    "ability": "int"
+   }
+  },
+  {
+   "kind": "skill",
+   "key": "insight",
+   "name": "Insight",
+   "source": "SRD 5.2.1",
+   "sortOrder": 6,
+   "data": {
+    "ability": "wis"
+   }
+  },
+  {
+   "kind": "skill",
+   "key": "intimidation",
+   "name": "Intimidation",
+   "source": "SRD 5.2.1",
+   "sortOrder": 7,
+   "data": {
+    "ability": "cha"
+   }
+  },
+  {
+   "kind": "skill",
+   "key": "investigation",
+   "name": "Investigation",
+   "source": "SRD 5.2.1",
+   "sortOrder": 8,
+   "data": {
+    "ability": "int"
+   }
+  },
+  {
+   "kind": "skill",
+   "key": "medicine",
+   "name": "Medicine",
+   "source": "SRD 5.2.1",
+   "sortOrder": 9,
+   "data": {
+    "ability": "wis"
+   }
+  },
+  {
+   "kind": "skill",
+   "key": "nature",
+   "name": "Nature",
+   "source": "SRD 5.2.1",
+   "sortOrder": 10,
+   "data": {
+    "ability": "int"
+   }
+  },
+  {
+   "kind": "skill",
+   "key": "perception",
+   "name": "Perception",
+   "source": "SRD 5.2.1",
+   "sortOrder": 11,
+   "data": {
+    "ability": "wis"
+   }
+  },
+  {
+   "kind": "skill",
+   "key": "performance",
+   "name": "Performance",
+   "source": "SRD 5.2.1",
+   "sortOrder": 12,
+   "data": {
+    "ability": "cha"
+   }
+  },
+  {
+   "kind": "skill",
+   "key": "persuasion",
+   "name": "Persuasion",
+   "source": "SRD 5.2.1",
+   "sortOrder": 13,
+   "data": {
+    "ability": "cha"
+   }
+  },
+  {
+   "kind": "skill",
+   "key": "religion",
+   "name": "Religion",
+   "source": "SRD 5.2.1",
+   "sortOrder": 14,
+   "data": {
+    "ability": "int"
+   }
+  },
+  {
+   "kind": "skill",
+   "key": "sleight-of-hand",
+   "name": "Sleight of Hand",
+   "source": "SRD 5.2.1",
+   "sortOrder": 15,
+   "data": {
+    "ability": "dex"
+   }
+  },
+  {
+   "kind": "skill",
+   "key": "stealth",
+   "name": "Stealth",
+   "source": "SRD 5.2.1",
+   "sortOrder": 16,
+   "data": {
+    "ability": "dex"
+   }
+  },
+  {
+   "kind": "skill",
+   "key": "survival",
+   "name": "Survival",
+   "source": "SRD 5.2.1",
+   "sortOrder": 17,
+   "data": {
+    "ability": "wis"
+   }
+  },
+  {
+   "kind": "tool",
+   "key": "alchemists-supplies",
+   "name": "Alchemist's Supplies",
+   "source": "SRD 5.2.1",
+   "sortOrder": 0,
+   "data": {
+    "category": "artisan"
+   }
+  },
+  {
+   "kind": "tool",
+   "key": "brewers-supplies",
+   "name": "Brewer's Supplies",
+   "source": "SRD 5.2.1",
+   "sortOrder": 1,
+   "data": {
+    "category": "artisan"
+   }
+  },
+  {
+   "kind": "tool",
+   "key": "calligraphers-supplies",
+   "name": "Calligrapher's Supplies",
+   "source": "SRD 5.2.1",
+   "sortOrder": 2,
+   "data": {
+    "category": "artisan"
+   }
+  },
+  {
+   "kind": "tool",
+   "key": "carpenters-tools",
+   "name": "Carpenter's Tools",
+   "source": "SRD 5.2.1",
+   "sortOrder": 3,
+   "data": {
+    "category": "artisan"
+   }
+  },
+  {
+   "kind": "tool",
+   "key": "cartographers-tools",
+   "name": "Cartographer's Tools",
+   "source": "SRD 5.2.1",
+   "sortOrder": 4,
+   "data": {
+    "category": "artisan"
+   }
+  },
+  {
+   "kind": "tool",
+   "key": "cobblers-tools",
+   "name": "Cobbler's Tools",
+   "source": "SRD 5.2.1",
+   "sortOrder": 5,
+   "data": {
+    "category": "artisan"
+   }
+  },
+  {
+   "kind": "tool",
+   "key": "cooks-utensils",
+   "name": "Cook's Utensils",
+   "source": "SRD 5.2.1",
+   "sortOrder": 6,
+   "data": {
+    "category": "artisan"
+   }
+  },
+  {
+   "kind": "tool",
+   "key": "glassblowers-tools",
+   "name": "Glassblower's Tools",
+   "source": "SRD 5.2.1",
+   "sortOrder": 7,
+   "data": {
+    "category": "artisan"
+   }
+  },
+  {
+   "kind": "tool",
+   "key": "jewelers-tools",
+   "name": "Jeweler's Tools",
+   "source": "SRD 5.2.1",
+   "sortOrder": 8,
+   "data": {
+    "category": "artisan"
+   }
+  },
+  {
+   "kind": "tool",
+   "key": "leatherworkers-tools",
+   "name": "Leatherworker's Tools",
+   "source": "SRD 5.2.1",
+   "sortOrder": 9,
+   "data": {
+    "category": "artisan"
+   }
+  },
+  {
+   "kind": "tool",
+   "key": "masons-tools",
+   "name": "Mason's Tools",
+   "source": "SRD 5.2.1",
+   "sortOrder": 10,
+   "data": {
+    "category": "artisan"
+   }
+  },
+  {
+   "kind": "tool",
+   "key": "painters-supplies",
+   "name": "Painter's Supplies",
+   "source": "SRD 5.2.1",
+   "sortOrder": 11,
+   "data": {
+    "category": "artisan"
+   }
+  },
+  {
+   "kind": "tool",
+   "key": "potters-tools",
+   "name": "Potter's Tools",
+   "source": "SRD 5.2.1",
+   "sortOrder": 12,
+   "data": {
+    "category": "artisan"
+   }
+  },
+  {
+   "kind": "tool",
+   "key": "smiths-tools",
+   "name": "Smith's Tools",
+   "source": "SRD 5.2.1",
+   "sortOrder": 13,
+   "data": {
+    "category": "artisan"
+   }
+  },
+  {
+   "kind": "tool",
+   "key": "tinkers-tools",
+   "name": "Tinker's Tools",
+   "source": "SRD 5.2.1",
+   "sortOrder": 14,
+   "data": {
+    "category": "artisan"
+   }
+  },
+  {
+   "kind": "tool",
+   "key": "weavers-tools",
+   "name": "Weaver's Tools",
+   "source": "SRD 5.2.1",
+   "sortOrder": 15,
+   "data": {
+    "category": "artisan"
+   }
+  },
+  {
+   "kind": "tool",
+   "key": "woodcarvers-tools",
+   "name": "Woodcarver's Tools",
+   "source": "SRD 5.2.1",
+   "sortOrder": 16,
+   "data": {
+    "category": "artisan"
+   }
+  },
+  {
+   "kind": "tool",
+   "key": "bagpipes",
+   "name": "Bagpipes",
+   "source": "SRD 5.2.1",
+   "sortOrder": 17,
+   "data": {
+    "category": "instrument"
+   }
+  },
+  {
+   "kind": "tool",
+   "key": "drum",
+   "name": "Drum",
+   "source": "SRD 5.2.1",
+   "sortOrder": 18,
+   "data": {
+    "category": "instrument"
+   }
+  },
+  {
+   "kind": "tool",
+   "key": "dulcimer",
+   "name": "Dulcimer",
+   "source": "SRD 5.2.1",
+   "sortOrder": 19,
+   "data": {
+    "category": "instrument"
+   }
+  },
+  {
+   "kind": "tool",
+   "key": "flute",
+   "name": "Flute",
+   "source": "SRD 5.2.1",
+   "sortOrder": 20,
+   "data": {
+    "category": "instrument"
+   }
+  },
+  {
+   "kind": "tool",
+   "key": "horn",
+   "name": "Horn",
+   "source": "SRD 5.2.1",
+   "sortOrder": 21,
+   "data": {
+    "category": "instrument"
+   }
+  },
+  {
+   "kind": "tool",
+   "key": "lute",
+   "name": "Lute",
+   "source": "SRD 5.2.1",
+   "sortOrder": 22,
+   "data": {
+    "category": "instrument"
+   }
+  },
+  {
+   "kind": "tool",
+   "key": "lyre",
+   "name": "Lyre",
+   "source": "SRD 5.2.1",
+   "sortOrder": 23,
+   "data": {
+    "category": "instrument"
+   }
+  },
+  {
+   "kind": "tool",
+   "key": "pan-flute",
+   "name": "Pan Flute",
+   "source": "SRD 5.2.1",
+   "sortOrder": 24,
+   "data": {
+    "category": "instrument"
+   }
+  },
+  {
+   "kind": "tool",
+   "key": "shawm",
+   "name": "Shawm",
+   "source": "SRD 5.2.1",
+   "sortOrder": 25,
+   "data": {
+    "category": "instrument"
+   }
+  },
+  {
+   "kind": "tool",
+   "key": "viol",
+   "name": "Viol",
+   "source": "SRD 5.2.1",
+   "sortOrder": 26,
+   "data": {
+    "category": "instrument"
+   }
+  },
+  {
+   "kind": "tool",
+   "key": "dice-set",
+   "name": "Dice Set",
+   "source": "SRD 5.2.1",
+   "sortOrder": 27,
+   "data": {
+    "category": "gaming"
+   }
+  },
+  {
+   "kind": "tool",
+   "key": "dragonchess-set",
+   "name": "Dragonchess Set",
+   "source": "SRD 5.2.1",
+   "sortOrder": 28,
+   "data": {
+    "category": "gaming"
+   }
+  },
+  {
+   "kind": "tool",
+   "key": "playing-card-set",
+   "name": "Playing Card Set",
+   "source": "SRD 5.2.1",
+   "sortOrder": 29,
+   "data": {
+    "category": "gaming"
+   }
+  },
+  {
+   "kind": "tool",
+   "key": "three-dragon-ante-set",
+   "name": "Three-Dragon Ante Set",
+   "source": "SRD 5.2.1",
+   "sortOrder": 30,
+   "data": {
+    "category": "gaming"
+   }
+  },
+  {
+   "kind": "tool",
+   "key": "disguise-kit",
+   "name": "Disguise Kit",
+   "source": "SRD 5.2.1",
+   "sortOrder": 31,
+   "data": {
+    "category": "other"
+   }
+  },
+  {
+   "kind": "tool",
+   "key": "forgery-kit",
+   "name": "Forgery Kit",
+   "source": "SRD 5.2.1",
+   "sortOrder": 32,
+   "data": {
+    "category": "other"
+   }
+  },
+  {
+   "kind": "tool",
+   "key": "herbalism-kit",
+   "name": "Herbalism Kit",
+   "source": "SRD 5.2.1",
+   "sortOrder": 33,
+   "data": {
+    "category": "other"
+   }
+  },
+  {
+   "kind": "tool",
+   "key": "navigators-tools",
+   "name": "Navigator's Tools",
+   "source": "SRD 5.2.1",
+   "sortOrder": 34,
+   "data": {
+    "category": "other"
+   }
+  },
+  {
+   "kind": "tool",
+   "key": "poisoners-kit",
+   "name": "Poisoner's Kit",
+   "source": "SRD 5.2.1",
+   "sortOrder": 35,
+   "data": {
+    "category": "other"
+   }
+  },
+  {
+   "kind": "tool",
+   "key": "thieves-tools",
+   "name": "Thieves' Tools",
+   "source": "SRD 5.2.1",
+   "sortOrder": 36,
+   "data": {
+    "category": "other"
+   }
+  },
+  {
+   "kind": "language",
+   "key": "common",
+   "name": "Common",
+   "source": "SRD 5.2.1",
+   "sortOrder": 0,
+   "data": {
+    "standard": true
+   }
+  },
+  {
+   "kind": "language",
+   "key": "common-sign-language",
+   "name": "Common Sign Language",
+   "source": "SRD 5.2.1",
+   "sortOrder": 1,
+   "data": {
+    "standard": true
+   }
+  },
+  {
+   "kind": "language",
+   "key": "draconic",
+   "name": "Draconic",
+   "source": "SRD 5.2.1",
+   "sortOrder": 2,
+   "data": {
+    "standard": true
+   }
+  },
+  {
+   "kind": "language",
+   "key": "dwarvish",
+   "name": "Dwarvish",
+   "source": "SRD 5.2.1",
+   "sortOrder": 3,
+   "data": {
+    "standard": true
+   }
+  },
+  {
+   "kind": "language",
+   "key": "elvish",
+   "name": "Elvish",
+   "source": "SRD 5.2.1",
+   "sortOrder": 4,
+   "data": {
+    "standard": true
+   }
+  },
+  {
+   "kind": "language",
+   "key": "giant",
+   "name": "Giant",
+   "source": "SRD 5.2.1",
+   "sortOrder": 5,
+   "data": {
+    "standard": true
+   }
+  },
+  {
+   "kind": "language",
+   "key": "gnomish",
+   "name": "Gnomish",
+   "source": "SRD 5.2.1",
+   "sortOrder": 6,
+   "data": {
+    "standard": true
+   }
+  },
+  {
+   "kind": "language",
+   "key": "goblin",
+   "name": "Goblin",
+   "source": "SRD 5.2.1",
+   "sortOrder": 7,
+   "data": {
+    "standard": true
+   }
+  },
+  {
+   "kind": "language",
+   "key": "halfling",
+   "name": "Halfling",
+   "source": "SRD 5.2.1",
+   "sortOrder": 8,
+   "data": {
+    "standard": true
+   }
+  },
+  {
+   "kind": "language",
+   "key": "orc",
+   "name": "Orc",
+   "source": "SRD 5.2.1",
+   "sortOrder": 9,
+   "data": {
+    "standard": true
+   }
+  },
+  {
+   "kind": "language",
+   "key": "abyssal",
+   "name": "Abyssal",
+   "source": "SRD 5.2.1",
+   "sortOrder": 10,
+   "data": {
+    "standard": false
+   }
+  },
+  {
+   "kind": "language",
+   "key": "celestial",
+   "name": "Celestial",
+   "source": "SRD 5.2.1",
+   "sortOrder": 11,
+   "data": {
+    "standard": false
+   }
+  },
+  {
+   "kind": "language",
+   "key": "deep-speech",
+   "name": "Deep Speech",
+   "source": "SRD 5.2.1",
+   "sortOrder": 12,
+   "data": {
+    "standard": false
+   }
+  },
+  {
+   "kind": "language",
+   "key": "druidic",
+   "name": "Druidic",
+   "source": "SRD 5.2.1",
+   "sortOrder": 13,
+   "data": {
+    "standard": false
+   }
+  },
+  {
+   "kind": "language",
+   "key": "infernal",
+   "name": "Infernal",
+   "source": "SRD 5.2.1",
+   "sortOrder": 14,
+   "data": {
+    "standard": false
+   }
+  },
+  {
+   "kind": "language",
+   "key": "primordial",
+   "name": "Primordial",
+   "source": "SRD 5.2.1",
+   "sortOrder": 15,
+   "data": {
+    "standard": false
+   }
+  },
+  {
+   "kind": "language",
+   "key": "sylvan",
+   "name": "Sylvan",
+   "source": "SRD 5.2.1",
+   "sortOrder": 16,
+   "data": {
+    "standard": false
+   }
+  },
+  {
+   "kind": "language",
+   "key": "thieves-cant",
+   "name": "Thieves' Cant",
+   "source": "SRD 5.2.1",
+   "sortOrder": 17,
+   "data": {
+    "standard": false
+   }
+  },
+  {
+   "kind": "language",
+   "key": "undercommon",
+   "name": "Undercommon",
+   "source": "SRD 5.2.1",
+   "sortOrder": 18,
+   "data": {
+    "standard": false
+   }
+  },
+  {
+   "kind": "weapon",
+   "key": "club",
+   "name": "Club",
+   "source": "SRD 5.2.1",
+   "sortOrder": 0,
+   "data": {
+    "category": "simple",
+    "range": "melee",
+    "mastery": "Slow",
+    "properties": [
+     "light"
+    ]
+   }
+  },
+  {
+   "kind": "weapon",
+   "key": "dagger",
+   "name": "Dagger",
+   "source": "SRD 5.2.1",
+   "sortOrder": 1,
+   "data": {
+    "category": "simple",
+    "range": "melee",
+    "mastery": "Nick",
+    "properties": [
+     "finesse",
+     "light",
+     "thrown"
+    ]
+   }
+  },
+  {
+   "kind": "weapon",
+   "key": "greatclub",
+   "name": "Greatclub",
+   "source": "SRD 5.2.1",
+   "sortOrder": 2,
+   "data": {
+    "category": "simple",
+    "range": "melee",
+    "mastery": "Push",
+    "properties": [
+     "two-handed"
+    ]
+   }
+  },
+  {
+   "kind": "weapon",
+   "key": "handaxe",
+   "name": "Handaxe",
+   "source": "SRD 5.2.1",
+   "sortOrder": 3,
+   "data": {
+    "category": "simple",
+    "range": "melee",
+    "mastery": "Vex",
+    "properties": [
+     "light",
+     "thrown"
+    ]
+   }
+  },
+  {
+   "kind": "weapon",
+   "key": "javelin",
+   "name": "Javelin",
+   "source": "SRD 5.2.1",
+   "sortOrder": 4,
+   "data": {
+    "category": "simple",
+    "range": "melee",
+    "mastery": "Slow",
+    "properties": [
+     "thrown"
+    ]
+   }
+  },
+  {
+   "kind": "weapon",
+   "key": "light-hammer",
+   "name": "Light Hammer",
+   "source": "SRD 5.2.1",
+   "sortOrder": 5,
+   "data": {
+    "category": "simple",
+    "range": "melee",
+    "mastery": "Nick",
+    "properties": [
+     "light",
+     "thrown"
+    ]
+   }
+  },
+  {
+   "kind": "weapon",
+   "key": "mace",
+   "name": "Mace",
+   "source": "SRD 5.2.1",
+   "sortOrder": 6,
+   "data": {
+    "category": "simple",
+    "range": "melee",
+    "mastery": "Sap",
+    "properties": []
+   }
+  },
+  {
+   "kind": "weapon",
+   "key": "quarterstaff",
+   "name": "Quarterstaff",
+   "source": "SRD 5.2.1",
+   "sortOrder": 7,
+   "data": {
+    "category": "simple",
+    "range": "melee",
+    "mastery": "Topple",
+    "properties": [
+     "versatile"
+    ]
+   }
+  },
+  {
+   "kind": "weapon",
+   "key": "sickle",
+   "name": "Sickle",
+   "source": "SRD 5.2.1",
+   "sortOrder": 8,
+   "data": {
+    "category": "simple",
+    "range": "melee",
+    "mastery": "Nick",
+    "properties": [
+     "light"
+    ]
+   }
+  },
+  {
+   "kind": "weapon",
+   "key": "spear",
+   "name": "Spear",
+   "source": "SRD 5.2.1",
+   "sortOrder": 9,
+   "data": {
+    "category": "simple",
+    "range": "melee",
+    "mastery": "Sap",
+    "properties": [
+     "thrown",
+     "versatile"
+    ]
+   }
+  },
+  {
+   "kind": "weapon",
+   "key": "dart",
+   "name": "Dart",
+   "source": "SRD 5.2.1",
+   "sortOrder": 10,
+   "data": {
+    "category": "simple",
+    "range": "ranged",
+    "mastery": "Vex",
+    "properties": [
+     "finesse",
+     "thrown"
+    ]
+   }
+  },
+  {
+   "kind": "weapon",
+   "key": "light-crossbow",
+   "name": "Light Crossbow",
+   "source": "SRD 5.2.1",
+   "sortOrder": 11,
+   "data": {
+    "category": "simple",
+    "range": "ranged",
+    "mastery": "Slow",
+    "properties": [
+     "ammunition",
+     "loading",
+     "two-handed"
+    ]
+   }
+  },
+  {
+   "kind": "weapon",
+   "key": "shortbow",
+   "name": "Shortbow",
+   "source": "SRD 5.2.1",
+   "sortOrder": 12,
+   "data": {
+    "category": "simple",
+    "range": "ranged",
+    "mastery": "Vex",
+    "properties": [
+     "ammunition",
+     "two-handed"
+    ]
+   }
+  },
+  {
+   "kind": "weapon",
+   "key": "sling",
+   "name": "Sling",
+   "source": "SRD 5.2.1",
+   "sortOrder": 13,
+   "data": {
+    "category": "simple",
+    "range": "ranged",
+    "mastery": "Slow",
+    "properties": [
+     "ammunition"
+    ]
+   }
+  },
+  {
+   "kind": "weapon",
+   "key": "battleaxe",
+   "name": "Battleaxe",
+   "source": "SRD 5.2.1",
+   "sortOrder": 14,
+   "data": {
+    "category": "martial",
+    "range": "melee",
+    "mastery": "Topple",
+    "properties": [
+     "versatile"
+    ]
+   }
+  },
+  {
+   "kind": "weapon",
+   "key": "flail",
+   "name": "Flail",
+   "source": "SRD 5.2.1",
+   "sortOrder": 15,
+   "data": {
+    "category": "martial",
+    "range": "melee",
+    "mastery": "Sap",
+    "properties": []
+   }
+  },
+  {
+   "kind": "weapon",
+   "key": "glaive",
+   "name": "Glaive",
+   "source": "SRD 5.2.1",
+   "sortOrder": 16,
+   "data": {
+    "category": "martial",
+    "range": "melee",
+    "mastery": "Graze",
+    "properties": [
+     "heavy",
+     "reach",
+     "two-handed"
+    ]
+   }
+  },
+  {
+   "kind": "weapon",
+   "key": "greataxe",
+   "name": "Greataxe",
+   "source": "SRD 5.2.1",
+   "sortOrder": 17,
+   "data": {
+    "category": "martial",
+    "range": "melee",
+    "mastery": "Cleave",
+    "properties": [
+     "heavy",
+     "two-handed"
+    ]
+   }
+  },
+  {
+   "kind": "weapon",
+   "key": "greatsword",
+   "name": "Greatsword",
+   "source": "SRD 5.2.1",
+   "sortOrder": 18,
+   "data": {
+    "category": "martial",
+    "range": "melee",
+    "mastery": "Graze",
+    "properties": [
+     "heavy",
+     "two-handed"
+    ]
+   }
+  },
+  {
+   "kind": "weapon",
+   "key": "halberd",
+   "name": "Halberd",
+   "source": "SRD 5.2.1",
+   "sortOrder": 19,
+   "data": {
+    "category": "martial",
+    "range": "melee",
+    "mastery": "Cleave",
+    "properties": [
+     "heavy",
+     "reach",
+     "two-handed"
+    ]
+   }
+  },
+  {
+   "kind": "weapon",
+   "key": "lance",
+   "name": "Lance",
+   "source": "SRD 5.2.1",
+   "sortOrder": 20,
+   "data": {
+    "category": "martial",
+    "range": "melee",
+    "mastery": "Topple",
+    "properties": [
+     "heavy",
+     "reach",
+     "two-handed"
+    ]
+   }
+  },
+  {
+   "kind": "weapon",
+   "key": "longsword",
+   "name": "Longsword",
+   "source": "SRD 5.2.1",
+   "sortOrder": 21,
+   "data": {
+    "category": "martial",
+    "range": "melee",
+    "mastery": "Sap",
+    "properties": [
+     "versatile"
+    ]
+   }
+  },
+  {
+   "kind": "weapon",
+   "key": "maul",
+   "name": "Maul",
+   "source": "SRD 5.2.1",
+   "sortOrder": 22,
+   "data": {
+    "category": "martial",
+    "range": "melee",
+    "mastery": "Topple",
+    "properties": [
+     "heavy",
+     "two-handed"
+    ]
+   }
+  },
+  {
+   "kind": "weapon",
+   "key": "morningstar",
+   "name": "Morningstar",
+   "source": "SRD 5.2.1",
+   "sortOrder": 23,
+   "data": {
+    "category": "martial",
+    "range": "melee",
+    "mastery": "Sap",
+    "properties": []
+   }
+  },
+  {
+   "kind": "weapon",
+   "key": "pike",
+   "name": "Pike",
+   "source": "SRD 5.2.1",
+   "sortOrder": 24,
+   "data": {
+    "category": "martial",
+    "range": "melee",
+    "mastery": "Push",
+    "properties": [
+     "heavy",
+     "reach",
+     "two-handed"
+    ]
+   }
+  },
+  {
+   "kind": "weapon",
+   "key": "rapier",
+   "name": "Rapier",
+   "source": "SRD 5.2.1",
+   "sortOrder": 25,
+   "data": {
+    "category": "martial",
+    "range": "melee",
+    "mastery": "Vex",
+    "properties": [
+     "finesse"
+    ]
+   }
+  },
+  {
+   "kind": "weapon",
+   "key": "scimitar",
+   "name": "Scimitar",
+   "source": "SRD 5.2.1",
+   "sortOrder": 26,
+   "data": {
+    "category": "martial",
+    "range": "melee",
+    "mastery": "Nick",
+    "properties": [
+     "finesse",
+     "light"
+    ]
+   }
+  },
+  {
+   "kind": "weapon",
+   "key": "shortsword",
+   "name": "Shortsword",
+   "source": "SRD 5.2.1",
+   "sortOrder": 27,
+   "data": {
+    "category": "martial",
+    "range": "melee",
+    "mastery": "Vex",
+    "properties": [
+     "finesse",
+     "light"
+    ]
+   }
+  },
+  {
+   "kind": "weapon",
+   "key": "trident",
+   "name": "Trident",
+   "source": "SRD 5.2.1",
+   "sortOrder": 28,
+   "data": {
+    "category": "martial",
+    "range": "melee",
+    "mastery": "Topple",
+    "properties": [
+     "thrown",
+     "versatile"
+    ]
+   }
+  },
+  {
+   "kind": "weapon",
+   "key": "war-pick",
+   "name": "War Pick",
+   "source": "SRD 5.2.1",
+   "sortOrder": 29,
+   "data": {
+    "category": "martial",
+    "range": "melee",
+    "mastery": "Sap",
+    "properties": [
+     "versatile"
+    ]
+   }
+  },
+  {
+   "kind": "weapon",
+   "key": "warhammer",
+   "name": "Warhammer",
+   "source": "SRD 5.2.1",
+   "sortOrder": 30,
+   "data": {
+    "category": "martial",
+    "range": "melee",
+    "mastery": "Push",
+    "properties": [
+     "versatile"
+    ]
+   }
+  },
+  {
+   "kind": "weapon",
+   "key": "whip",
+   "name": "Whip",
+   "source": "SRD 5.2.1",
+   "sortOrder": 31,
+   "data": {
+    "category": "martial",
+    "range": "melee",
+    "mastery": "Slow",
+    "properties": [
+     "finesse",
+     "reach"
+    ]
+   }
+  },
+  {
+   "kind": "weapon",
+   "key": "blowgun",
+   "name": "Blowgun",
+   "source": "SRD 5.2.1",
+   "sortOrder": 32,
+   "data": {
+    "category": "martial",
+    "range": "ranged",
+    "mastery": "Vex",
+    "properties": [
+     "ammunition",
+     "loading"
+    ]
+   }
+  },
+  {
+   "kind": "weapon",
+   "key": "hand-crossbow",
+   "name": "Hand Crossbow",
+   "source": "SRD 5.2.1",
+   "sortOrder": 33,
+   "data": {
+    "category": "martial",
+    "range": "ranged",
+    "mastery": "Vex",
+    "properties": [
+     "ammunition",
+     "light",
+     "loading"
+    ]
+   }
+  },
+  {
+   "kind": "weapon",
+   "key": "heavy-crossbow",
+   "name": "Heavy Crossbow",
+   "source": "SRD 5.2.1",
+   "sortOrder": 34,
+   "data": {
+    "category": "martial",
+    "range": "ranged",
+    "mastery": "Push",
+    "properties": [
+     "ammunition",
+     "heavy",
+     "loading",
+     "two-handed"
+    ]
+   }
+  },
+  {
+   "kind": "weapon",
+   "key": "longbow",
+   "name": "Longbow",
+   "source": "SRD 5.2.1",
+   "sortOrder": 35,
+   "data": {
+    "category": "martial",
+    "range": "ranged",
+    "mastery": "Slow",
+    "properties": [
+     "ammunition",
+     "heavy",
+     "two-handed"
+    ]
+   }
+  },
+  {
+   "kind": "weapon",
+   "key": "musket",
+   "name": "Musket",
+   "source": "SRD 5.2.1",
+   "sortOrder": 36,
+   "data": {
+    "category": "martial",
+    "range": "ranged",
+    "mastery": "Slow",
+    "properties": [
+     "ammunition",
+     "loading",
+     "two-handed"
+    ]
+   }
+  },
+  {
+   "kind": "weapon",
+   "key": "pistol",
+   "name": "Pistol",
+   "source": "SRD 5.2.1",
+   "sortOrder": 37,
+   "data": {
+    "category": "martial",
+    "range": "ranged",
+    "mastery": "Vex",
+    "properties": [
+     "ammunition",
+     "loading"
+    ]
+   }
+  },
+  {
+   "kind": "alignment",
+   "key": "lawful-good",
+   "name": "Lawful Good",
+   "source": "SRD 5.2.1",
+   "sortOrder": 0,
+   "data": {
+    "evil": false
+   }
+  },
+  {
+   "kind": "alignment",
+   "key": "neutral-good",
+   "name": "Neutral Good",
+   "source": "SRD 5.2.1",
+   "sortOrder": 1,
+   "data": {
+    "evil": false
+   }
+  },
+  {
+   "kind": "alignment",
+   "key": "chaotic-good",
+   "name": "Chaotic Good",
+   "source": "SRD 5.2.1",
+   "sortOrder": 2,
+   "data": {
+    "evil": false
+   }
+  },
+  {
+   "kind": "alignment",
+   "key": "lawful-neutral",
+   "name": "Lawful Neutral",
+   "source": "SRD 5.2.1",
+   "sortOrder": 3,
+   "data": {
+    "evil": false
+   }
+  },
+  {
+   "kind": "alignment",
+   "key": "neutral",
+   "name": "Neutral",
+   "source": "SRD 5.2.1",
+   "sortOrder": 4,
+   "data": {
+    "evil": false
+   }
+  },
+  {
+   "kind": "alignment",
+   "key": "chaotic-neutral",
+   "name": "Chaotic Neutral",
+   "source": "SRD 5.2.1",
+   "sortOrder": 5,
+   "data": {
+    "evil": false
+   }
+  },
+  {
+   "kind": "alignment",
+   "key": "lawful-evil",
+   "name": "Lawful Evil",
+   "source": "SRD 5.2.1",
+   "sortOrder": 6,
+   "data": {
+    "evil": true
+   }
+  },
+  {
+   "kind": "alignment",
+   "key": "neutral-evil",
+   "name": "Neutral Evil",
+   "source": "SRD 5.2.1",
+   "sortOrder": 7,
+   "data": {
+    "evil": true
+   }
+  },
+  {
+   "kind": "alignment",
+   "key": "chaotic-evil",
+   "name": "Chaotic Evil",
+   "source": "SRD 5.2.1",
+   "sortOrder": 8,
+   "data": {
+    "evil": true
+   }
+  },
+  {
+   "kind": "feat",
+   "key": "alert",
+   "name": "Alert",
+   "source": "SRD 5.2.1",
+   "sortOrder": 0,
+   "data": {
+    "type": "origin",
+    "description": "**Initiative Proficiency.** When you roll Initiative, you can add your Proficiency Bonus to the roll.\n**Initiative Swap.** Immediately after you roll Initiative, you can swap your Initiative with the Initiative of one willing ally in the same combat. You can't make this swap if you or the ally has the Incapacitated condition."
+   }
+  },
+  {
+   "kind": "feat",
+   "key": "magic-initiate",
+   "name": "Magic Initiate",
+   "source": "SRD 5.2.1",
+   "sortOrder": 1,
+   "data": {
+    "type": "origin",
+    "description": "**Two Cantrips.** You learn two cantrips of your choice from the Cleric, Druid, or Wizard spell list. Intelligence, Wisdom, or Charisma is your spellcasting ability for this feat's spells (choose when you select this feat).\n**Level 1 Spell.** Choose a level 1 spell from the same list you selected for this feat's cantrips. You always have that spell prepared. You can cast it once without a spell slot, and you regain the ability to cast it in that way when you finish a Long Rest. You can also cast the spell using any spell slots you have.\n**Spell Change.** Whenever you gain a new level, you can replace one of the spells you chose for this feat with a different spell of the same level from the chosen spell list.",
+    "choices": [
+     {
+      "key": "spellList",
+      "label": "Spell list",
+      "count": 1,
+      "options": [
+       {
+        "key": "cleric",
+        "name": "Cleric"
+       },
+       {
+        "key": "druid",
+        "name": "Druid"
+       },
+       {
+        "key": "wizard",
+        "name": "Wizard"
+       }
+      ]
+     },
+     {
+      "key": "ability",
+      "label": "Spellcasting ability",
+      "count": 1,
+      "options": [
+       {
+        "key": "int",
+        "name": "INT"
+       },
+       {
+        "key": "wis",
+        "name": "WIS"
+       },
+       {
+        "key": "cha",
+        "name": "CHA"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "kind": "feat",
+   "key": "savage-attacker",
+   "name": "Savage Attacker",
+   "source": "SRD 5.2.1",
+   "sortOrder": 2,
+   "data": {
+    "type": "origin",
+    "description": "Once per turn when you hit a target with a weapon, you can roll the weapon's damage dice twice and use either roll against the target."
+   }
+  },
+  {
+   "kind": "feat",
+   "key": "skilled",
+   "name": "Skilled",
+   "source": "SRD 5.2.1",
+   "sortOrder": 3,
+   "data": {
+    "type": "origin",
+    "description": "You gain proficiency in any combination of three skills or tools of your choice.",
+    "choices": [
+     {
+      "key": "proficiencies",
+      "label": "Skills or tools",
+      "count": 3,
+      "optionsFrom": [
+       "skill",
+       "tool"
+      ],
+      "grants": "proficiency"
+     }
+    ]
+   }
+  },
+  {
+   "kind": "feat",
+   "key": "archery",
+   "name": "Archery",
+   "source": "SRD 5.2.1",
+   "sortOrder": 4,
+   "data": {
+    "type": "fighting-style",
+    "description": "You gain a +2 bonus to attack rolls you make with Ranged weapons."
+   }
+  },
+  {
+   "kind": "feat",
+   "key": "defense",
+   "name": "Defense",
+   "source": "SRD 5.2.1",
+   "sortOrder": 5,
+   "data": {
+    "type": "fighting-style",
+    "description": "While you're wearing Light, Medium, or Heavy armor, you gain a +1 bonus to Armor Class."
+   }
+  },
+  {
+   "kind": "feat",
+   "key": "great-weapon-fighting",
+   "name": "Great Weapon Fighting",
+   "source": "SRD 5.2.1",
+   "sortOrder": 6,
+   "data": {
+    "type": "fighting-style",
+    "description": "When you roll damage for an attack you make with a Melee weapon that you are holding with two hands, you can treat any 1 or 2 on a damage die as a 3. The weapon must have the Two-Handed or Versatile property to gain this benefit."
+   }
+  },
+  {
+   "kind": "feat",
+   "key": "two-weapon-fighting",
+   "name": "Two-Weapon Fighting",
+   "source": "SRD 5.2.1",
+   "sortOrder": 7,
+   "data": {
+    "type": "fighting-style",
+    "description": "When you make an extra attack as a result of using a weapon that has the Light property, you can add your ability modifier to the damage of that attack if you aren't already adding it to the damage."
+   }
+  },
+  {
+   "kind": "class",
+   "key": "barbarian",
+   "name": "Barbarian",
+   "source": "SRD 5.2.1",
+   "sortOrder": 0,
+   "data": {
+    "hitDie": 12,
+    "primary": [
+     "str"
+    ],
+    "saves": [
+     "str",
+     "con"
+    ],
+    "description": "A fierce warrior who channels primal rage.",
+    "weapons": "Simple and Martial weapons",
+    "armor": "Light and Medium armor, Shields",
+    "skillChoice": {
+     "count": 2,
+     "from": [
+      "animal-handling",
+      "athletics",
+      "intimidation",
+      "nature",
+      "perception",
+      "survival"
+     ]
+    },
+    "masteryCount": 2,
+    "masteryFilter": {
+     "martial": true,
+     "meleeOnly": true
+    },
+    "unarmoredDefense": "con",
+    "equipment": [
+     {
+      "key": "A",
+      "description": "Greataxe, 4 Handaxes, Explorer's Pack and 15 GP",
+      "gold": 15
+     },
+     {
+      "key": "B",
+      "description": "75 GP",
+      "gold": 75
+     }
+    ],
+    "standardArray": {
+     "str": 15,
+     "dex": 13,
+     "con": 14,
+     "int": 10,
+     "wis": 12,
+     "cha": 8
+    }
+   }
+  },
+  {
+   "kind": "class",
+   "key": "bard",
+   "name": "Bard",
+   "source": "SRD 5.2.1",
+   "sortOrder": 1,
+   "data": {
+    "hitDie": 8,
+    "primary": [
+     "cha"
+    ],
+    "saves": [
+     "dex",
+     "cha"
+    ],
+    "description": "A performer whose music and words weave magic.",
+    "weapons": "Simple weapons",
+    "armor": "Light armor",
+    "skillChoice": {
+     "count": 3,
+     "from": []
+    },
+    "toolChoice": {
+     "count": 3,
+     "categories": [
+      "instrument"
+     ],
+     "label": "Musical instruments"
+    },
+    "equipment": [
+     {
+      "key": "A",
+      "description": "Leather Armor, 2 Daggers, a Musical Instrument of your choice, Entertainer's Pack and 19 GP",
+      "gold": 19
+     },
+     {
+      "key": "B",
+      "description": "90 GP",
+      "gold": 90
+     }
+    ],
+    "standardArray": {
+     "str": 8,
+     "dex": 14,
+     "con": 12,
+     "int": 13,
+     "wis": 10,
+     "cha": 15
+    }
+   }
+  },
+  {
+   "kind": "class",
+   "key": "cleric",
+   "name": "Cleric",
+   "source": "SRD 5.2.1",
+   "sortOrder": 2,
+   "data": {
+    "hitDie": 8,
+    "primary": [
+     "wis"
+    ],
+    "saves": [
+     "wis",
+     "cha"
+    ],
+    "description": "A priest who wields divine magic in service of a god.",
+    "weapons": "Simple weapons",
+    "armor": "Light and Medium armor, Shields",
+    "skillChoice": {
+     "count": 2,
+     "from": [
+      "history",
+      "insight",
+      "medicine",
+      "persuasion",
+      "religion"
+     ]
+    },
+    "options": [
+     {
+      "key": "divine-order",
+      "label": "Divine Order",
+      "count": 1,
+      "options": [
+       {
+        "key": "protector",
+        "name": "Protector",
+        "description": "Trained for battle: you gain proficiency with Martial weapons and training with Heavy armor."
+       },
+       {
+        "key": "thaumaturge",
+        "name": "Thaumaturge",
+        "description": "You know one extra Cleric cantrip, and you add your Wisdom modifier (minimum +1) to Intelligence (Arcana or Religion) checks."
+       }
+      ]
+     }
+    ],
+    "equipment": [
+     {
+      "key": "A",
+      "description": "Chain Shirt, Shield, Mace, Holy Symbol, Priest's Pack and 7 GP",
+      "gold": 7
+     },
+     {
+      "key": "B",
+      "description": "110 GP",
+      "gold": 110
+     }
+    ],
+    "standardArray": {
+     "str": 14,
+     "dex": 8,
+     "con": 13,
+     "int": 10,
+     "wis": 15,
+     "cha": 12
+    }
+   }
+  },
+  {
+   "kind": "class",
+   "key": "druid",
+   "name": "Druid",
+   "source": "SRD 5.2.1",
+   "sortOrder": 3,
+   "data": {
+    "hitDie": 8,
+    "primary": [
+     "wis"
+    ],
+    "saves": [
+     "int",
+     "wis"
+    ],
+    "description": "A priest of the Old Faith who wields the powers of nature.",
+    "weapons": "Simple weapons",
+    "armor": "Light armor, Shields",
+    "skillChoice": {
+     "count": 2,
+     "from": [
+      "arcana",
+      "animal-handling",
+      "insight",
+      "medicine",
+      "nature",
+      "perception",
+      "religion",
+      "survival"
+     ]
+    },
+    "fixedTools": [
+     "herbalism-kit"
+    ],
+    "fixedLanguages": [
+     "druidic"
+    ],
+    "options": [
+     {
+      "key": "primal-order",
+      "label": "Primal Order",
+      "count": 1,
+      "options": [
+       {
+        "key": "magician",
+        "name": "Magician",
+        "description": "You know one extra Druid cantrip, and you add your Wisdom modifier (minimum +1) to Intelligence (Arcana or Nature) checks."
+       },
+       {
+        "key": "warden",
+        "name": "Warden",
+        "description": "Trained for battle: you gain proficiency with Martial weapons and training with Medium armor."
+       }
+      ]
+     }
+    ],
+    "equipment": [
+     {
+      "key": "A",
+      "description": "Leather Armor, Shield, Sickle, Druidic Focus (Quarterstaff), Explorer's Pack, Herbalism Kit and 9 GP",
+      "gold": 9
+     },
+     {
+      "key": "B",
+      "description": "50 GP",
+      "gold": 50
+     }
+    ],
+    "standardArray": {
+     "str": 8,
+     "dex": 12,
+     "con": 14,
+     "int": 13,
+     "wis": 15,
+     "cha": 10
+    }
+   }
+  },
+  {
+   "kind": "class",
+   "key": "fighter",
+   "name": "Fighter",
+   "source": "SRD 5.2.1",
+   "sortOrder": 4,
+   "data": {
+    "hitDie": 10,
+    "primary": [
+     "str",
+     "dex"
+    ],
+    "saves": [
+     "str",
+     "con"
+    ],
+    "description": "A master of martial combat, skilled with many weapons and armor.",
+    "weapons": "Simple and Martial weapons",
+    "armor": "Light, Medium and Heavy armor, Shields",
+    "skillChoice": {
+     "count": 2,
+     "from": [
+      "acrobatics",
+      "animal-handling",
+      "athletics",
+      "history",
+      "insight",
+      "intimidation",
+      "perception",
+      "survival"
+     ]
+    },
+    "masteryCount": 3,
+    "masteryFilter": {
+     "martial": true,
+     "meleeOnly": false
+    },
+    "options": [
+     {
+      "key": "fighting-style",
+      "label": "Fighting Style feat",
+      "count": 1,
+      "grants": "feat",
+      "options": [
+       {
+        "key": "archery",
+        "name": "Archery"
+       },
+       {
+        "key": "defense",
+        "name": "Defense"
+       },
+       {
+        "key": "great-weapon-fighting",
+        "name": "Great Weapon Fighting"
+       },
+       {
+        "key": "two-weapon-fighting",
+        "name": "Two-Weapon Fighting"
+       }
+      ]
+     }
+    ],
+    "equipment": [
+     {
+      "key": "A",
+      "description": "Chain Mail, Greatsword, Flail, 8 Javelins, Dungeoneer's Pack and 4 GP",
+      "gold": 4
+     },
+     {
+      "key": "B",
+      "description": "Studded Leather Armor, Scimitar, Shortsword, Longbow, 20 Arrows, Quiver, Dungeoneer's Pack and 11 GP",
+      "gold": 11
+     },
+     {
+      "key": "C",
+      "description": "155 GP",
+      "gold": 155
+     }
+    ],
+    "standardArray": {
+     "str": 15,
+     "dex": 14,
+     "con": 13,
+     "int": 8,
+     "wis": 10,
+     "cha": 12
+    }
+   }
+  },
+  {
+   "kind": "class",
+   "key": "monk",
+   "name": "Monk",
+   "source": "SRD 5.2.1",
+   "sortOrder": 5,
+   "data": {
+    "hitDie": 8,
+    "primary": [
+     "dex",
+     "wis"
+    ],
+    "saves": [
+     "str",
+     "dex"
+    ],
+    "description": "A martial artist who harnesses the power of the body.",
+    "weapons": "Simple weapons, and Martial weapons that have the Light property",
+    "armor": "None",
+    "skillChoice": {
+     "count": 2,
+     "from": [
+      "acrobatics",
+      "athletics",
+      "history",
+      "insight",
+      "religion",
+      "stealth"
+     ]
+    },
+    "toolChoice": {
+     "count": 1,
+     "categories": [
+      "artisan",
+      "instrument"
+     ],
+     "label": "Artisan's tools or a musical instrument"
+    },
+    "unarmoredDefense": "wis",
+    "equipment": [
+     {
+      "key": "A",
+      "description": "Spear, 5 Daggers, the Artisan's Tools or Musical Instrument you chose, Explorer's Pack and 11 GP",
+      "gold": 11
+     },
+     {
+      "key": "B",
+      "description": "50 GP",
+      "gold": 50
+     }
+    ],
+    "standardArray": {
+     "str": 12,
+     "dex": 15,
+     "con": 13,
+     "int": 10,
+     "wis": 14,
+     "cha": 8
+    }
+   }
+  },
+  {
+   "kind": "class",
+   "key": "paladin",
+   "name": "Paladin",
+   "source": "SRD 5.2.1",
+   "sortOrder": 6,
+   "data": {
+    "hitDie": 10,
+    "primary": [
+     "str",
+     "cha"
+    ],
+    "saves": [
+     "wis",
+     "cha"
+    ],
+    "description": "A holy warrior bound to a sacred oath.",
+    "weapons": "Simple and Martial weapons",
+    "armor": "Light, Medium and Heavy armor, Shields",
+    "skillChoice": {
+     "count": 2,
+     "from": [
+      "athletics",
+      "insight",
+      "intimidation",
+      "medicine",
+      "persuasion",
+      "religion"
+     ]
+    },
+    "masteryCount": 2,
+    "masteryFilter": {
+     "martial": true,
+     "meleeOnly": false
+    },
+    "equipment": [
+     {
+      "key": "A",
+      "description": "Chain Mail, Shield, Longsword, 6 Javelins, Holy Symbol, Priest's Pack and 9 GP",
+      "gold": 9
+     },
+     {
+      "key": "B",
+      "description": "150 GP",
+      "gold": 150
+     }
+    ],
+    "standardArray": {
+     "str": 15,
+     "dex": 10,
+     "con": 13,
+     "int": 8,
+     "wis": 12,
+     "cha": 14
+    }
+   }
+  },
+  {
+   "kind": "class",
+   "key": "ranger",
+   "name": "Ranger",
+   "source": "SRD 5.2.1",
+   "sortOrder": 7,
+   "data": {
+    "hitDie": 10,
+    "primary": [
+     "dex",
+     "wis"
+    ],
+    "saves": [
+     "str",
+     "dex"
+    ],
+    "description": "A wandering warrior who uses martial prowess and nature magic.",
+    "weapons": "Simple and Martial weapons",
+    "armor": "Light and Medium armor, Shields",
+    "skillChoice": {
+     "count": 3,
+     "from": [
+      "animal-handling",
+      "athletics",
+      "insight",
+      "investigation",
+      "nature",
+      "perception",
+      "stealth",
+      "survival"
+     ]
+    },
+    "masteryCount": 2,
+    "masteryFilter": {
+     "martial": true,
+     "meleeOnly": false
+    },
+    "equipment": [
+     {
+      "key": "A",
+      "description": "Studded Leather Armor, Scimitar, Shortsword, Longbow, 20 Arrows, Quiver, Druidic Focus (sprig of mistletoe), Explorer's Pack and 7 GP",
+      "gold": 7
+     },
+     {
+      "key": "B",
+      "description": "150 GP",
+      "gold": 150
+     }
+    ],
+    "standardArray": {
+     "str": 12,
+     "dex": 15,
+     "con": 13,
+     "int": 8,
+     "wis": 14,
+     "cha": 10
+    }
+   }
+  },
+  {
+   "kind": "class",
+   "key": "rogue",
+   "name": "Rogue",
+   "source": "SRD 5.2.1",
+   "sortOrder": 8,
+   "data": {
+    "hitDie": 8,
+    "primary": [
+     "dex"
+    ],
+    "saves": [
+     "dex",
+     "int"
+    ],
+    "description": "A dexterous expert in stealth and subterfuge.",
+    "weapons": "Simple weapons, and Martial weapons that have the Finesse or Light property",
+    "armor": "Light armor",
+    "skillChoice": {
+     "count": 4,
+     "from": [
+      "acrobatics",
+      "athletics",
+      "deception",
+      "insight",
+      "intimidation",
+      "investigation",
+      "perception",
+      "performance",
+      "persuasion",
+      "sleight-of-hand",
+      "stealth"
+     ]
+    },
+    "fixedTools": [
+     "thieves-tools"
+    ],
+    "fixedLanguages": [
+     "thieves-cant"
+    ],
+    "extraLanguages": 1,
+    "expertise": 2,
+    "masteryCount": 2,
+    "masteryFilter": {
+     "martial": true,
+     "meleeOnly": false,
+     "martialProperties": [
+      "finesse",
+      "light"
+     ]
+    },
+    "equipment": [
+     {
+      "key": "A",
+      "description": "Leather Armor, 2 Daggers, Shortsword, Shortbow, 20 Arrows, Quiver, Thieves' Tools, Burglar's Pack and 8 GP",
+      "gold": 8
+     },
+     {
+      "key": "B",
+      "description": "100 GP",
+      "gold": 100
+     }
+    ],
+    "standardArray": {
+     "str": 12,
+     "dex": 15,
+     "con": 13,
+     "int": 14,
+     "wis": 10,
+     "cha": 8
+    }
+   }
+  },
+  {
+   "kind": "class",
+   "key": "sorcerer",
+   "name": "Sorcerer",
+   "source": "SRD 5.2.1",
+   "sortOrder": 9,
+   "data": {
+    "hitDie": 6,
+    "primary": [
+     "cha"
+    ],
+    "saves": [
+     "con",
+     "cha"
+    ],
+    "description": "A spellcaster who draws on magic from an inborn gift.",
+    "weapons": "Simple weapons",
+    "armor": "None",
+    "skillChoice": {
+     "count": 2,
+     "from": [
+      "arcana",
+      "deception",
+      "insight",
+      "intimidation",
+      "persuasion",
+      "religion"
+     ]
+    },
+    "equipment": [
+     {
+      "key": "A",
+      "description": "Spear, 2 Daggers, Arcane Focus (crystal), Dungeoneer's Pack and 28 GP",
+      "gold": 28
+     },
+     {
+      "key": "B",
+      "description": "50 GP",
+      "gold": 50
+     }
+    ],
+    "standardArray": {
+     "str": 10,
+     "dex": 13,
+     "con": 14,
+     "int": 8,
+     "wis": 12,
+     "cha": 15
+    }
+   }
+  },
+  {
+   "kind": "class",
+   "key": "warlock",
+   "name": "Warlock",
+   "source": "SRD 5.2.1",
+   "sortOrder": 10,
+   "data": {
+    "hitDie": 8,
+    "primary": [
+     "cha"
+    ],
+    "saves": [
+     "wis",
+     "cha"
+    ],
+    "description": "A wielder of magic granted by a bargain with an otherworldly being.",
+    "weapons": "Simple weapons",
+    "armor": "Light armor",
+    "skillChoice": {
+     "count": 2,
+     "from": [
+      "arcana",
+      "deception",
+      "history",
+      "intimidation",
+      "investigation",
+      "nature",
+      "religion"
+     ]
+    },
+    "options": [
+     {
+      "key": "eldritch-invocation",
+      "label": "Eldritch Invocation",
+      "count": 1,
+      "options": [
+       {
+        "key": "armor-of-shadows",
+        "name": "Armor of Shadows",
+        "description": "You can cast Mage Armor on yourself without expending a spell slot."
+       },
+       {
+        "key": "eldritch-mind",
+        "name": "Eldritch Mind",
+        "description": "You have Advantage on Constitution saving throws that you make to maintain Concentration."
+       },
+       {
+        "key": "pact-of-the-blade",
+        "name": "Pact of the Blade",
+        "description": "As a Bonus Action, conjure a pact weapon in your hand or bond with a magic weapon you touch."
+       },
+       {
+        "key": "pact-of-the-chain",
+        "name": "Pact of the Chain",
+        "description": "You learn Find Familiar and can cast it as a Magic action without a spell slot; your familiar can take a special form."
+       },
+       {
+        "key": "pact-of-the-tome",
+        "name": "Pact of the Tome",
+        "description": "Conjure a Book of Shadows that gives you three extra cantrips and two level 1 ritual spells."
+       }
+      ]
+     }
+    ],
+    "equipment": [
+     {
+      "key": "A",
+      "description": "Leather Armor, Sickle, 2 Daggers, Arcane Focus (orb), Book (occult lore), Scholar's Pack and 15 GP",
+      "gold": 15
+     },
+     {
+      "key": "B",
+      "description": "100 GP",
+      "gold": 100
+     }
+    ],
+    "standardArray": {
+     "str": 8,
+     "dex": 14,
+     "con": 13,
+     "int": 12,
+     "wis": 10,
+     "cha": 15
+    }
+   }
+  },
+  {
+   "kind": "class",
+   "key": "wizard",
+   "name": "Wizard",
+   "source": "SRD 5.2.1",
+   "sortOrder": 11,
+   "data": {
+    "hitDie": 6,
+    "primary": [
+     "int"
+    ],
+    "saves": [
+     "int",
+     "wis"
+    ],
+    "description": "A scholarly magic-user who studies arcane lore.",
+    "weapons": "Simple weapons",
+    "armor": "None",
+    "skillChoice": {
+     "count": 2,
+     "from": [
+      "arcana",
+      "history",
+      "insight",
+      "investigation",
+      "medicine",
+      "religion"
+     ]
+    },
+    "equipment": [
+     {
+      "key": "A",
+      "description": "2 Daggers, Arcane Focus (Quarterstaff), Robe, Spellbook, Scholar's Pack and 5 GP",
+      "gold": 5
+     },
+     {
+      "key": "B",
+      "description": "55 GP",
+      "gold": 55
+     }
+    ],
+    "standardArray": {
+     "str": 8,
+     "dex": 12,
+     "con": 13,
+     "int": 15,
+     "wis": 14,
+     "cha": 10
+    }
+   }
+  },
+  {
+   "kind": "background",
+   "key": "acolyte",
+   "name": "Acolyte",
+   "source": "SRD 5.2.1",
+   "sortOrder": 0,
+   "data": {
+    "abilities": [
+     "int",
+     "wis",
+     "cha"
+    ],
+    "feat": {
+     "key": "magic-initiate",
+     "label": "Magic Initiate (Cleric)",
+     "fixed": {
+      "spellList": [
+       "cleric"
+      ]
+     }
+    },
+    "skills": [
+     "insight",
+     "religion"
+    ],
+    "tool": {
+     "fixed": "calligraphers-supplies"
+    },
+    "equipment": [
+     {
+      "key": "A",
+      "description": "Calligrapher's Supplies, Book (prayers), Holy Symbol, Parchment (10 sheets), Robe and 8 GP",
+      "gold": 8
+     },
+     {
+      "key": "B",
+      "description": "50 GP",
+      "gold": 50
+     }
+    ]
+   }
+  },
+  {
+   "kind": "background",
+   "key": "criminal",
+   "name": "Criminal",
+   "source": "SRD 5.2.1",
+   "sortOrder": 1,
+   "data": {
+    "abilities": [
+     "dex",
+     "con",
+     "int"
+    ],
+    "feat": {
+     "key": "alert",
+     "label": "Alert"
+    },
+    "skills": [
+     "sleight-of-hand",
+     "stealth"
+    ],
+    "tool": {
+     "fixed": "thieves-tools"
+    },
+    "equipment": [
+     {
+      "key": "A",
+      "description": "2 Daggers, Thieves' Tools, Crowbar, 2 Pouches, Traveler's Clothes and 16 GP",
+      "gold": 16
+     },
+     {
+      "key": "B",
+      "description": "50 GP",
+      "gold": 50
+     }
+    ]
+   }
+  },
+  {
+   "kind": "background",
+   "key": "sage",
+   "name": "Sage",
+   "source": "SRD 5.2.1",
+   "sortOrder": 2,
+   "data": {
+    "abilities": [
+     "con",
+     "int",
+     "wis"
+    ],
+    "feat": {
+     "key": "magic-initiate",
+     "label": "Magic Initiate (Wizard)",
+     "fixed": {
+      "spellList": [
+       "wizard"
+      ]
+     }
+    },
+    "skills": [
+     "arcana",
+     "history"
+    ],
+    "tool": {
+     "fixed": "calligraphers-supplies"
+    },
+    "equipment": [
+     {
+      "key": "A",
+      "description": "Quarterstaff, Calligrapher's Supplies, Book (history), Parchment (8 sheets), Robe and 8 GP",
+      "gold": 8
+     },
+     {
+      "key": "B",
+      "description": "50 GP",
+      "gold": 50
+     }
+    ]
+   }
+  },
+  {
+   "kind": "background",
+   "key": "soldier",
+   "name": "Soldier",
+   "source": "SRD 5.2.1",
+   "sortOrder": 3,
+   "data": {
+    "abilities": [
+     "str",
+     "dex",
+     "con"
+    ],
+    "feat": {
+     "key": "savage-attacker",
+     "label": "Savage Attacker"
+    },
+    "skills": [
+     "athletics",
+     "intimidation"
+    ],
+    "tool": {
+     "categories": [
+      "gaming"
+     ],
+     "label": "a gaming set"
+    },
+    "equipment": [
+     {
+      "key": "A",
+      "description": "Spear, Shortbow, 20 Arrows, the Gaming Set you chose, Healer's Kit, Quiver, Traveler's Clothes and 14 GP",
+      "gold": 14
+     },
+     {
+      "key": "B",
+      "description": "50 GP",
+      "gold": 50
+     }
+    ]
+   }
+  },
+  {
+   "kind": "background",
+   "key": "custom",
+   "name": "Custom background",
+   "source": "SRD 5.2.1",
+   "sortOrder": 4,
+   "data": {
+    "custom": true,
+    "description": "Build your own: 3 abilities, an origin feat, 2 skills and a tool. Use this for backgrounds from other books, with your GM's OK.",
+    "equipment": [
+     {
+      "key": "B",
+      "description": "50 GP to spend on gear",
+      "gold": 50
+     }
+    ]
+   }
+  },
+  {
+   "kind": "species",
+   "key": "dragonborn",
+   "name": "Dragonborn",
+   "source": "SRD 5.2.1",
+   "sortOrder": 0,
+   "data": {
+    "sizes": [
+     "Medium"
+    ],
+    "speed": 30,
+    "darkvision": 60,
+    "traits": [
+     {
+      "name": "Draconic Ancestry",
+      "description": "Your dragon ancestor sets the damage type of your Breath Weapon and Damage Resistance."
+     },
+     {
+      "name": "Breath Weapon",
+      "description": "Replace one attack with a 15 ft Cone or 30 ft Line: Dex save, 1d10 damage (half on a success)."
+     },
+     {
+      "name": "Damage Resistance",
+      "description": "Resistance to your ancestry's damage type."
+     },
+     {
+      "name": "Darkvision",
+      "description": "60 feet."
+     },
+     {
+      "name": "Draconic Flight",
+      "description": "From level 5, sprout spectral wings for 10 minutes."
+     }
+    ],
+    "choices": [
+     {
+      "key": "ancestry",
+      "label": "Draconic Ancestry",
+      "count": 1,
+      "options": [
+       {
+        "key": "black",
+        "name": "Black",
+        "description": "Acid damage"
+       },
+       {
+        "key": "blue",
+        "name": "Blue",
+        "description": "Lightning damage"
+       },
+       {
+        "key": "brass",
+        "name": "Brass",
+        "description": "Fire damage"
+       },
+       {
+        "key": "bronze",
+        "name": "Bronze",
+        "description": "Lightning damage"
+       },
+       {
+        "key": "copper",
+        "name": "Copper",
+        "description": "Acid damage"
+       },
+       {
+        "key": "gold",
+        "name": "Gold",
+        "description": "Fire damage"
+       },
+       {
+        "key": "green",
+        "name": "Green",
+        "description": "Poison damage"
+       },
+       {
+        "key": "red",
+        "name": "Red",
+        "description": "Fire damage"
+       },
+       {
+        "key": "silver",
+        "name": "Silver",
+        "description": "Cold damage"
+       },
+       {
+        "key": "white",
+        "name": "White",
+        "description": "Cold damage"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "kind": "species",
+   "key": "dwarf",
+   "name": "Dwarf",
+   "source": "SRD 5.2.1",
+   "sortOrder": 1,
+   "data": {
+    "sizes": [
+     "Medium"
+    ],
+    "speed": 30,
+    "darkvision": 120,
+    "hpPerLevel": 1,
+    "traits": [
+     {
+      "name": "Darkvision",
+      "description": "120 feet."
+     },
+     {
+      "name": "Dwarven Resilience",
+      "description": "Resistance to Poison damage; Advantage on saves against Poisoned."
+     },
+     {
+      "name": "Dwarven Toughness",
+      "description": "+1 Hit Point maximum, and +1 more every level."
+     },
+     {
+      "name": "Stonecunning",
+      "description": "Bonus Action: Tremorsense 60 ft for 10 minutes while on stone."
+     }
+    ]
+   }
+  },
+  {
+   "kind": "species",
+   "key": "elf",
+   "name": "Elf",
+   "source": "SRD 5.2.1",
+   "sortOrder": 2,
+   "data": {
+    "sizes": [
+     "Medium"
+    ],
+    "speed": 30,
+    "darkvision": 60,
+    "traits": [
+     {
+      "name": "Elven Lineage",
+      "description": "Drow, High Elf or Wood Elf magic."
+     },
+     {
+      "name": "Fey Ancestry",
+      "description": "Advantage vs Charmed."
+     },
+     {
+      "name": "Keen Senses",
+      "description": "Insight, Perception or Survival."
+     },
+     {
+      "name": "Trance",
+      "description": "Long Rest in 4 hours."
+     },
+     {
+      "name": "Darkvision",
+      "description": "60 feet."
+     }
+    ],
+    "choices": [
+     {
+      "key": "lineage",
+      "label": "Elven Lineage",
+      "count": 1,
+      "options": [
+       {
+        "key": "drow",
+        "name": "Drow",
+        "description": "Darkvision 120 ft; you know Dancing Lights."
+       },
+       {
+        "key": "high-elf",
+        "name": "High Elf",
+        "description": "You know Prestidigitation, and can swap it for another Wizard cantrip after a Long Rest."
+       },
+       {
+        "key": "wood-elf",
+        "name": "Wood Elf",
+        "description": "Speed 35 ft; you know Druidcraft.",
+        "speed": 35
+       }
+      ]
+     },
+     {
+      "key": "spellAbility",
+      "label": "Spellcasting ability for species magic",
+      "count": 1,
+      "options": [
+       {
+        "key": "int",
+        "name": "INT"
+       },
+       {
+        "key": "wis",
+        "name": "WIS"
+       },
+       {
+        "key": "cha",
+        "name": "CHA"
+       }
+      ]
+     },
+     {
+      "key": "keen-senses",
+      "label": "Keen Senses skill",
+      "count": 1,
+      "grants": "skill",
+      "options": [
+       {
+        "key": "insight",
+        "name": "Insight"
+       },
+       {
+        "key": "perception",
+        "name": "Perception"
+       },
+       {
+        "key": "survival",
+        "name": "Survival"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "kind": "species",
+   "key": "gnome",
+   "name": "Gnome",
+   "source": "SRD 5.2.1",
+   "sortOrder": 3,
+   "data": {
+    "sizes": [
+     "Small"
+    ],
+    "speed": 30,
+    "darkvision": 60,
+    "traits": [
+     {
+      "name": "Gnomish Cunning",
+      "description": "Advantage on Intelligence, Wisdom and Charisma saves."
+     },
+     {
+      "name": "Gnomish Lineage",
+      "description": "Forest Gnome or Rock Gnome magic."
+     },
+     {
+      "name": "Darkvision",
+      "description": "60 feet."
+     }
+    ],
+    "choices": [
+     {
+      "key": "lineage",
+      "label": "Gnomish Lineage",
+      "count": 1,
+      "options": [
+       {
+        "key": "forest-gnome",
+        "name": "Forest Gnome",
+        "description": "You know Minor Illusion, and can cast Speak with Animals without a slot."
+       },
+       {
+        "key": "rock-gnome",
+        "name": "Rock Gnome",
+        "description": "You know Mending and Prestidigitation, and can build tiny clockwork devices."
+       }
+      ]
+     },
+     {
+      "key": "spellAbility",
+      "label": "Spellcasting ability for species magic",
+      "count": 1,
+      "options": [
+       {
+        "key": "int",
+        "name": "INT"
+       },
+       {
+        "key": "wis",
+        "name": "WIS"
+       },
+       {
+        "key": "cha",
+        "name": "CHA"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "kind": "species",
+   "key": "goliath",
+   "name": "Goliath",
+   "source": "SRD 5.2.1",
+   "sortOrder": 4,
+   "data": {
+    "sizes": [
+     "Medium"
+    ],
+    "speed": 35,
+    "traits": [
+     {
+      "name": "Giant Ancestry",
+      "description": "A supernatural boon from your giant ancestors, usable Proficiency Bonus times per Long Rest."
+     },
+     {
+      "name": "Large Form",
+      "description": "From level 5, become Large for 10 minutes."
+     },
+     {
+      "name": "Powerful Build",
+      "description": "Advantage to end Grappled; carry as one size larger."
+     }
+    ],
+    "choices": [
+     {
+      "key": "ancestry",
+      "label": "Giant Ancestry",
+      "count": 1,
+      "options": [
+       {
+        "key": "cloud",
+        "name": "Cloud's Jaunt",
+        "description": "Bonus Action: teleport up to 30 feet."
+       },
+       {
+        "key": "fire",
+        "name": "Fire's Burn",
+        "description": "On a hit, deal an extra 1d10 Fire damage."
+       },
+       {
+        "key": "frost",
+        "name": "Frost's Chill",
+        "description": "On a hit, deal an extra 1d6 Cold damage and reduce Speed by 10 ft."
+       },
+       {
+        "key": "hill",
+        "name": "Hill's Tumble",
+        "description": "On a hit, knock a Large or smaller creature Prone."
+       },
+       {
+        "key": "stone",
+        "name": "Stone's Endurance",
+        "description": "Reaction: reduce damage by 1d12 + CON modifier."
+       },
+       {
+        "key": "storm",
+        "name": "Storm's Thunder",
+        "description": "Reaction: deal 1d8 Thunder damage to a creature within 60 ft that hurt you."
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "kind": "species",
+   "key": "halfling",
+   "name": "Halfling",
+   "source": "SRD 5.2.1",
+   "sortOrder": 5,
+   "data": {
+    "sizes": [
+     "Small"
+    ],
+    "speed": 30,
+    "traits": [
+     {
+      "name": "Brave",
+      "description": "Advantage vs Frightened."
+     },
+     {
+      "name": "Halfling Nimbleness",
+      "description": "Move through the space of larger creatures."
+     },
+     {
+      "name": "Luck",
+      "description": "Reroll a 1 on a D20 Test."
+     },
+     {
+      "name": "Naturally Stealthy",
+      "description": "Hide behind a creature larger than you."
+     }
+    ]
+   }
+  },
+  {
+   "kind": "species",
+   "key": "human",
+   "name": "Human",
+   "source": "SRD 5.2.1",
+   "sortOrder": 6,
+   "data": {
+    "sizes": [
+     "Medium",
+     "Small"
+    ],
+    "speed": 30,
+    "traits": [
+     {
+      "name": "Resourceful",
+      "description": "Heroic Inspiration after every Long Rest."
+     },
+     {
+      "name": "Skillful",
+      "description": "Proficiency in one skill of your choice."
+     },
+     {
+      "name": "Versatile",
+      "description": "An origin feat of your choice. Skilled is recommended."
+     }
+    ],
+    "choices": [
+     {
+      "key": "size",
+      "label": "Size",
+      "count": 1,
+      "grants": "size",
+      "options": [
+       {
+        "key": "Medium",
+        "name": "Medium"
+       },
+       {
+        "key": "Small",
+        "name": "Small"
+       }
+      ]
+     },
+     {
+      "key": "skillful",
+      "label": "Skillful: one skill",
+      "count": 1,
+      "grants": "skill",
+      "optionsFrom": [
+       "skill"
+      ]
+     },
+     {
+      "key": "versatile",
+      "label": "Versatile: an origin feat",
+      "count": 1,
+      "grants": "feat",
+      "optionsFrom": [
+       "feat:origin"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "kind": "species",
+   "key": "orc",
+   "name": "Orc",
+   "source": "SRD 5.2.1",
+   "sortOrder": 7,
+   "data": {
+    "sizes": [
+     "Medium"
+    ],
+    "speed": 30,
+    "darkvision": 120,
+    "traits": [
+     {
+      "name": "Adrenaline Rush",
+      "description": "Dash as a Bonus Action and gain Temporary Hit Points."
+     },
+     {
+      "name": "Darkvision",
+      "description": "120 feet."
+     },
+     {
+      "name": "Relentless Endurance",
+      "description": "Drop to 1 Hit Point instead of 0, once per Long Rest."
+     }
+    ]
+   }
+  },
+  {
+   "kind": "species",
+   "key": "tiefling",
+   "name": "Tiefling",
+   "source": "SRD 5.2.1",
+   "sortOrder": 8,
+   "data": {
+    "sizes": [
+     "Medium",
+     "Small"
+    ],
+    "speed": 30,
+    "darkvision": 60,
+    "traits": [
+     {
+      "name": "Fiendish Legacy",
+      "description": "Abyssal, Chthonic or Infernal magic and resistance."
+     },
+     {
+      "name": "Otherworldly Presence",
+      "description": "You know Thaumaturgy."
+     },
+     {
+      "name": "Darkvision",
+      "description": "60 feet."
+     }
+    ],
+    "choices": [
+     {
+      "key": "size",
+      "label": "Size",
+      "count": 1,
+      "grants": "size",
+      "options": [
+       {
+        "key": "Medium",
+        "name": "Medium"
+       },
+       {
+        "key": "Small",
+        "name": "Small"
+       }
+      ]
+     },
+     {
+      "key": "legacy",
+      "label": "Fiendish Legacy",
+      "count": 1,
+      "options": [
+       {
+        "key": "abyssal",
+        "name": "Abyssal",
+        "description": "Resistance to Poison damage; you know Poison Spray."
+       },
+       {
+        "key": "chthonic",
+        "name": "Chthonic",
+        "description": "Resistance to Necrotic damage; you know Chill Touch."
+       },
+       {
+        "key": "infernal",
+        "name": "Infernal",
+        "description": "Resistance to Fire damage; you know Fire Bolt."
+       }
+      ]
+     },
+     {
+      "key": "spellAbility",
+      "label": "Spellcasting ability for species magic",
+      "count": 1,
+      "options": [
+       {
+        "key": "int",
+        "name": "INT"
+       },
+       {
+        "key": "wis",
+        "name": "WIS"
+       },
+       {
+        "key": "cha",
+        "name": "CHA"
+       }
+      ]
+     }
+    ]
+   }
+  }
+ ]
+}

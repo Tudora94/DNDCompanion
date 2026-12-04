@@ -32,4 +32,6 @@ Product and technical decisions made so far, with the reason, so they don't get 
 - **Schema scripts are re-runnable and listed in `SQL/run-order.txt`.**
 - **The app caches server data in Room** with `fallbackToDestructiveMigration`. When an entity changes, bump that database's version; the cache rebuilds from the server.
 - **Change detection uses strictly increasing `updateTime`s** (`max(now, last + 1)`), because the sync skips rows whose time hasn't changed. *(#109, #110)*
-- **Rules content:** see `docs/srd-plan.md`. Decisions pending in #133.
+- **Rules content is SRD 5.2.1 (the 2024 rules), in SQL Server tables, not bundled in the app.** `RulesEntry` holds it with a `Source` column, so homebrew can sit alongside and re-seeding never touches it. The seed script is generated (`tools/srd/build_level1_seed.py`); the app downloads the rules, caches them for offline use, and only re-downloads when the revision changes. Details in `docs/rules-data.md`; background in `docs/srd-plan.md`. *(Alex, #133, #162)*
+- **Characters made in the creation wizard store every choice on the server** (`CharacterBuild`), and the sheet is filled in from them in the same transaction. The wizard replaces "Create Character" for players; "Skip, just a name" keeps the quick path. *(Alex, #162)*
+- **Rules text the SRD licence covers needs its attribution in the app** (Settings → About) and "compatible with fifth edition" wording only; no "D&D" or "Dungeons & Dragons" in the app's name. *(#162, `docs/srd-plan.md`)*
