@@ -1,6 +1,7 @@
 name: Android Signed Release Build
 
-# Builds and signs the release APK. Runs only from an app_v* tag on Main (#164), for example:
+# Builds the release app bundle (AAB, for Google Play) and APK (for sideloading), signs both with the upload key, and
+# uploads them as artifacts (#127). Runs only from an app_v* tag on Main (#164), for example:
 #   git tag app_v0.2.0 origin/Main && git push origin app_v0.2.0
 # Use the app's versionName (app/build.gradle.kts) as the tag's version. A manual run must pick an app_v* tag
 # under "Use workflow from". PRs are built and tested (without signing) by pr-checks.yml.
@@ -18,7 +19,7 @@ concurrency:
 
 jobs:
   build:
-    name: Build & Sign APK
+    name: Build & Sign AAB and APK
     runs-on: ubuntu-latest
 
     steps:
@@ -52,13 +53,15 @@ jobs:
       - name: Grant execute permission to Gradle
         run: chmod +x ./DndApplication/gradlew
 
-      - name: Extract version name from build.gradle
+      - name: Extract version name and code from build.gradle
         id: version
         working-directory: ./DndApplication
         run: |
           VERSION_NAME=$(grep -oE 'versionName[[:space:]]*=[[:space:]]*"[^"]+"' app/build.gradle.kts | sed -E 's/versionName[[:space:]]*=[[:space:]]*"([^"]+)"/\1/')
-          echo "Extracted version name: $VERSION_NAME"
+          VERSION_CODE=$(grep -oE 'versionCode[[:space:]]*=[[:space:]]*[0-9]+' app/build.gradle.kts | grep -oE '[0-9]+$')
+          echo "Extracted version name: $VERSION_NAME, version code: $VERSION_CODE"
           echo "version_name=$VERSION_NAME" >> $GITHUB_OUTPUT
+          echo "version_code=$VERSION_CODE" >> $GITHUB_OUTPUT
 
       - name: Log extracted version name
         env:
@@ -71,42 +74,88 @@ jobs:
           fi
 
       - name: Decrypt keystore
+        env:
+          ENCRYPTION_PASSWORD: ${{ secrets.ENCRYPTION_PASSWORD }}
         run: |
           openssl aes-256-cbc -d \
             -in .github/keystore/keystore.jks.enc \
             -out DndApplication/keystore.jks \
-            -k "${{ secrets.ENCRYPTION_PASSWORD }}"
+            -pass env:ENCRYPTION_PASSWORD
 
-      - name: Build unsigned release APK
+      - name: Build unsigned release AAB and APK
         working-directory: ./DndApplication
-        run: ./gradlew assembleRelease
+        run: ./gradlew :app:bundleRelease :app:assembleRelease --stacktrace
 
-      - name: Sign APK
+      # The AAB is what Google Play takes. It's signed with jarsigner using the upload key; Play App Signing
+      # re-signs what it delivers to devices with the app signing key Google holds.
+      - name: Sign AAB
         working-directory: ./DndApplication
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          VERSION: ${{ steps.version.outputs.version_name }}
         run: |
-          jarsigner -verbose -sigalg SHA256withRSA -digestalg SHA-256 \
-            -keystore keystore.jks \
-            -storepass "${{ secrets.KEYSTORE_PASSWORD }}" \
-            -keypass "${{ secrets.KEY_PASSWORD }}" \
-            app/build/outputs/apk/release/app-release-unsigned.apk \
-            "${{ secrets.KEY_ALIAS }}"
+          mkdir -p dist
+          OUT="dist/BagOfHolding-${VERSION:-0.0.0}-release.aab"
+          cp app/build/outputs/bundle/release/app-release.aab "$OUT"
+          jarsigner -sigalg SHA256withRSA -digestalg SHA-256 \
+            -keystore keystore.jks -storepass:env KEYSTORE_PASSWORD -keypass:env KEY_PASSWORD \
+            "$OUT" "$KEY_ALIAS"
+          # Not -strict: an upload key is self-signed, which -strict reports as an error. An unsigned file also
+          # exits 0 ("jar is unsigned"), so require "jar verified".
+          jarsigner -verify "$OUT" | grep -q "^jar verified"
+          echo "Signed $OUT"
 
-      - name: ZipAlign APK
+      # Apps targeting Android 11+ need an APK Signature Scheme v2+ signature, which jarsigner can't add. The
+      # order matters: zipalign first, then apksigner (signing after aligning keeps the signature valid).
+      - name: Align and sign APK
         working-directory: ./DndApplication
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          VERSION: ${{ steps.version.outputs.version_name }}
         run: |
-          ZIPALIGN=$(find /usr/local/lib/android/sdk/build-tools -name zipalign | sort | tail -n 1)
-          VERSION="${{ steps.version.outputs.version_name }}"
-          FILENAME="BagOfHolding-${VERSION:-0.0.0}-release.apk"
-          "$ZIPALIGN" -v 4 \
-            app/build/outputs/apk/release/app-release-unsigned.apk \
-            app/build/outputs/apk/release/$FILENAME
+          BUILD_TOOLS="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -n 1)"
+          echo "Using build tools: $BUILD_TOOLS"
+          OUT="dist/BagOfHolding-${VERSION:-0.0.0}-release.apk"
+          "$BUILD_TOOLS/zipalign" -f -p 4 app/build/outputs/apk/release/app-release-unsigned.apk app-release-aligned.apk
+          "$BUILD_TOOLS/apksigner" sign \
+            --ks keystore.jks --ks-pass env:KEYSTORE_PASSWORD \
+            --ks-key-alias "$KEY_ALIAS" --key-pass env:KEY_PASSWORD \
+            --out "$OUT" app-release-aligned.apk
+          "$BUILD_TOOLS/apksigner" verify --verbose "$OUT" | grep -E "Verified using v[0-9]"
+          rm app-release-aligned.apk
+          echo "Signed $OUT"
+
+      - name: Upload signed AAB
+        uses: actions/upload-artifact@v4
+        with:
+          name: BagOfHolding-Signed-AAB
+          path: DndApplication/dist/BagOfHolding-${{ steps.version.outputs.version_name }}-release.aab
+          if-no-files-found: error
 
       - name: Upload signed APK
         uses: actions/upload-artifact@v4
         with:
           name: BagOfHolding-Signed-APK
-          path: DndApplication/app/build/outputs/apk/release/BagOfHolding-${{ steps.version.outputs.version_name }}-release.apk
+          path: DndApplication/dist/BagOfHolding-${{ steps.version.outputs.version_name }}-release.apk
+          if-no-files-found: error
+
+      - name: Summary
+        env:
+          VERSION_NAME: ${{ steps.version.outputs.version_name }}
+          VERSION_CODE: ${{ steps.version.outputs.version_code }}
+        run: |
+          {
+            echo "### Bag of Holding $VERSION_NAME (versionCode $VERSION_CODE)"
+            echo "- \`BagOfHolding-Signed-AAB\`: upload this to Google Play."
+            echo "- \`BagOfHolding-Signed-APK\`: for installing directly on a device."
+            echo "Each Play upload needs a higher versionCode than the last."
+          } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Clean up
+        if: always()
         working-directory: ./DndApplication
-        run: rm keystore.jks
+        run: rm -f keystore.jks

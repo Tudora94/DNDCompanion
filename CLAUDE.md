@@ -60,7 +60,7 @@ cd DndApplication && ./gradlew :app:assembleDebug :app:testDebugUnitTest
 | Tag | Workflow | Does |
 |---|---|---|
 | `api_v*` | `Publish-Dnd-server.yml` | Publishes the API, writes the `JWT_SIGNING_KEY` and `SQL_PASS` secrets into `appsettings.json`, deploys to IIS. |
-| `app_v*` | `android-sign-release.yml` | Builds and signs the release APK (an artifact). Use the app's `versionName` as the version. Play needs an AAB (#127). |
+| `app_v*` | `android-sign-release.yml` | Builds and signs the release AAB (for Google Play) and APK (for sideloading) with the upload key, as artifacts. Use the app's `versionName` as the version, and raise `versionCode` for every Play upload. |
 | `portal_v*` | `deploy-portal.yml` | Deploys `Portal/site` to `/portal`. |
 
 ```bash
