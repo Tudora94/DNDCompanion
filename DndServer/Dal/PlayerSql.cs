@@ -142,6 +142,7 @@ namespace DndServer.Dal
             {
                 connections.SqlOpenConnection( conn );
                 string sqlString = @"UPDATE DndDb.dbo.Inventory SET PlayerId = NULL, UpdateTime = @updateTime WHERE PlayerId = @charId AND EXISTS (SELECT 1 FROM DndDb.dbo.PlayerCharacterName WHERE Id = @charId AND UserId = @userId) " + 
+"DELETE B FROM DndDb.dbo.CharacterBuild AS B JOIN DndDb.dbo.PlayerCharacterName AS P ON B.CharacterId = P.Id WHERE P.UserId = @userId AND P.Id = @charId " +
 "DELETE S FROM DndDb.dbo.CharacterSheet AS S JOIN DndDb.dbo.PlayerCharacterName AS P ON S.CharacterId = P.Id WHERE P.UserId = @userId AND P.Id = @charId " +
 "DELETE N FROM DndDb.dbo.SessionNotice AS N JOIN DndDb.dbo.PlayerCharacterName AS P ON N.CharacterId = P.Id WHERE P.UserId = @userId AND P.Id = @charId " +
 "DELETE A FROM DndDb.dbo.SessionAttendee AS A JOIN DndDb.dbo.PlayerCharacterName AS P ON A.CharacterId = P.Id WHERE P.UserId = @userId AND P.Id = @charId " +

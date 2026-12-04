@@ -184,6 +184,7 @@ DELETE FROM DndDb.dbo.CampaignName WHERE Id IN (SELECT Id FROM @camps);
 
 -- The user's characters (including those in other people's campaigns), as DeleteCharacter does.
 UPDATE DndDb.dbo.Inventory SET PlayerId = NULL WHERE PlayerId IN (SELECT Id FROM @chars);
+DELETE FROM DndDb.dbo.CharacterBuild WHERE CharacterId IN (SELECT Id FROM @chars);
 DELETE FROM DndDb.dbo.CharacterSheet WHERE CharacterId IN (SELECT Id FROM @chars);
 DELETE FROM DndDb.dbo.SessionNotice WHERE CharacterId IN (SELECT Id FROM @chars);
 DELETE FROM DndDb.dbo.SessionAttendee WHERE CharacterId IN (SELECT Id FROM @chars);
