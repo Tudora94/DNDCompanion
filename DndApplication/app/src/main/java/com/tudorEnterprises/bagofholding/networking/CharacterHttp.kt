@@ -12,6 +12,10 @@ import com.tudorEnterprises.bagofholding.dataModels.responses.AddPlayerToCampaig
 import com.tudorEnterprises.bagofholding.dataModels.responses.GetCharacterResponse
 import com.tudorEnterprises.bagofholding.objects.RetroFitHttpCharacterClient
 import com.tudorEnterprises.bagofholding.objects.SecureStorage
+import com.tudorEnterprises.bagofholding.wizard.CharacterBuild
+import com.tudorEnterprises.bagofholding.wizard.CreateCharacterFromBuildRequest
+import com.tudorEnterprises.bagofholding.wizard.CreateCharacterFromBuildResponse
+import com.tudorEnterprises.bagofholding.wizard.WizardSheet
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import retrofit2.Response
@@ -40,6 +44,45 @@ class CharacterHttp(val context: Context) {
             }
         } else {
             null
+        }
+    }
+
+    /**
+     * Creates a character from the creation wizard. Returns the server's response (check success), or a failed
+     * response with a message saying why if the request didn't go through.
+     */
+    suspend fun createCharacterFromBuild(
+        name: String,
+        roomCode: String?,
+        sheet: WizardSheet,
+        build: CharacterBuild,
+        updateTime: Long,
+    ): CreateCharacterFromBuildResponse {
+        return try {
+            val request = CreateCharacterFromBuildRequest(
+                userId = SecureStorage.getUserId(context).toInt(),
+                updateTime = updateTime,
+                name = name.trim(),
+                roomCode = roomCode?.trim()?.takeIf { it.isNotEmpty() },
+                sheet = sheet,
+                build = build,
+            )
+            val response = withContext(Dispatchers.IO) { characterService.createCharacterFromBuild(request) }
+            val body = response.body()
+            if (response.isSuccessful && body != null) {
+                body
+            } else {
+                // The server explains validation failures in the body, e.g. "Give your character a name"
+                val message = try {
+                    Gson().fromJson(response.errorBody()?.string(), CreateCharacterFromBuildResponse::class.java)?.message
+                } catch (ex: Exception) {
+                    null
+                }
+                CreateCharacterFromBuildResponse(message = message?.takeIf { it.isNotBlank() } ?: "Couldn't create the character")
+            }
+        } catch (ex: Exception) {
+            Log.d(this::class.java.simpleName, "createCharacterFromBuild failed with exception: $ex")
+            CreateCharacterFromBuildResponse(message = "Couldn't reach the server. Check your connection and try again.")
         }
     }
 

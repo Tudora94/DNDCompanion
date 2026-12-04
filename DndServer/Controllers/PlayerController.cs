@@ -21,6 +21,8 @@ namespace DndServer.Controllers
         ClaimValidator claimValidator = new ClaimValidator();
         AccessSql accessSql = new AccessSql();
         CharacterSheetSql characterSheetSql = new CharacterSheetSql();
+        CharacterBuildSql characterBuildSql = new CharacterBuildSql();
+        RulesSql rulesSql = new RulesSql();
 
         private readonly ILogger<PlayerController> _logger;
 
@@ -182,6 +184,100 @@ namespace DndServer.Controllers
             }
         }
     
+
+        /// <summary>
+        /// Creates a character from the creation wizard: the character, its sheet and every choice made (the build),
+        /// in one transaction, then joins the campaign if a code was given. A bad code doesn't stop the character
+        /// being created; the response says it didn't join.
+        /// </summary>
+        [HttpPost("CreateCharacterFromBuild")]
+        public async Task<ActionResult<CreateCharacterFromBuildResponse>> CreateCharacterFromBuild(CreateCharacterFromBuildRequest request)
+        {
+            var response = new CreateCharacterFromBuildResponse();
+            var token = HttpContext.Request.Headers["Authorization"].ToString().Replace("Bearer ", "");
+            if (!claimValidator.validateClaimUser(request.UserId, token, authSql))
+            {
+                response.Message = "Invalid user";
+                return BadRequest(response);
+            }
+            var invalid = request.Validate();
+            if (invalid != null)
+            {
+                response.Message = invalid;
+                return BadRequest(response);
+            }
+            var rulesVersion = request.BuildString("rulesVersion")!;
+            foreach (var (kind, field, label) in new[] { ("class", "classKey", "class"), ("background", "backgroundKey", "background"), ("species", "speciesKey", "species") })
+            {
+                if (!rulesSql.EntryExists(rulesVersion, kind, request.BuildString(field)!))
+                {
+                    response.Message = $"Unknown {label}. Update the app and try again.";
+                    return BadRequest(response);
+                }
+            }
+
+            var characterId = characterBuildSql.CreateCharacter(request);
+            if (characterId == 0)
+            {
+                response.Message = "Couldn't create the character";
+                return StatusCode(StatusCodes.Status500InternalServerError, response);
+            }
+            response.Success = true;
+            response.PlayerId = characterId;
+            response.Message = "Character created";
+
+            var code = request.RoomCode?.Trim() ?? "";
+            if (code.Length > 0)
+            {
+                var services = new PlayerServices();
+                var joined = services.ValidateRoomCode(code)
+                    ? services.AddPlayerToCampaign(new PlayerToCampaignRequest { UserId = request.UserId, CharacterId = characterId, RoomCode = code, UpdateTime = request.UpdateTime })
+                    : (campaignId: 0, campaignName: "");
+                if (joined.campaignId != 0)
+                {
+                    response.JoinedCampaign = true;
+                    response.CampaignId = joined.campaignId;
+                    response.CampaignName = joined.campaignName;
+                    response.Message = $"Character created and joined {joined.campaignName}";
+                }
+                else
+                {
+                    response.Message = "Character created, but that campaign code didn't work. You can join from the character's page.";
+                }
+            }
+            return Ok(response);
+        }
+
+        /// <summary>The choices a character was made with. The owner, or the GM of the campaign it has joined, can read them.</summary>
+        [HttpGet("GetCharacterBuild/{userId}/{characterId}")]
+        public async Task<ActionResult<GetCharacterBuildResponse>> GetCharacterBuild([System.Web.Http.FromUri] int userId, [System.Web.Http.FromUri] int characterId)
+        {
+            var response = new GetCharacterBuildResponse();
+            var token = HttpContext.Request.Headers["Authorization"].ToString().Replace("Bearer ", "");
+            if (!claimValidator.validateClaimUser(userId, token, authSql))
+            {
+                response.Message = "Invalid user";
+                return BadRequest(response);
+            }
+            if (!accessSql.OwnsCharacter(userId, characterId) && !accessSql.IsDmOfCharacter(userId, characterId))
+            {
+                response.Message = "You can only view your own characters or characters in your campaign";
+                return StatusCode(StatusCodes.Status403Forbidden, response);
+            }
+            try
+            {
+                response.Build = characterBuildSql.GetBuild(characterId);
+            }
+            catch
+            {
+                response.Message = "Couldn't read the character's choices";
+                return StatusCode(StatusCodes.Status500InternalServerError, response);
+            }
+            response.Success = true;
+            response.Exists = response.Build != null;
+            response.Message = response.Exists ? "Build retrieved" : "This character was made without the creation wizard";
+            return Ok(response);
+        }
 
         /// <summary>The character's owner, or the DM of the campaign it has joined, can read its sheet.</summary>
         [HttpGet("GetCharacterSheet/{userId}/{characterId}")]

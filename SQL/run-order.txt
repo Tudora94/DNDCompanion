@@ -17,3 +17,6 @@ CreateCampaignJournalTables.sql
 CreateSessionTables.sql
 CreateEncounterTables.sql
 CreatePreparedEncounterTables.sql
+CreateRulesTables.sql
+SeedSrd521Level1Rules.sql
+CreateCharacterBuildTables.sql

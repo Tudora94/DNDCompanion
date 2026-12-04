@@ -6,6 +6,8 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -35,6 +37,12 @@ import com.tudorEnterprises.bagofholding.ui.navigation.GetAppBarTopLoggedIn
 import com.tudorEnterprises.bagofholding.ui.navigation.GetBottomAppBar
 import com.tudorEnterprises.bagofholding.ui.theme.DndApplicationTheme
 import kotlinx.coroutines.launch
+
+/** The CC-BY-4.0 attribution the SRD 5.2.1 licence requires (see docs/srd-plan.md). */
+const val SRD_ATTRIBUTION =
+    "This work includes material from the System Reference Document 5.2.1 (\"SRD 5.2.1\") by Wizards of the Coast LLC, " +
+        "available at https://www.dndbeyond.com/srd. The SRD 5.2.1 is licensed under the Creative Commons Attribution 4.0 " +
+        "International License, available at https://creativecommons.org/licenses/by/4.0/legalcode."
 
 @Composable
 fun SettingsScreen(navController: NavController) {
@@ -80,7 +88,8 @@ fun SettingsScreen(navController: NavController) {
                     .padding(innerPadding)
                     .padding(horizontal = 24.dp)
                     .fillMaxWidth()
-                    .fillMaxHeight(),
+                    .fillMaxHeight()
+                    .verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 Text(
@@ -106,6 +115,17 @@ fun SettingsScreen(navController: NavController) {
                 ) {
                     Text("Delete account")
                 }
+
+                HorizontalDivider(Modifier.padding(top = 12.dp))
+                Text(text = "About", style = MaterialTheme.typography.titleMedium)
+                Text(
+                    text = "Character creation is compatible with fifth edition, using the SRD 5.2.1 rules.",
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+                Text(
+                    text = SRD_ATTRIBUTION,
+                    style = MaterialTheme.typography.bodySmall,
+                )
             }
         }
 

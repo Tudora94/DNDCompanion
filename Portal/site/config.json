@@ -19,7 +19,7 @@
 
   "dataDeleted": [
     "Your account: username, first name, email address and password (stored only as a secure hash).",
-    "Your characters and their character sheets, including stats, hit points, conditions, gold and notes.",
+    "Your characters and their character sheets, including stats, hit points, conditions, gold and notes, and the choices each character was created with (class, background, species, skills and so on).",
     "Journal entries you have written, in any campaign.",
     "Campaigns you run as GM, with all their items, item notes, sessions, session logs, fights, prepared encounters, journal entries and join codes. Other players' characters in those campaigns are kept, but are no longer part of the campaign.",
     "Your characters' place in other people's campaigns: session attendance, pop-up notices and combat entries."
