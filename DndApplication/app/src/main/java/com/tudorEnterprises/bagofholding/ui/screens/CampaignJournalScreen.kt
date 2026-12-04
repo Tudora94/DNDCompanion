@@ -2,19 +2,20 @@ package com.tudorEnterprises.bagofholding.ui.screens
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Card
-import androidx.compose.material3.ElevatedButton
-import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Button
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -27,22 +28,33 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
 import com.tudorEnterprises.bagofholding.dataModels.JournalEntry
 import com.tudorEnterprises.bagofholding.dataStorage.JournalSqlActivity
 import com.tudorEnterprises.bagofholding.networking.JournalHttp
 import com.tudorEnterprises.bagofholding.objects.SecureStorage
+import com.tudorEnterprises.bagofholding.ui.components.AppCard
+import com.tudorEnterprises.bagofholding.ui.components.BodyText
+import com.tudorEnterprises.bagofholding.ui.components.EmptyState
+import com.tudorEnterprises.bagofholding.ui.components.InfoChip
+import com.tudorEnterprises.bagofholding.ui.components.MutedText
+import com.tudorEnterprises.bagofholding.ui.components.PrimaryButton
+import com.tudorEnterprises.bagofholding.ui.components.ScreenHeader
+import com.tudorEnterprises.bagofholding.ui.components.appFieldColors
+import com.tudorEnterprises.bagofholding.ui.components.goldButtonColors
 import com.tudorEnterprises.bagofholding.ui.navigation.GetAppBarTopLoggedIn
 import com.tudorEnterprises.bagofholding.ui.navigation.GetBottomAppBar
+import com.tudorEnterprises.bagofholding.ui.theme.AppColors
 import com.tudorEnterprises.bagofholding.ui.theme.DndApplicationTheme
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
+import com.tudorEnterprises.bagofholding.ui.theme.HeadingStyle
 import java.time.Instant
 import java.time.LocalDate
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 /**
  * The campaign journal: DM session recaps and player notes. Anyone in the campaign can add an entry; only its author
@@ -91,23 +103,18 @@ fun CampaignJournalScreen(navController: NavController, campaignId: Int, campaig
             bottomBar = { GetBottomAppBar() }
         ) { innerPadding ->
             Column(modifier = Modifier.padding(innerPadding).fillMaxSize()) {
-                Text(
-                    text = "Journal for $campaignName",
-                    style = MaterialTheme.typography.titleLarge,
-                    modifier = Modifier.padding(start = 12.dp, top = 16.dp, end = 12.dp)
-                )
+                ScreenHeader("Journal", campaignName, Modifier.padding(horizontal = 16.dp))
                 JournalEntryList(
                     entries = entries,
                     myUserId = myUserId,
                     onEdit = { editing = it; message = null },
                     modifier = Modifier.weight(1f)
                 )
-                ElevatedButton(
+                PrimaryButton(
+                    "New entry",
                     onClick = { editing = JournalEntry(campaignId = campaignId, sessionDate = LocalDate.now().toString()); message = null },
-                    modifier = Modifier.fillMaxWidth().padding(16.dp)
-                ) {
-                    Text("New entry")
-                }
+                    modifier = Modifier.padding(16.dp)
+                )
             }
         }
 
@@ -137,16 +144,13 @@ internal fun JournalEntryList(
     modifier: Modifier = Modifier
 ) {
     LazyColumn(
-        modifier = modifier.fillMaxWidth().padding(horizontal = 12.dp),
+        modifier = modifier.fillMaxWidth(),
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         if (entries.isEmpty()) {
             item {
-                Text(
-                    "Nothing here yet. Add a recap of the last session, or a note to remember for next time.",
-                    fontStyle = FontStyle.Italic,
-                    modifier = Modifier.padding(top = 12.dp)
-                )
+                EmptyState("Nothing here yet. Add a recap of the last session, or a note to remember for next time.")
             }
         }
         items(entries, key = { it.id }) { entry ->
@@ -157,23 +161,23 @@ internal fun JournalEntryList(
 
 @Composable
 private fun JournalEntryCard(entry: JournalEntry, isMine: Boolean, onEdit: () -> Unit) {
-    Card(modifier = Modifier.fillMaxWidth()) {
-        Column(modifier = Modifier.padding(12.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(entry.title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
-                if (isMine) {
-                    TextButton(onClick = onEdit) { Text("Edit") }
-                }
+    AppCard(modifier = Modifier.fillMaxWidth()) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(entry.title, style = HeadingStyle.copy(fontSize = 17.sp), modifier = Modifier.weight(1f))
+            if (isMine) {
+                TextButton(onClick = onEdit) { Text("Edit", color = AppColors.Gold) }
             }
-            val byline = buildList {
-                add(entry.sessionDate)
-                add(if (entry.isDmEntry) "${entry.authorName.orEmpty()} (GM)" else entry.authorName.orEmpty())
-                if (!entry.isShared) add("Private")
-            }.filter { it.isNotBlank() }.joinToString(" · ")
-            Text(byline, style = MaterialTheme.typography.bodySmall)
-            if (!entry.body.isNullOrBlank()) {
-                Text(entry.body, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 8.dp))
-            }
+        }
+        val byline = buildList {
+            add(entry.sessionDate)
+            add(if (entry.isDmEntry) "${entry.authorName.orEmpty()} (GM)" else entry.authorName.orEmpty())
+        }.filter { it.isNotBlank() }.joinToString(" · ")
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            MutedText(byline, Modifier.weight(1f))
+            if (!entry.isShared) InfoChip("Private", color = AppColors.Muted)
+        }
+        if (!entry.body.isNullOrBlank()) {
+            BodyText(entry.body, Modifier.padding(top = 6.dp))
         }
     }
 }
@@ -201,6 +205,8 @@ private fun JournalEntryDialog(
                         value = title,
                         onValueChange = { if (it.length <= 255) title = it },
                         label = { Text("Title (e.g. Session 12: The Sunken Temple)") },
+                        shape = RoundedCornerShape(12.dp),
+                        colors = appFieldColors(),
                         modifier = Modifier.fillMaxWidth()
                     )
                 }
@@ -209,6 +215,8 @@ private fun JournalEntryDialog(
                         value = date,
                         onValueChange = { if (it.length <= 10) date = it },
                         label = { Text("Session date (yyyy-mm-dd)") },
+                        shape = RoundedCornerShape(12.dp),
+                        colors = appFieldColors(),
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth()
                     )
@@ -218,6 +226,8 @@ private fun JournalEntryDialog(
                         value = body,
                         onValueChange = { body = it },
                         label = { Text("What happened") },
+                        shape = RoundedCornerShape(12.dp),
+                        colors = appFieldColors(),
                         minLines = 4,
                         modifier = Modifier.fillMaxWidth()
                     )
@@ -225,37 +235,44 @@ private fun JournalEntryDialog(
                 item {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Column(modifier = Modifier.weight(1f)) {
-                            Text("Share with the party", style = MaterialTheme.typography.bodyLarge)
-                            Text(
-                                if (shared) "Everyone in the campaign can read this." else "Only you can see this.",
-                                style = MaterialTheme.typography.bodySmall
-                            )
+                            BodyText("Share with the party")
+                            MutedText(if (shared) "Everyone in the campaign can read this." else "Only you can see this.")
                         }
-                        Switch(checked = shared, onCheckedChange = { shared = it })
+                        Switch(
+                            checked = shared,
+                            onCheckedChange = { shared = it },
+                            colors = SwitchDefaults.colors(
+                                checkedThumbColor = AppColors.OnGold,
+                                checkedTrackColor = AppColors.Gold,
+                                uncheckedThumbColor = AppColors.Muted,
+                                uncheckedTrackColor = AppColors.Card,
+                                uncheckedBorderColor = AppColors.Border,
+                            )
+                        )
                     }
                 }
                 if (message != null) {
-                    item { Text(message, color = MaterialTheme.colorScheme.error) }
+                    item { Text(message, color = AppColors.Error) }
                 }
                 if (onDelete != null) {
                     item {
                         TextButton(onClick = onDelete) {
-                            Text("Delete entry", color = MaterialTheme.colorScheme.error)
+                            Text("Delete entry", color = AppColors.Error)
                         }
                     }
                 }
             }
         },
         confirmButton = {
-            ElevatedButton(onClick = { onSave(title.trim(), date.trim(), body, shared) }, enabled = title.isNotBlank()) {
+            Button(onClick = { onSave(title.trim(), date.trim(), body, shared) }, enabled = title.isNotBlank(), colors = goldButtonColors()) {
                 Text("Save")
             }
         },
-        dismissButton = { ElevatedButton(onClick = onDismiss) { Text("Cancel") } }
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } }
     )
 }
 
-@Preview(showBackground = true, name = "Journal")
+@Preview(showBackground = true, backgroundColor = 0xFF17111C, name = "Journal")
 @Composable
 internal fun JournalEntryListPreview() {
     DndApplicationTheme {

@@ -2,59 +2,74 @@ package com.tudorEnterprises.bagofholding.ui.screens
 
 import android.content.Context
 import android.util.Log
-import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.ElevatedButton
-import androidx.compose.material3.MaterialTheme
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Build
+import androidx.compose.material.icons.filled.DateRange
+import androidx.compose.material.icons.filled.ShoppingCart
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import com.tudorEnterprises.bagofholding.constants.preparedEncountersRoute
-import com.tudorEnterprises.bagofholding.networking.SessionHttp
-import com.tudorEnterprises.bagofholding.constants.liveSessionDmRoute
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.Checkbox
-import androidx.compose.material3.Button
-import androidx.compose.material3.AlertDialog
-import com.tudorEnterprises.bagofholding.dataStorage.tables.CampaignCharactersData
-import com.tudorEnterprises.bagofholding.constants.campaignJournalRoute
-import com.tudorEnterprises.bagofholding.constants.characterSheetRoute
-import androidx.compose.foundation.clickable
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
 import androidx.navigation.compose.rememberNavController
 import com.tudorEnterprises.bagofholding.constants.Screen
 import com.tudorEnterprises.bagofholding.constants.UserRole
+import com.tudorEnterprises.bagofholding.constants.campaignJournalRoute
+import com.tudorEnterprises.bagofholding.constants.characterSheetRoute
+import com.tudorEnterprises.bagofholding.constants.liveSessionDmRoute
+import com.tudorEnterprises.bagofholding.constants.preparedEncountersRoute
 import com.tudorEnterprises.bagofholding.dataStorage.CampaignCharacterSqlActivity
 import com.tudorEnterprises.bagofholding.dataStorage.CampaignSqlActivity
+import com.tudorEnterprises.bagofholding.dataStorage.tables.CampaignCharactersData
 import com.tudorEnterprises.bagofholding.dataStorage.tables.CampaignNameData
 import com.tudorEnterprises.bagofholding.networking.CampaignHttp
+import com.tudorEnterprises.bagofholding.networking.SessionHttp
 import com.tudorEnterprises.bagofholding.services.GenericRefreshService
+import com.tudorEnterprises.bagofholding.ui.components.AppCard
+import com.tudorEnterprises.bagofholding.ui.components.BodyText
+import com.tudorEnterprises.bagofholding.ui.components.EmptyState
+import com.tudorEnterprises.bagofholding.ui.components.MutedText
+import com.tudorEnterprises.bagofholding.ui.components.NavCard
+import com.tudorEnterprises.bagofholding.ui.components.PrimaryButton
+import com.tudorEnterprises.bagofholding.ui.components.ScreenHeader
+import com.tudorEnterprises.bagofholding.ui.components.SectionHeader
+import com.tudorEnterprises.bagofholding.ui.components.goldButtonColors
 import com.tudorEnterprises.bagofholding.ui.navigation.GetAppBarTopLoggedIn
 import com.tudorEnterprises.bagofholding.ui.navigation.GetBottomAppBar
+import com.tudorEnterprises.bagofholding.ui.theme.AppColors
 import com.tudorEnterprises.bagofholding.ui.theme.DndApplicationTheme
+import com.tudorEnterprises.bagofholding.ui.theme.HeadingStyle
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -101,130 +116,86 @@ fun GetCampaignBaseScreen(navController: NavController, campaignId: Int) {
             bottomBar = { GetBottomAppBar() }
         ) { innerPadding ->
             Column(
-                modifier = Modifier.padding(innerPadding).fillMaxWidth().fillMaxHeight(),
-                horizontalAlignment = Alignment.CenterHorizontally
+                modifier = Modifier
+                    .padding(innerPadding)
+                    .fillMaxSize()
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                Column(
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
-                    horizontalAlignment = Alignment.Start
-                ) {
-                    Text(
-                        text = "Campaign Name",
-                        style = MaterialTheme.typography.labelLarge,
-                        modifier = Modifier.padding(top = 8.dp)
-                    )
-                }
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = campaign.campaignName,
-                        maxLines = 1,
-                        modifier = Modifier
-                            .weight(5f),
-                        style = MaterialTheme.typography.headlineMedium,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                    Spacer(modifier = Modifier.weight(1f))
-                    ElevatedButton(
-                        onClick = { },
-                        modifier = Modifier.size(width = 108.dp, height = 40.dp)
-                    ) {
-                        Text(text = "Edit")
-                    }
-                }
-                Column(
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
-                    horizontalAlignment = Alignment.Start
-                ) {
-                    Text(
-                        text = "Room code",
-                        style = MaterialTheme.typography.labelLarge,
-                        modifier = Modifier.padding(top = 8.dp)
-                    )
-                }
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = roomCode,
-                        maxLines = 1,
-                        modifier = Modifier
-                            .weight(5f),
-                        style = MaterialTheme.typography.headlineMedium,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                    Spacer(modifier = Modifier.weight(1f))
-                    ElevatedButton(
-                        onClick = { setRoomCode() },
-                        modifier = Modifier.size(width = 108.dp, height = 40.dp)
-                    ) {
-                        Text(text = "Generate")
-                    }
-                }
-                Column(
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
-                    horizontalAlignment = Alignment.Start
-                ) {
-                    Text(
-                        text = "Players",
-                        style = MaterialTheme.typography.labelLarge,
-                        modifier = Modifier.padding(top = 8.dp)
-                    )
-                }
-                Box(
-                    modifier = Modifier
-                        .height(240.dp) // Fixed height for the LazyColumn
-                        .fillMaxWidth()
-                        .padding(top = 8.dp)
+                ScreenHeader(campaign.campaignName)
 
-                ) {
-                    LazyColumn(
-                        modifier = Modifier
-                            .fillMaxSize()
-                    ) {
-                        items(characters) { character ->
-                            PartyMemberRow(character) {
-                                navController.navigate(
-                                    characterSheetRoute(character.playerId ?: 0, character.characterName ?: "", canEdit = false)
-                                )
-                            }
+                AppCard(selected = liveSessionId != null, modifier = Modifier.fillMaxWidth()) {
+                    if (liveSessionId != null) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            LivePill()
+                            BodyText("A session is running.", Modifier.padding(start = 10.dp))
+                        }
+                    } else {
+                        BodyText("Ready to play? Pick who's at the table and start the session.")
+                    }
+                    PrimaryButton(
+                        if (liveSessionId != null) "Resume live session" else "Start session",
+                        onClick = {
+                            if (liveSessionId != null) navController.navigate(liveSessionDmRoute(campaignId))
+                            else { startError = null; showStartSession = true }
+                        },
+                        modifier = Modifier.padding(top = 8.dp),
+                    )
+                }
+
+                AppCard(modifier = Modifier.fillMaxWidth()) {
+                    Text("ROOM CODE", style = HeadingStyle.copy(fontSize = 13.sp, color = AppColors.Muted))
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        if (roomCode.isNotBlank()) {
+                            Text(
+                                roomCode,
+                                style = HeadingStyle.copy(fontSize = 26.sp, letterSpacing = 4.sp, color = AppColors.Gold),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f),
+                            )
+                        } else {
+                            MutedText("Generate a code for players to join with.", Modifier.weight(1f))
+                        }
+                        TextButton(onClick = { setRoomCode() }) {
+                            Text("Generate", color = AppColors.Gold)
                         }
                     }
                 }
-                ElevatedButton(
-                    onClick = {navController.navigate(Screen.CampaignInventory.route + "/${campaignId}/${campaign.campaignName}/${UserRole.DUNGEON_MASTER.role}")},
-                    modifier = Modifier.fillMaxWidth().padding(start = 8.dp, top = 16.dp, end = 8.dp)
-                ) {
-                    Text(text = "Inventory")
+
+                SectionHeader("Players", if (characters.isEmpty()) "" else characters.size.toString())
+                if (characters.isEmpty()) {
+                    EmptyState("No characters have joined yet. Share a room code with your players.")
                 }
-                ElevatedButton(
+                characters.forEach { character ->
+                    PartyMemberRow(character) {
+                        navController.navigate(
+                            characterSheetRoute(character.playerId ?: 0, character.characterName ?: "", canEdit = false)
+                        )
+                    }
+                }
+
+                SectionHeader("Campaign")
+                NavCard(
+                    title = "Inventory",
+                    description = "Items, their secret sections, and who holds them.",
+                    icon = Icons.Filled.ShoppingCart,
+                    onClick = { navController.navigate(Screen.CampaignInventory.route + "/${campaignId}/${campaign.campaignName}/${UserRole.DUNGEON_MASTER.role}") },
+                )
+                NavCard(
+                    title = "Journal",
+                    description = "Session recaps and notes, yours and the party's.",
+                    icon = Icons.Filled.DateRange,
                     onClick = { navController.navigate(campaignJournalRoute(campaignId, campaign.campaignName)) },
-                    modifier = Modifier.fillMaxWidth().padding(start = 8.dp, top = 8.dp, end = 8.dp)
-                ) {
-                    Text(text = "Journal")
-                }
-                ElevatedButton(
+                )
+                NavCard(
+                    title = "Prepared encounters",
+                    description = "Monsters and loot ready to drop into a session.",
+                    icon = Icons.Filled.Build,
                     onClick = { navController.navigate(preparedEncountersRoute(campaignId, campaign.campaignName)) },
-                    modifier = Modifier.fillMaxWidth().padding(start = 8.dp, top = 8.dp, end = 8.dp)
-                ) {
-                    Text(text = "Prepared encounters")
-                }
-                Button(
-                    onClick = {
-                        if (liveSessionId != null) navController.navigate(liveSessionDmRoute(campaignId))
-                        else { startError = null; showStartSession = true }
-                    },
-                    modifier = Modifier.fillMaxWidth().padding(start = 8.dp, top = 16.dp, end = 8.dp)
-                ) {
-                    Text(text = if (liveSessionId != null) "Resume live session" else "Start session")
-                }
+                )
+                Spacer(Modifier.height(16.dp))
             }
         }
 
@@ -262,53 +233,70 @@ private fun StartSessionDialog(
         title = { Text("Who's at the table?") },
         text = {
             Column {
-                if (characters.isEmpty()) Text("No characters have joined this campaign yet. Share a room code first.")
+                if (characters.isEmpty()) BodyText("No characters have joined this campaign yet. Share a room code first.")
                 characters.forEach { c ->
                     val id = c.playerId ?: return@forEach
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         modifier = Modifier.fillMaxWidth().clickable { chosen = if (id in chosen) chosen - id else chosen + id }
                     ) {
-                        Checkbox(checked = id in chosen, onCheckedChange = { chosen = if (it) chosen + id else chosen - id })
+                        Checkbox(
+                            checked = id in chosen,
+                            onCheckedChange = { chosen = if (it) chosen + id else chosen - id },
+                            colors = CheckboxDefaults.colors(checkedColor = AppColors.Gold, checkmarkColor = AppColors.OnGold),
+                        )
                         Text(c.characterName.orEmpty())
                     }
                 }
-                if (error != null) Text(error, color = MaterialTheme.colorScheme.error)
+                if (error != null) Text(error, color = AppColors.Error)
             }
         },
-        confirmButton = { Button(onClick = { onStart(chosen.toList()) }, enabled = chosen.isNotEmpty()) { Text("Start session") } },
+        confirmButton = {
+            Button(onClick = { onStart(chosen.toList()) }, enabled = chosen.isNotEmpty(), colors = goldButtonColors()) { Text("Start session") }
+        },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } }
     )
 }
 
-/** One party member: name, then level/class, HP, AC and any conditions. Tapping opens their sheet. */
+/** One party member: name, level and class, an HP bar, HP and AC, and any conditions. Tapping opens their sheet. */
 @Composable
 internal fun PartyMemberRow(character: CampaignCharactersData, onClick: () -> Unit) {
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 8.dp)
-    ) {
-        Text(text = character.characterName.toString(), style = MaterialTheme.typography.bodyLarge)
+    AppCard(modifier = Modifier.fillMaxWidth(), onClick = onClick, role = Role.Button) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                text = character.characterName.orEmpty(),
+                color = AppColors.Text,
+                fontSize = 17.sp,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f),
+            )
+            if (character.hasSheet) {
+                MutedText(listOf("Lvl ${character.level}", character.className.orEmpty()).filter { it.isNotBlank() }.joinToString(" "))
+            }
+        }
         if (character.hasSheet) {
-            val classLevel = listOf("Lvl ${character.level}", character.className.orEmpty()).filter { it.isNotBlank() }.joinToString(" ")
-            val hp = "HP ${character.currentHp}/${character.maxHp}" + if (character.tempHp > 0) " (+${character.tempHp})" else ""
-            Text(text = "$classLevel · $hp · AC ${character.armorClass}", style = MaterialTheme.typography.bodyMedium)
+            HpBar(character.currentHp, character.maxHp, Modifier.padding(vertical = 4.dp))
+            Row {
+                val hp = "HP ${character.currentHp}/${character.maxHp}" + if (character.tempHp > 0) " (+${character.tempHp})" else ""
+                BodyText(hp, Modifier.weight(1f))
+                BodyText("AC ${character.armorClass}")
+            }
             if (!character.conditions.isNullOrBlank()) {
-                Text(text = character.conditions, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+                Text(text = character.conditions, fontSize = 13.sp, color = AppColors.Warning)
             }
         } else {
-            Text(text = "No character sheet yet", style = MaterialTheme.typography.bodySmall)
+            MutedText("No character sheet yet")
         }
     }
 }
 
-@Preview(showBackground = true, name = "Party member row")
+@Preview(showBackground = true, backgroundColor = 0xFF17111C, name = "Party member row")
 @Composable
 internal fun PartyMemberRowPreview() {
     DndApplicationTheme {
-        Column {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             PartyMemberRow(CampaignCharactersData(1, "1", 1, 1, "Svalbard the Mighty", 0, true, "Bard", 3, 12, 20, 3, 14, "Poisoned")) {}
             PartyMemberRow(CampaignCharactersData(2, "1", 1, 2, "Newcomer", 0)) {}
         }
