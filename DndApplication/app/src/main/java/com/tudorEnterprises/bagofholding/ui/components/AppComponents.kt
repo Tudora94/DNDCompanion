@@ -170,9 +170,9 @@ fun LabelledRow(label: String, value: String) {
     }
 }
 
-/** A small stat tile for the review: a big value over a small caption. */
+/** A small stat tile: a big value over a small caption, with an optional [detail] line (e.g. the score under a modifier). */
 @Composable
-fun StatTile(value: String, caption: String, modifier: Modifier = Modifier) {
+fun StatTile(value: String, caption: String, modifier: Modifier = Modifier, detail: String? = null) {
     Column(
         modifier = modifier
             .clip(CardShape)
@@ -181,8 +181,23 @@ fun StatTile(value: String, caption: String, modifier: Modifier = Modifier) {
             .padding(vertical = 10.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Text(value, style = HeadingStyle.copy(fontSize = 18.sp), textAlign = TextAlign.Center)
         Text(caption.uppercase(), color = AppColors.Muted, fontSize = 10.sp, letterSpacing = 1.sp)
+        Text(value, style = HeadingStyle.copy(fontSize = 20.sp), textAlign = TextAlign.Center)
+        if (detail != null) Text(detail, color = AppColors.Muted, fontSize = 12.sp)
+    }
+}
+
+/** A small read-only tag, e.g. a condition. [color] tints the text and border. */
+@Composable
+fun InfoChip(label: String, modifier: Modifier = Modifier, color: Color = AppColors.Warning) {
+    Box(
+        modifier = modifier
+            .clip(ChipShape)
+            .background(color.copy(alpha = 0.12f))
+            .border(1.dp, color.copy(alpha = 0.6f), ChipShape)
+            .padding(horizontal = 12.dp, vertical = 6.dp),
+    ) {
+        Text(label, color = color, fontSize = 13.sp)
     }
 }
 
