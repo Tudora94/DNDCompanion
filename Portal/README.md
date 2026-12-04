@@ -7,6 +7,7 @@ A small static web portal (HTML, CSS and plain JavaScript; no server code) for *
 | **Sign in** | `/portal/` | No |
 | **Home** (landing page after sign-in) | `/portal/home/` | Yes |
 | **Delete your account** (the Google Play link) | `/portal/account-deletion/` | No to read; yes to delete |
+| **Privacy policy** (the Google Play privacy policy URL) | `/portal/privacy/` | No |
 
 It runs as its own IIS application under the main site:
 
@@ -22,7 +23,7 @@ It uses **only existing API endpoints**, the same ones the app uses. No server c
 | `GET api/auth/validateToken/{userId}` | The home page checks the stored token is still accepted (for example, the account still exists). |
 | `DELETE api/auth/DeleteAccount/{userId}` | Deleting the account (#121). |
 
-Tracked in #128 (account deletion web link) and #144 (sign-in and landing page).
+Tracked in #128 (account deletion web link), #144 (sign-in and landing page) and #158 (privacy policy).
 
 ## Contents
 
@@ -32,7 +33,8 @@ Tracked in #128 (account deletion web link) and #144 (sign-in and landing page).
 | `site/home/index.html` | Landing page after sign-in. |
 | `site/account-deletion/index.html` | Account deletion page: Google Play disclosures and the delete flow. |
 | `site/assets/portal.js` | Shared code: config, API calls, sign-in, the stored session, redirects. Every page loads it first. |
-| `site/assets/login.js`, `home.js`, `delete.js` | Each page's own script. |
+| `site/privacy/index.html` | Privacy policy. Plain HTML, complete without JavaScript; the text is in the page itself, not in `config.json`. |
+| `site/assets/login.js`, `home.js`, `delete.js`, `privacy.js` | Each page's own script (`privacy.js` only adds `supportEmail` as a contact address). |
 | `site/assets/styles.css` | Styles (responsive, WCAG AA contrast). |
 | `site/config.json` | **Everything you might want to change:** names, API address and paths, all disclosure text. |
 | `site/web.config` | IIS settings: static files only, security headers, `.json` MIME type. |
@@ -85,7 +87,30 @@ The username comes from the token itself (its `unique_name` claim), and the expi
 
 The page sends no cookies to the API (`credentials: 'omit'`).
 
+## The privacy policy page
+
+`/portal/privacy/` is the app's privacy policy. It's a plain page that anyone can read without signing in, from anywhere, as Google Play requires. It describes:
+- what the app and server collect: username, first name, email, a password hash, the user's game content and server request logs
+- who can see what within a campaign
+- that nothing goes to third parties (no ads, analytics or tracking SDKs)
+- what's stored on the device, how long data is kept, deletion, rights, children and contact
+
+**Keep it true.** When a change collects new data, sends data somewhere new or adds a third-party SDK, update the page and its "Last updated" date in the same PR. Also update the Play Console Data safety form and, if deletion changes, `dataDeleted`/`dataRetained` in `config.json`.
+
+The contact line points to the developer email on the Play listing, and also shows `supportEmail` when that's set.
+
 ## Google Play Console setup
+
+**Privacy policy:** after deploying, open `https://www.tudor-enterprises.com/portal/privacy/` in a private window to check that it loads over HTTPS without signing in. Then paste that URL into **Policy and programs → App content → Privacy policy**, and into the store listing if it asks. In the **Data safety** form:
+- data collected: name, email address, user IDs (username) and other user-generated content
+- shared: none
+- encrypted in transit: yes
+- users can ask for deletion: yes
+
+These answers must match the policy.
+
+**Account deletion:**
+
 
 1. Deploy the portal (below) and open `https://www.tudor-enterprises.com/portal/account-deletion/` in a private browser window. Check that it loads without signing in to anything.
 2. In Play Console go to **Policy and programs → App content → Data safety** and start or edit the form. In the data deletion questions, Google asks for a **Delete account URL**: paste `https://www.tudor-enterprises.com/portal/account-deletion/`.
