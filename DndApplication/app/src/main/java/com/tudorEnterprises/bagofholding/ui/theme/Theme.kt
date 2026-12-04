@@ -1,64 +1,59 @@
 package com.tudorEnterprises.bagofholding.ui.theme
 
-import android.os.Build
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
-import androidx.compose.material3.dynamicDarkColorScheme
-import androidx.compose.material3.dynamicLightColorScheme
-import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
-import androidx.compose.ui.platform.LocalContext
 import com.google.accompanist.systemuicontroller.rememberSystemUiController
 
-private val DarkColorScheme = darkColorScheme(
-    primary = Purple80,
-    secondary = PurpleGrey80,
-    tertiary = Pink80
-)
-
-private val LightColorScheme = lightColorScheme(
-    primary = Purple40,
-    secondary = PurpleGrey40,
-    tertiary = Pink40
-
-    /* Other default colors to override
-    background = Color(0xFFFFFBFE),
-    surface = Color(0xFFFFFBFE),
-    onPrimary = Color.White,
-    onSecondary = Color.White,
-    onTertiary = Color.White,
-    onBackground = Color(0xFF1C1B1F),
-    onSurface = Color(0xFF1C1B1F),
-    */
+/** The one colour scheme: dark plum and gold (#170). There's no light theme and no wallpaper colours. */
+private val AppColorScheme = darkColorScheme(
+    primary = AppColors.Gold,
+    onPrimary = AppColors.OnGold,
+    primaryContainer = AppColors.GoldDim,
+    onPrimaryContainer = AppColors.Gold,
+    inversePrimary = AppColors.GoldDim,
+    secondary = AppColors.Muted,
+    onSecondary = AppColors.Background,
+    secondaryContainer = AppColors.Border,
+    onSecondaryContainer = AppColors.Text,
+    tertiary = AppColors.Healthy,
+    onTertiary = AppColors.Background,
+    tertiaryContainer = AppColors.CardRaised,
+    onTertiaryContainer = AppColors.Text,
+    background = AppColors.Background,
+    onBackground = AppColors.Text,
+    surface = AppColors.Background,
+    onSurface = AppColors.Text,
+    surfaceVariant = AppColors.Card,
+    onSurfaceVariant = AppColors.Muted,
+    surfaceTint = AppColors.Card,
+    inverseSurface = AppColors.Text,
+    inverseOnSurface = AppColors.Background,
+    surfaceBright = AppColors.CardRaised,
+    surfaceDim = AppColors.Background,
+    surfaceContainerLowest = AppColors.Background,
+    surfaceContainerLow = AppColors.Card,
+    surfaceContainer = AppColors.Card,
+    surfaceContainerHigh = AppColors.CardSelected,
+    surfaceContainerHighest = AppColors.CardRaised,
+    outline = AppColors.Outline,
+    outlineVariant = AppColors.Border,
+    error = AppColors.Error,
+    onError = AppColors.OnGold,
+    errorContainer = androidx.compose.ui.graphics.Color(0xFF5C1F1A),
+    onErrorContainer = androidx.compose.ui.graphics.Color(0xFFFFDAD5),
 )
 
 @Composable
-fun DndApplicationTheme(
-    darkTheme: Boolean = isSystemInDarkTheme(),
-    // Dynamic color is available on Android 12+
-    dynamicColor: Boolean = true,
-    content: @Composable () -> Unit
-) {
-
+fun DndApplicationTheme(content: @Composable () -> Unit) {
     val systemUiController = rememberSystemUiController()
     SideEffect {
         systemUiController.isSystemBarsVisible = false  // Hides both status & nav bars
     }
 
-    val colorScheme = when {
-        dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
-            val context = LocalContext.current
-            if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
-        }
-
-        darkTheme -> DarkColorScheme
-        else -> LightColorScheme
-    }
-
     MaterialTheme(
-        colorScheme = colorScheme,
+        colorScheme = AppColorScheme,
         typography = Typography,
         content = content
     )

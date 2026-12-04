@@ -2,17 +2,19 @@ package com.tudorEnterprises.bagofholding.ui.screens
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -33,6 +35,11 @@ import androidx.navigation.compose.rememberNavController
 import com.tudorEnterprises.bagofholding.constants.Screen
 import com.tudorEnterprises.bagofholding.networking.AccountHttp
 import com.tudorEnterprises.bagofholding.objects.DeviceData
+import com.tudorEnterprises.bagofholding.ui.components.AppCard
+import com.tudorEnterprises.bagofholding.ui.components.BodyText
+import com.tudorEnterprises.bagofholding.ui.components.MutedText
+import com.tudorEnterprises.bagofholding.ui.components.ScreenHeader
+import com.tudorEnterprises.bagofholding.ui.components.SectionHeader
 import com.tudorEnterprises.bagofholding.ui.navigation.GetAppBarTopLoggedIn
 import com.tudorEnterprises.bagofholding.ui.navigation.GetBottomAppBar
 import com.tudorEnterprises.bagofholding.ui.theme.DndApplicationTheme
@@ -43,6 +50,10 @@ const val SRD_ATTRIBUTION =
     "This work includes material from the System Reference Document 5.2.1 (\"SRD 5.2.1\") by Wizards of the Coast LLC, " +
         "available at https://www.dndbeyond.com/srd. The SRD 5.2.1 is licensed under the Creative Commons Attribution 4.0 " +
         "International License, available at https://creativecommons.org/licenses/by/4.0/legalcode."
+
+/** Cinzel's licence asks for its copyright notice; the full licence ships in the app at assets/licenses/cinzel-OFL.txt. */
+const val FONT_ATTRIBUTION =
+    "Headings use the Cinzel font, Copyright 2020 The Cinzel Project Authors, licensed under the SIL Open Font License 1.1."
 
 @Composable
 fun SettingsScreen(navController: NavController) {
@@ -86,46 +97,38 @@ fun SettingsScreen(navController: NavController) {
             Column(
                 modifier = Modifier
                     .padding(innerPadding)
-                    .padding(horizontal = 24.dp)
-                    .fillMaxWidth()
-                    .fillMaxHeight()
-                    .verticalScroll(rememberScrollState()),
+                    .fillMaxSize()
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                Text(
-                    style = MaterialTheme.typography.titleLarge,
-                    modifier = Modifier
-                        .padding(top = 16.dp)
-                        .align(Alignment.CenterHorizontally),
-                    text = "Settings",
-                )
-                HorizontalDivider()
-                Text(text = "Account", style = MaterialTheme.typography.titleMedium)
-                Text(
-                    text = "Deleting your account permanently removes it and all of your data.",
-                    style = MaterialTheme.typography.bodyMedium,
-                )
-                Button(
-                    onClick = { error = null; showConfirm = true },
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = MaterialTheme.colorScheme.error,
-                        contentColor = MaterialTheme.colorScheme.onError,
-                    ),
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Text("Delete account")
+                ScreenHeader("Settings")
+
+                SectionHeader("Account")
+                AppCard {
+                    BodyText("Deleting your account permanently removes it and all of your data.")
+                    Button(
+                        onClick = { error = null; showConfirm = true },
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = MaterialTheme.colorScheme.errorContainer,
+                            contentColor = MaterialTheme.colorScheme.onErrorContainer,
+                        ),
+                        shape = RoundedCornerShape(12.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = 8.dp),
+                    ) {
+                        Text("Delete account")
+                    }
                 }
 
-                HorizontalDivider(Modifier.padding(top = 12.dp))
-                Text(text = "About", style = MaterialTheme.typography.titleMedium)
-                Text(
-                    text = "Character creation is compatible with fifth edition, using the SRD 5.2.1 rules.",
-                    style = MaterialTheme.typography.bodyMedium,
-                )
-                Text(
-                    text = SRD_ATTRIBUTION,
-                    style = MaterialTheme.typography.bodySmall,
-                )
+                SectionHeader("About")
+                AppCard {
+                    BodyText("Character creation is compatible with fifth edition, using the SRD 5.2.1 rules.")
+                    MutedText(SRD_ATTRIBUTION, Modifier.padding(top = 8.dp))
+                    MutedText(FONT_ATTRIBUTION, Modifier.padding(top = 8.dp))
+                }
+                Spacer(Modifier.height(16.dp))
             }
         }
 

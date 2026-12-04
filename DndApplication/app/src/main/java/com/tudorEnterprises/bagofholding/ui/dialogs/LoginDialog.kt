@@ -4,7 +4,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -19,16 +20,16 @@ fun LoadingDialog(isLoading: Boolean, message: String?, onDismiss: () -> Unit) {
         onDismissRequest = { },
         confirmButton = {
             if (!isLoading) { // Show the dismiss button only when loading is done
-                Button(onClick = onDismiss) {
-                    Text("Dismiss")
+                TextButton(onClick = onDismiss) {
+                    Text("OK")
                 }
             }
         },
-        title = { Text("Login") },
+        title = { Text("Log in") },
         text = {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 if (isLoading) {
-                    CircularProgressIndicator()
+                    CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
                 }
                 Spacer(modifier = Modifier.height(16.dp))
                 Text(message ?: "Processing...")

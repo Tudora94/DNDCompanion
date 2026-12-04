@@ -2,27 +2,25 @@ package com.tudorEnterprises.bagofholding.ui.screens
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.MaterialTheme
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.filled.Person
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import androidx.navigation.compose.rememberNavController
 import com.tudorEnterprises.bagofholding.constants.Buttons
+import com.tudorEnterprises.bagofholding.ui.components.NavCard
+import com.tudorEnterprises.bagofholding.ui.components.ScreenHeader
 import com.tudorEnterprises.bagofholding.ui.navigation.GetAppBarTopLoggedIn
 import com.tudorEnterprises.bagofholding.ui.navigation.GetBottomAppBar
-import com.tudorEnterprises.bagofholding.ui.navigation.GetGenericNavButton
 import com.tudorEnterprises.bagofholding.ui.theme.DndApplicationTheme
 
 @Composable
@@ -36,27 +34,28 @@ fun DmOrPlayerScreen(navController: NavController) {
             Column(
                 modifier = Modifier
                     .padding(innerPadding)
-                    .fillMaxWidth()
-                    .fillMaxHeight(),
-                horizontalAlignment = Alignment.CenterHorizontally,
+                    .fillMaxSize()
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                Text(
-                    style = MaterialTheme.typography.titleLarge,
-                    modifier = Modifier.padding(top = 16.dp),
-                    text = "Player or Game Master?",
+                ScreenHeader("Who's playing?", "You can switch any time from here.")
+                NavCard(
+                    title = Buttons.Player.buttonText,
+                    description = "Your characters, their sheets and items, and joining a live session.",
+                    icon = Icons.Filled.Person,
+                    onClick = { navController.navigate(Buttons.Player.buttonRoute.route) },
                 )
-                Spacer(modifier = Modifier.height(18.dp))
-                Column(modifier = Modifier.verticalScroll(rememberScrollState()),
-                    verticalArrangement = Arrangement.spacedBy(18.dp)) {
-                    GetGenericNavButton(navController, Buttons.DungeonMaster)
-                    GetGenericNavButton(navController, Buttons.Player)
-                }
+                NavCard(
+                    title = Buttons.DungeonMaster.buttonText,
+                    description = "Run campaigns: items and secrets, the journal, prep and live sessions.",
+                    icon = Icons.Filled.Star,
+                    onClick = { navController.navigate(Buttons.DungeonMaster.buttonRoute.route) },
+                )
             }
         }
     }
 }
-
-//test comment for push
 
 @Preview
 @Composable

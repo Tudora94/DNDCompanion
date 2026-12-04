@@ -1,24 +1,17 @@
 package com.tudorEnterprises.bagofholding.ui.navigation
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material3.ElevatedButton
-import androidx.compose.material3.Icon
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import androidx.navigation.compose.rememberNavController
 import com.tudorEnterprises.bagofholding.constants.ItemType
 import com.tudorEnterprises.bagofholding.constants.Screen
 import com.tudorEnterprises.bagofholding.constants.UserRole
 import com.tudorEnterprises.bagofholding.dataStorage.tables.InventoryItemData
+import com.tudorEnterprises.bagofholding.ui.components.ListRowCard
+import com.tudorEnterprises.bagofholding.ui.theme.DndApplicationTheme
 
+/** An item in a list: tap to open; the GM also gets a delete button. Non-plain items show their type underneath. */
 @Composable
 fun GetInventoryButton(
     inventoryItem: InventoryItemData,
@@ -26,43 +19,34 @@ fun GetInventoryButton(
     navController: NavController,
     userRole: String,
 ) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
-        ElevatedButton(
-            onClick = {navController.navigate(Screen.InventoryItem.route + "/${inventoryItem.itemId}/$userRole" +
+    val type = ItemType.fromValue(inventoryItem.itemType)
+    ListRowCard(
+        title = inventoryItem.itemName,
+        subtitle = if (type == ItemType.ITEM) null else type.label,
+        onClick = {
+            navController.navigate(
+                Screen.InventoryItem.route + "/${inventoryItem.itemId}/$userRole" +
                     "?campaignId=${inventoryItem.campaignId}" +
-                    "&characterId=${inventoryItem.characterId}") },
-            modifier = Modifier.weight(4f)
-        ) {
-            val type = ItemType.fromValue(inventoryItem.itemType)
-            Text(if (type == ItemType.ITEM) inventoryItem.itemName else "${inventoryItem.itemName} (${type.label})")
-        }
-
-        if( userRole == UserRole.DUNGEON_MASTER.role) {
-            ElevatedButton(
-                onClick = { onDelete() },
-                modifier = Modifier.weight(1f)
-            ) {
-                Icon(imageVector = Icons.Default.Delete, contentDescription = "Delete")
-            }
-        }
-    }
+                    "&characterId=${inventoryItem.characterId}"
+            )
+        },
+        onDelete = if (userRole == UserRole.DUNGEON_MASTER.role) onDelete else null,
+        deleteDescription = "Delete ${inventoryItem.itemName}",
+    )
 }
 
 @Preview
 @Composable
 private fun GetInventoryButtonPreviewTrue() {
-    val navController = rememberNavController()
-    val itemName = "Potion of Healing"
-    GetInventoryButton(InventoryItemData(0, 0, null, itemName), { }, navController, userRole = UserRole.DUNGEON_MASTER.role)
+    DndApplicationTheme {
+        GetInventoryButton(InventoryItemData(0, 0, null, "Potion of Healing"), { }, rememberNavController(), userRole = UserRole.DUNGEON_MASTER.role)
+    }
 }
 
 @Preview
 @Composable
 private fun GetInventoryButtonPreviewFalse() {
-    val navController = rememberNavController()
-    val itemName = "Potion of Healing"
-    GetInventoryButton(InventoryItemData(0, 0, null, itemName), { }, navController, userRole = UserRole.PLAYER.role)
+    DndApplicationTheme {
+        GetInventoryButton(InventoryItemData(0, 0, null, "Potion of Healing"), { }, rememberNavController(), userRole = UserRole.PLAYER.role)
+    }
 }

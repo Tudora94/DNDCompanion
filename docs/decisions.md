@@ -17,6 +17,7 @@ Product and technical decisions made so far, with the reason, so they don't get 
 - **The end-of-session recap is the story, not the arithmetic:** session start, items, conditions, knockouts, reveals, fights, rests; not each HP change. *(#112)*
 - **The DM can use a tablet or a phone.** Tablet: party and loot beside combat and the log. Phone: tabs, with the log at the bottom of the Combat tab. *(Mockup feedback, #112/#113)*
 - **Live session mockup:** https://claude.ai/artifact/WNqrXwoiq5zD4dNk9i7LwM
+- **The app's look is the character creation wizard's:** dark plum, gold for the main action and what's selected, Cinzel headings, cards and chips. **Dark only:** no light theme and no Android wallpaper colours. Colours live in `ui/theme` (`AppColors`, mapped onto the Material colour scheme) and shared pieces in `ui/components`; screens use those rather than their own colours. Rolled out a batch of screens at a time. *(Alex, #170)*
 
 ## Technical
 
