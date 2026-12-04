@@ -178,6 +178,46 @@ async function signIn(page, user, password) {
   check(true, 'deleted account can no longer sign in');
   allProblems.push(...page.problems);
 
+  // ---------------- Privacy policy (public, for Google Play) ----------------
+  const pp = await newPage(browser);
+  resp = await pp.goto(P + 'privacy/');
+  check(resp.status() === 200 && pp.url() === P + 'privacy/', 'privacy policy loads at /portal/privacy/ without signing in');
+  check(!!resp.headers()['content-security-policy'], 'security headers on the privacy policy');
+  check((await pp.title()) === 'Privacy policy – TTRPG Digital Companion', 'privacy policy title');
+  check((await stored(pp)).session === null, 'privacy policy needs no session');
+  const ppText = await pp.textContent('main');
+  for (const phrase of ['What we collect', 'Email address', 'only a secure one-way hash', "don't sell, rent, trade or share",
+    'People in your campaigns', 'How long we keep it', 'Children', 'Contact us'])
+    check(ppText.includes(phrase), 'privacy policy covers: ' + phrase);
+  check(await pp.isHidden('#contact-email'), 'no contact email shown while supportEmail is empty');
+  check(await pp.isVisible('main a[href="../account-deletion/"]'), 'privacy policy links to account deletion');
+  await pp.screenshot({ path: SHOTS + '/7-privacy.png', fullPage: true });
+
+  // With supportEmail set, the contact email is added.
+  await pp.route('**/config.json', async r => {
+    const cfg = await (await r.fetch()).json();
+    await r.fulfill({ json: { ...cfg, supportEmail: 'help@example.test' } });
+  });
+  await pp.reload();
+  await pp.waitForSelector('#contact-email:not([hidden])');
+  check((await pp.getAttribute('#contact-link', 'href')).startsWith('mailto:help@example.test?subject='), 'contact email from config.json');
+  await pp.unroute('**/config.json');
+
+  // Linked from the other pages.
+  for (const path of ['', 'account-deletion/']) {
+    await pp.goto(P + path);
+    check(await pp.isVisible('a[href$="privacy/"]'), 'privacy policy linked from /portal/' + path);
+  }
+  allProblems.push(...pp.problems);
+
+  // Readable with JavaScript off (it's a plain page, not one built by script).
+  const noJs = await browser.newContext({ javaScriptEnabled: false });
+  const nj = await noJs.newPage();
+  await nj.goto(P + 'privacy/');
+  check((await nj.textContent('main')).includes('What we collect') && await nj.isVisible('#collect-heading'),
+    'privacy policy readable with JavaScript turned off');
+  await noJs.close();
+
   // ---------------- Phone layout ----------------
   const phone = await newPage(browser, { ...devices['Pixel 7'] });
   for (const [path, name] of [['', '5-phone-signin'], ['account-deletion/', '6-phone-delete']]) {
@@ -186,6 +226,9 @@ async function signIn(page, user, password) {
     check(!(await phone.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)), 'no horizontal scroll on a phone: /portal/' + path);
     await phone.screenshot({ path: SHOTS + '/' + name + '.png', fullPage: true });
   }
+  await phone.goto(P + 'privacy/');
+  check(!(await phone.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)), 'no horizontal scroll on a phone: /portal/privacy/');
+  await phone.screenshot({ path: SHOTS + '/8-phone-privacy.png', fullPage: true });
   allProblems.push(...phone.problems);
 
   check(allProblems.length === 0, 'no console errors or CSP violations' + (allProblems.length ? ': ' + allProblems.join(' | ') : ''));
