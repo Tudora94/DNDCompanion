@@ -1,25 +1,28 @@
 package com.tudorEnterprises.bagofholding.ui.screens
 
 import android.content.Context
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.AssistChip
-import androidx.compose.material3.Card
-import androidx.compose.material3.ElevatedButton
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.MaterialTheme
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -30,11 +33,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
 import com.tudorEnterprises.bagofholding.constants.STANDARD_CONDITIONS
@@ -42,12 +46,27 @@ import com.tudorEnterprises.bagofholding.dataModels.CharacterSheet
 import com.tudorEnterprises.bagofholding.dataStorage.CharacterSqlActivity
 import com.tudorEnterprises.bagofholding.networking.CharacterHttp
 import com.tudorEnterprises.bagofholding.objects.CharacterMath
+import com.tudorEnterprises.bagofholding.ui.components.AppCard
+import com.tudorEnterprises.bagofholding.ui.components.AppChip
+import com.tudorEnterprises.bagofholding.ui.components.AppTextField
+import com.tudorEnterprises.bagofholding.ui.components.BodyText
+import com.tudorEnterprises.bagofholding.ui.components.EmptyState
+import com.tudorEnterprises.bagofholding.ui.components.InfoChip
+import com.tudorEnterprises.bagofholding.ui.components.MutedText
+import com.tudorEnterprises.bagofholding.ui.components.PrimaryButton
+import com.tudorEnterprises.bagofholding.ui.components.ScreenHeader
+import com.tudorEnterprises.bagofholding.ui.components.SecondaryButton
+import com.tudorEnterprises.bagofholding.ui.components.SectionHeader
+import com.tudorEnterprises.bagofholding.ui.components.StatTile
+import com.tudorEnterprises.bagofholding.ui.components.appFieldColors
 import com.tudorEnterprises.bagofholding.ui.navigation.GetAppBarTopLoggedIn
 import com.tudorEnterprises.bagofholding.ui.navigation.GetBottomAppBar
+import com.tudorEnterprises.bagofholding.ui.theme.AppColors
 import com.tudorEnterprises.bagofholding.ui.theme.DndApplicationTheme
+import com.tudorEnterprises.bagofholding.ui.theme.HeadingStyle
+import java.time.Instant
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import java.time.Instant
 
 /**
  * A character's sheet. The owning player can edit it ([canEdit]); the DM of the character's campaign sees it read-only.
@@ -164,75 +183,76 @@ internal fun CharacterSheetView(
     onAdjustHp: (Int) -> Unit
 ) {
     LazyColumn(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
+        modifier = Modifier.fillMaxWidth(),
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         item {
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 12.dp)) {
                 Column(modifier = Modifier.weight(1f)) {
-                    Text(characterName, style = MaterialTheme.typography.headlineMedium)
+                    Text(characterName.uppercase(), style = HeadingStyle.copy(fontSize = 24.sp))
                     val summary = listOf(sheet.race, sheet.className).filter { it.isNotBlank() }.joinToString(" ")
-                    Text("Level ${sheet.level} $summary".trim(), style = MaterialTheme.typography.bodyLarge)
+                    MutedText("Level ${sheet.level} $summary".trim(), Modifier.padding(top = 2.dp))
                 }
                 if (canEdit) {
-                    ElevatedButton(onClick = onEdit) { Text("Edit") }
+                    TextButton(onClick = onEdit) {
+                        Icon(Icons.Filled.Edit, contentDescription = null, tint = AppColors.Gold, modifier = Modifier.size(18.dp))
+                        Text("Edit", color = AppColors.Gold, modifier = Modifier.padding(start = 6.dp))
+                    }
                 }
             }
         }
         if (message != null) {
-            item { Text(message, color = MaterialTheme.colorScheme.error) }
+            item { Text(message, color = AppColors.Error, fontSize = 14.sp) }
         }
         if (!sheet.exists) {
             item {
-                Text(
+                EmptyState(
                     if (canEdit) "No sheet filled in yet. Tap Edit to add your stats."
-                    else "This player hasn't filled in their sheet yet.",
-                    fontStyle = FontStyle.Italic
+                    else "This player hasn't filled in their sheet yet."
                 )
             }
         }
         item {
-            Card(modifier = Modifier.fillMaxWidth()) {
-                Column(modifier = Modifier.padding(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text("Hit points", style = MaterialTheme.typography.labelLarge)
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        if (canEdit) {
-                            OutlinedButton(onClick = { onAdjustHp(-1) }) { Text("−") }
-                        }
-                        Text(
-                            "${sheet.currentHp} / ${sheet.maxHp}",
-                            style = MaterialTheme.typography.displaySmall,
-                            modifier = Modifier.padding(horizontal = 16.dp)
-                        )
-                        if (canEdit) {
-                            OutlinedButton(onClick = { onAdjustHp(1) }) { Text("+") }
-                        }
-                    }
-                    if (sheet.tempHp > 0) {
-                        Text("+${sheet.tempHp} temporary", style = MaterialTheme.typography.bodyMedium)
-                    }
+            AppCard(modifier = Modifier.fillMaxWidth()) {
+                Text("HIT POINTS", style = HeadingStyle.copy(fontSize = 13.sp, color = AppColors.Muted), modifier = Modifier.align(Alignment.CenterHorizontally))
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.align(Alignment.CenterHorizontally)) {
+                    if (canEdit) HpStepButton("−", "Lose 1 HP") { onAdjustHp(-1) }
+                    Text(
+                        "${sheet.currentHp} / ${sheet.maxHp}",
+                        style = HeadingStyle.copy(fontSize = 34.sp, color = hpColor(sheet.currentHp, sheet.maxHp)),
+                        modifier = Modifier.padding(horizontal = 20.dp)
+                    )
+                    if (canEdit) HpStepButton("+", "Gain 1 HP") { onAdjustHp(1) }
+                }
+                HpBar(sheet.currentHp, sheet.maxHp, Modifier.padding(top = 6.dp))
+                if (sheet.tempHp > 0) {
+                    MutedText("+${sheet.tempHp} temporary", Modifier.align(Alignment.CenterHorizontally).padding(top = 4.dp))
                 }
             }
         }
         item {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                StatBox("AC", sheet.armorClass.toString(), Modifier.weight(1f))
-                StatBox("Speed", "${sheet.speed} ft", Modifier.weight(1f))
-                StatBox("Proficiency", CharacterMath.formatModifier(CharacterMath.proficiencyBonus(sheet.level)), Modifier.weight(1f))
+                StatTile(sheet.armorClass.toString(), "AC", Modifier.weight(1f))
+                StatTile("${sheet.speed} ft", "Speed", Modifier.weight(1f))
+                StatTile(CharacterMath.formatModifier(CharacterMath.proficiencyBonus(sheet.level)), "Proficiency", Modifier.weight(1f))
             }
         }
         item {
-            val abilities = sheet.abilities()
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                abilities.chunked(3).forEach { row ->
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        row.forEach { (name, score) ->
-                            StatBox(
-                                label = name.take(3).uppercase(),
-                                value = CharacterMath.formatModifier(CharacterMath.abilityModifier(score)),
-                                detail = score.toString(),
-                                modifier = Modifier.weight(1f)
-                            )
+            Column {
+                SectionHeader("Abilities")
+                val abilities = sheet.abilities()
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    abilities.chunked(3).forEach { row ->
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            row.forEach { (name, score) ->
+                                StatTile(
+                                    value = CharacterMath.formatModifier(CharacterMath.abilityModifier(score)),
+                                    caption = name.take(3),
+                                    detail = score.toString(),
+                                    modifier = Modifier.weight(1f)
+                                )
+                            }
                         }
                     }
                 }
@@ -240,45 +260,45 @@ internal fun CharacterSheetView(
         }
         item {
             Column {
-                Text("Conditions", style = MaterialTheme.typography.labelLarge)
+                SectionHeader("Conditions")
                 val conditions = sheet.conditions.orEmpty()
                 if (conditions.isEmpty()) {
-                    Text("None", style = MaterialTheme.typography.bodyMedium)
+                    MutedText("None")
                 } else {
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        conditions.forEach { AssistChip(onClick = {}, label = { Text(it) }) }
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        conditions.forEach { InfoChip(it) }
                     }
                 }
             }
         }
         item {
             Column {
-                Text("Gold", style = MaterialTheme.typography.labelLarge)
-                Text("${sheet.gold} gp", style = MaterialTheme.typography.bodyLarge)
+                SectionHeader("Gold")
+                BodyText("${sheet.gold} gp")
             }
         }
         item {
-            Column(modifier = Modifier.padding(bottom = 16.dp)) {
-                Text("Notes", style = MaterialTheme.typography.labelLarge)
-                Text(sheet.notes.orEmpty().ifBlank { "None" }, style = MaterialTheme.typography.bodyMedium)
+            Column {
+                SectionHeader("Notes")
+                AppCard(modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp)) {
+                    BodyText(sheet.notes.orEmpty().ifBlank { "None" })
+                }
             }
         }
     }
 }
 
+/** A round "−" or "+" button beside the HP. */
 @Composable
-private fun StatBox(label: String, value: String, modifier: Modifier = Modifier, detail: String? = null) {
-    Card(modifier = modifier) {
-        Column(
-            modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            Text(label, style = MaterialTheme.typography.labelMedium)
-            Text(value, style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center)
-            if (detail != null) {
-                Text(detail, style = MaterialTheme.typography.bodySmall)
-            }
-        }
+private fun HpStepButton(symbol: String, description: String, onClick: () -> Unit) {
+    OutlinedButton(
+        onClick = onClick,
+        shape = CircleShape,
+        border = BorderStroke(1.dp, AppColors.Border),
+        contentPadding = PaddingValues(0.dp),
+        modifier = Modifier.size(48.dp).semantics { contentDescription = description },
+    ) {
+        Text(symbol, color = AppColors.Text, fontSize = 22.sp)
     }
 }
 
@@ -297,24 +317,23 @@ internal fun CharacterSheetEditor(
     onSave: () -> Unit
 ) {
     LazyColumn(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
+        modifier = Modifier.fillMaxWidth(),
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        item {
-            Text("Edit character sheet", style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(top = 12.dp))
-        }
+        item { ScreenHeader("Edit character sheet") }
         item {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(
+                AppTextField(
                     value = draft.className,
                     onValueChange = { if (it.length <= 100) onChange(draft.copy(className = it)) },
-                    label = { Text("Class") },
+                    label = "Class",
                     modifier = Modifier.weight(1f)
                 )
-                OutlinedTextField(
+                AppTextField(
                     value = draft.race,
                     onValueChange = { if (it.length <= 100) onChange(draft.copy(race = it)) },
-                    label = { Text("Race") },
+                    label = "Species",
                     modifier = Modifier.weight(1f)
                 )
             }
@@ -326,13 +345,15 @@ internal fun CharacterSheetEditor(
                 NumberField("Speed", draft.speed, Modifier.weight(1f)) { onChange(draft.copy(speed = it)) }
             }
         }
+        item { SectionHeader("Hit points") }
         item {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                NumberField("Current HP", draft.currentHp, Modifier.weight(1f)) { onChange(draft.copy(currentHp = it)) }
-                NumberField("Max HP", draft.maxHp, Modifier.weight(1f)) { onChange(draft.copy(maxHp = it)) }
-                NumberField("Temp HP", draft.tempHp, Modifier.weight(1f)) { onChange(draft.copy(tempHp = it)) }
+                NumberField("Current", draft.currentHp, Modifier.weight(1f)) { onChange(draft.copy(currentHp = it)) }
+                NumberField("Max", draft.maxHp, Modifier.weight(1f)) { onChange(draft.copy(maxHp = it)) }
+                NumberField("Temporary", draft.tempHp, Modifier.weight(1f)) { onChange(draft.copy(tempHp = it)) }
             }
         }
+        item { SectionHeader("Ability scores") }
         item {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 NumberField("STR", draft.strength, Modifier.weight(1f)) { onChange(draft.copy(strength = it)) }
@@ -347,40 +368,46 @@ internal fun CharacterSheetEditor(
                 NumberField("CHA", draft.charisma, Modifier.weight(1f)) { onChange(draft.copy(charisma = it)) }
             }
         }
+        item { SectionHeader("Gold") }
         item {
             NumberField("Gold (gp)", draft.gold, Modifier.fillMaxWidth()) { onChange(draft.copy(gold = it)) }
         }
         item {
-            Text("Conditions", style = MaterialTheme.typography.labelLarge)
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                val selected = draft.conditions.orEmpty()
-                STANDARD_CONDITIONS.forEach { condition ->
-                    FilterChip(
-                        selected = condition in selected,
-                        onClick = {
-                            onChange(draft.copy(conditions = if (condition in selected) selected - condition else selected + condition))
-                        },
-                        label = { Text(condition) }
-                    )
+            Column {
+                SectionHeader("Conditions")
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    val selected = draft.conditions.orEmpty()
+                    STANDARD_CONDITIONS.forEach { condition ->
+                        AppChip(
+                            label = condition,
+                            selected = condition in selected,
+                            onClick = {
+                                onChange(draft.copy(conditions = if (condition in selected) selected - condition else selected + condition))
+                            }
+                        )
+                    }
                 }
             }
         }
+        item { SectionHeader("Notes") }
         item {
             OutlinedTextField(
                 value = draft.notes.orEmpty(),
                 onValueChange = { onChange(draft.copy(notes = it)) },
                 label = { Text("Notes") },
                 minLines = 3,
+                shape = RoundedCornerShape(12.dp),
+                colors = appFieldColors(),
                 modifier = Modifier.fillMaxWidth()
             )
         }
         if (message != null) {
-            item { Text(message, color = MaterialTheme.colorScheme.error) }
+            item { Text(message, color = AppColors.Error, fontSize = 14.sp) }
         }
         item {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(bottom = 16.dp)) {
-                OutlinedButton(onClick = onCancel, modifier = Modifier.weight(1f)) { Text("Cancel") }
-                ElevatedButton(onClick = onSave, modifier = Modifier.weight(1f)) { Text("Save") }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 8.dp, bottom = 16.dp)) {
+                SecondaryButton("Cancel", onClick = onCancel, modifier = Modifier.weight(1f))
+                PrimaryButton("Save", onClick = onSave, modifier = Modifier.weight(1f))
             }
         }
     }
@@ -389,15 +416,14 @@ internal fun CharacterSheetEditor(
 /** A whole-number field. Clearing it gives 0; the server rejects values outside the allowed range with a message. */
 @Composable
 private fun NumberField(label: String, value: Int, modifier: Modifier, onValue: (Int) -> Unit) {
-    OutlinedTextField(
+    AppTextField(
         value = value.toString(),
         onValueChange = { text ->
             val digits = text.filter { it.isDigit() }.take(4)
             onValue(digits.toIntOrNull() ?: 0)
         },
-        label = { Text(label) },
-        singleLine = true,
-        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+        label = label,
+        keyboardType = KeyboardType.Number,
         modifier = modifier
     )
 }
@@ -408,7 +434,7 @@ private val previewSheet = CharacterSheet(
     charisma = 17, gold = 42, conditions = listOf("Poisoned"), notes = "Owes Bob 5gp", exists = true
 )
 
-@Preview(showBackground = true, name = "Character sheet - player")
+@Preview(showBackground = true, backgroundColor = 0xFF17111C, name = "Character sheet - player")
 @Composable
 internal fun CharacterSheetPlayerPreview() {
     DndApplicationTheme {
@@ -416,7 +442,7 @@ internal fun CharacterSheetPlayerPreview() {
     }
 }
 
-@Preview(showBackground = true, name = "Character sheet - editing")
+@Preview(showBackground = true, backgroundColor = 0xFF17111C, name = "Character sheet - editing")
 @Composable
 internal fun CharacterSheetEditorPreview() {
     DndApplicationTheme {

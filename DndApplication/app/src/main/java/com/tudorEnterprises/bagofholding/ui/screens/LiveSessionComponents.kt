@@ -25,18 +25,19 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.tudorEnterprises.bagofholding.dataModels.Attendee
 import com.tudorEnterprises.bagofholding.objects.LiveSessionLogic
+import com.tudorEnterprises.bagofholding.ui.theme.AppColors
 import com.tudorEnterprises.bagofholding.ui.theme.DndApplicationTheme
 
-private val Healthy = Color(0xFF1F8A4C)
-private val Hurt = Color(0xFFC96A12)
+/** Green above half HP, orange above a quarter, red below. */
+internal fun hpColor(current: Int, max: Int): Color = when (LiveSessionLogic.hpBand(current, max)) {
+    LiveSessionLogic.HpBand.HEALTHY -> AppColors.Healthy
+    LiveSessionLogic.HpBand.HURT -> AppColors.Hurt
+    LiveSessionLogic.HpBand.CRITICAL -> AppColors.Error
+}
 
 @Composable
 internal fun HpBar(current: Int, max: Int, modifier: Modifier = Modifier) {
-    val colour = when (LiveSessionLogic.hpBand(current, max)) {
-        LiveSessionLogic.HpBand.HEALTHY -> Healthy
-        LiveSessionLogic.HpBand.HURT -> Hurt
-        LiveSessionLogic.HpBand.CRITICAL -> MaterialTheme.colorScheme.error
-    }
+    val colour = hpColor(current, max)
     Box(
         modifier
             .fillMaxWidth()
