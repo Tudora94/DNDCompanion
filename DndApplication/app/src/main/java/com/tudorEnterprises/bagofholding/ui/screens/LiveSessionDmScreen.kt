@@ -1,10 +1,13 @@
 package com.tudorEnterprises.bagofholding.ui.screens
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -15,11 +18,11 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -28,6 +31,8 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Tab
 import androidx.compose.material3.TabRow
+import androidx.compose.material3.TabRowDefaults
+import androidx.compose.material3.TabRowDefaults.tabIndicatorOffset
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -41,32 +46,42 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
-import com.tudorEnterprises.bagofholding.networking.PrepHttp
-import com.tudorEnterprises.bagofholding.dataModels.PreparedEncounter
 import com.tudorEnterprises.bagofholding.constants.LIVE_POLL_MS
-import com.tudorEnterprises.bagofholding.constants.inventoryItemRoute
 import com.tudorEnterprises.bagofholding.constants.UserRole
+import com.tudorEnterprises.bagofholding.constants.inventoryItemRoute
 import com.tudorEnterprises.bagofholding.dataModels.Attendee
 import com.tudorEnterprises.bagofholding.dataModels.LiveSessionState
+import com.tudorEnterprises.bagofholding.dataModels.PreparedEncounter
 import com.tudorEnterprises.bagofholding.dataModels.SessionItem
 import com.tudorEnterprises.bagofholding.dataModels.responses.EndSessionResponse
 import com.tudorEnterprises.bagofholding.networking.JournalHttp
+import com.tudorEnterprises.bagofholding.networking.PrepHttp
 import com.tudorEnterprises.bagofholding.networking.SessionHttp
 import com.tudorEnterprises.bagofholding.objects.LiveSessionLogic
+import com.tudorEnterprises.bagofholding.ui.components.AppCard
+import com.tudorEnterprises.bagofholding.ui.components.BodyText
+import com.tudorEnterprises.bagofholding.ui.components.EmptyState
+import com.tudorEnterprises.bagofholding.ui.components.MutedText
+import com.tudorEnterprises.bagofholding.ui.components.PrimaryButton
+import com.tudorEnterprises.bagofholding.ui.components.SecondaryButton
+import com.tudorEnterprises.bagofholding.ui.components.SectionHeader
+import com.tudorEnterprises.bagofholding.ui.components.appFieldColors
 import com.tudorEnterprises.bagofholding.ui.navigation.GetAppBarTopLoggedIn
 import com.tudorEnterprises.bagofholding.ui.navigation.GetBottomAppBar
+import com.tudorEnterprises.bagofholding.ui.theme.AppColors
 import com.tudorEnterprises.bagofholding.ui.theme.DndApplicationTheme
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
+import com.tudorEnterprises.bagofholding.ui.theme.HeadingStyle
 import java.time.Instant
 import java.time.LocalDate
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 /**
- * The DM's table view for a live session: party cards with quick actions, loot to hand out, a long rest and the
+ * The GM's table view for a live session: party cards with quick actions, loot to hand out, a long rest and the
  * session log. On a tablet (600dp and wider) the party and loot sit beside the log; on a phone they are tabs.
  */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -126,28 +141,30 @@ fun LiveSessionDmScreen(navController: NavController, campaignId: Int) {
             snackbarHost = { SnackbarHost(snackbar) }
         ) { innerPadding ->
             Column(Modifier.padding(innerPadding).fillMaxSize()) {
-                Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    if (session != null) LivePill(Modifier.padding(end = 8.dp))
+                Row(
+                    Modifier.fillMaxWidth().background(AppColors.Card).padding(horizontal = 12.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    if (session != null) LivePill(Modifier.padding(end = 10.dp))
                     Column(Modifier.weight(1f)) {
-                        Text(session?.campaignName ?: "Live session", style = MaterialTheme.typography.titleLarge)
-                        Text(
-                            if (session != null) "Session ${session.sessionNumber}" else if (state == null) "Connecting…" else "No live session",
-                            style = MaterialTheme.typography.bodySmall
-                        )
+                        Text((session?.campaignName ?: "Live session").uppercase(), style = HeadingStyle.copy(fontSize = 18.sp))
+                        MutedText(if (session != null) "Session ${session.sessionNumber}" else if (state == null) "Connecting…" else "No live session")
                     }
                     if (session != null) {
-                        OutlinedButton(onClick = { confirmEnd = true }) { Text("End session") }
+                        OutlinedButton(
+                            onClick = { confirmEnd = true },
+                            border = BorderStroke(1.dp, AppColors.Outline),
+                            colors = ButtonDefaults.outlinedButtonColors(contentColor = AppColors.Text)
+                        ) { Text("End session") }
                     }
                 }
 
                 if (session == null) {
                     if (state != null && recap == null) {
-                        Text(
-                            "This campaign has no live session. Start one from the campaign screen.",
-                            fontStyle = FontStyle.Italic,
-                            modifier = Modifier.padding(12.dp)
-                        )
-                        TextButton(onClick = { navController.popBackStack() }, modifier = Modifier.padding(horizontal = 4.dp)) { Text("Back to the campaign") }
+                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                            EmptyState("This campaign has no live session. Start one from the campaign screen.")
+                            SecondaryButton("Back to the campaign", onClick = { navController.popBackStack() })
+                        }
                     }
                 } else {
                     BoxWithConstraints(Modifier.fillMaxSize()) {
@@ -184,10 +201,24 @@ fun LiveSessionDmScreen(navController: NavController, campaignId: Int) {
                             }
                         } else {
                             Column(Modifier.fillMaxSize()) {
-                                TabRow(selectedTabIndex = tab) {
+                                TabRow(
+                                    selectedTabIndex = tab,
+                                    containerColor = AppColors.Background,
+                                    contentColor = AppColors.Gold,
+                                    indicator = { positions ->
+                                        if (tab < positions.size) TabRowDefaults.SecondaryIndicator(Modifier.tabIndicatorOffset(positions[tab]), color = AppColors.Gold)
+                                    },
+                                    divider = { HorizontalDivider(color = AppColors.Border) }
+                                ) {
                                     listOf("Party", "Combat", "Loot").forEachIndexed { i, label ->
                                         val fighting = i == 1 && state?.encounter != null
-                                        Tab(selected = tab == i, onClick = { tab = i }, text = { Text(if (fighting) "$label •" else label) })
+                                        Tab(
+                                            selected = tab == i,
+                                            onClick = { tab = i },
+                                            selectedContentColor = AppColors.Gold,
+                                            unselectedContentColor = AppColors.Muted,
+                                            text = { Text(if (fighting) "$label •" else label, fontWeight = FontWeight.SemiBold) }
+                                        )
                                     }
                                 }
                                 LiveColumn(Modifier.weight(1f)) {
@@ -206,7 +237,7 @@ fun LiveSessionDmScreen(navController: NavController, campaignId: Int) {
 
         val selected = attendees.firstOrNull { it.characterId == selectedId }
         if (selected != null && session != null) {
-            ModalBottomSheet(onDismissRequest = { selectedId = null }) {
+            ModalBottomSheet(onDismissRequest = { selectedId = null }, containerColor = AppColors.Card) {
                 AttendeeActions(
                     attendee = selected,
                     loot = loot,
@@ -226,7 +257,7 @@ fun LiveSessionDmScreen(navController: NavController, campaignId: Int) {
 
         val monster = state?.encounter?.combatants.orEmpty().firstOrNull { it.id == selectedMonsterId && it.isMonster }
         if (monster != null && session != null) {
-            ModalBottomSheet(onDismissRequest = { selectedMonsterId = null }) {
+            ModalBottomSheet(onDismissRequest = { selectedMonsterId = null }, containerColor = AppColors.Card) {
                 MonsterActions(
                     monster = monster,
                     amount = amount,
@@ -319,49 +350,49 @@ private fun LiveColumn(modifier: Modifier, content: LazyListScope.() -> Unit) {
     LazyColumn(
         modifier = modifier.fillMaxSize().padding(horizontal = 12.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
+        contentPadding = PaddingValues(top = 4.dp, bottom = 16.dp),
         content = content
     )
 }
 
 private fun LazyListScope.sectionTitle(text: String) {
-    item { Text(text, style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 12.dp)) }
+    item { SectionHeader(text) }
 }
 
 private fun LazyListScope.partySection(attendees: List<Attendee>, onSelect: (Attendee) -> Unit) {
-    sectionTitle("Party · tap a character for quick actions")
+    sectionTitle("Party")
+    item { MutedText("Tap a character for quick actions.") }
     items(attendees, key = { "pc" + it.characterId }) { AttendeeCard(it, onClick = { onSelect(it) }) }
 }
 
 private fun LazyListScope.lootSection(loot: List<SessionItem>, attendees: List<Attendee>, onGive: (SessionItem, Attendee) -> Unit, onGiveAll: (SessionItem) -> Unit) {
     sectionTitle("Loot")
     if (loot.isEmpty()) {
-        item { Text("No unassigned items. Create items from the campaign's inventory.", fontStyle = FontStyle.Italic, style = MaterialTheme.typography.bodyMedium) }
+        item { EmptyState("No unassigned items. Create items from the campaign's inventory.") }
     }
     items(loot, key = { "loot" + it.id }) { item -> LootRow(item, attendees, onGive, onGiveAll) }
     if (loot.isNotEmpty()) {
-        item { Text("Give to everyone hands each player at the table their own copy.", style = MaterialTheme.typography.bodySmall) }
+        item { MutedText("Give to everyone hands each player at the table their own copy.") }
     }
 }
 
 @Composable
 private fun LootRow(item: SessionItem, attendees: List<Attendee>, onGive: (SessionItem, Attendee) -> Unit, onGiveAll: (SessionItem) -> Unit) {
     var picking by remember { mutableStateOf(false) }
-    Card(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(12.dp)) {
-            Text(item.name, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
-            Text(LiveSessionLogic.lootLabel(item.itemType, item.sectionCount), style = MaterialTheme.typography.bodySmall)
-            if (!item.preparedFor.isNullOrBlank()) Text("From: ${item.preparedFor}", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 8.dp)) {
-                Box {
-                    OutlinedButton(onClick = { picking = true }) { Text("Give to…") }
-                    DropdownMenu(expanded = picking, onDismissRequest = { picking = false }) {
-                        attendees.forEach { who ->
-                            DropdownMenuItem(text = { Text(who.name) }, onClick = { picking = false; onGive(item, who) })
-                        }
+    AppCard(Modifier.fillMaxWidth()) {
+        Text(item.name, color = AppColors.Text, fontWeight = FontWeight.SemiBold, fontSize = 16.sp)
+        MutedText(LiveSessionLogic.lootLabel(item.itemType, item.sectionCount))
+        if (!item.preparedFor.isNullOrBlank()) Text("From: ${item.preparedFor}", fontSize = 13.sp, color = AppColors.Gold)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 8.dp)) {
+            Box(Modifier.weight(1f)) {
+                SecondaryButton("Give to…", onClick = { picking = true })
+                DropdownMenu(expanded = picking, onDismissRequest = { picking = false }, containerColor = AppColors.CardRaised) {
+                    attendees.forEach { who ->
+                        DropdownMenuItem(text = { Text(who.name) }, onClick = { picking = false; onGive(item, who) })
                     }
                 }
-                Button(onClick = { onGiveAll(item) }) { Text("Give to everyone") }
             }
+            PrimaryButton("Give to everyone", onClick = { onGiveAll(item) }, modifier = Modifier.weight(1f))
         }
     }
 }
@@ -369,12 +400,12 @@ private fun LootRow(item: SessionItem, attendees: List<Attendee>, onGive: (Sessi
 private fun LazyListScope.logSection(state: LiveSessionState?) {
     sectionTitle("Combat and session log · newest first")
     val events = state?.events.orEmpty()
-    if (events.isEmpty()) item { Text("Nothing yet.", fontStyle = FontStyle.Italic) }
+    if (events.isEmpty()) item { EmptyState("Nothing yet.") }
     items(events, key = { "ev" + it.id }) { e ->
         Row {
             val tag = LiveSessionLogic.roundTag(e.round)
-            if (tag.isNotEmpty()) Text(tag, style = MaterialTheme.typography.labelMedium, modifier = Modifier.width(48.dp).padding(top = 2.dp))
-            Text(e.text, style = MaterialTheme.typography.bodyMedium)
+            if (tag.isNotEmpty()) Text(tag, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = AppColors.Gold, modifier = Modifier.width(48.dp).padding(top = 2.dp))
+            BodyText(e.text)
         }
     }
     item { Box(Modifier.padding(bottom = 16.dp)) }
@@ -395,35 +426,36 @@ internal fun AttendeeActions(
 ) {
     LazyColumn(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         item {
-            Text(attendee.name, style = MaterialTheme.typography.titleLarge)
-            Text(
-                "Lvl ${attendee.level} ${attendee.className.orEmpty()} · AC ${attendee.armorClass} · " +
-                    LiveSessionLogic.hpText(attendee.currentHp, attendee.maxHp, attendee.tempHp),
-                style = MaterialTheme.typography.bodyMedium
-            )
-            HpBar(attendee.currentHp, attendee.maxHp, Modifier.padding(vertical = 6.dp))
+            Column {
+                Text(attendee.name.uppercase(), style = HeadingStyle.copy(fontSize = 20.sp))
+                MutedText(
+                    "Lvl ${attendee.level} ${attendee.className.orEmpty()} · AC ${attendee.armorClass} · " +
+                        LiveSessionLogic.hpText(attendee.currentHp, attendee.maxHp, attendee.tempHp)
+                )
+                HpBar(attendee.currentHp, attendee.maxHp, Modifier.padding(vertical = 6.dp))
+            }
         }
         item { AmountPad(amount, onAmount, onHp) }
         item { ConditionToggles(attendee.conditions, onCondition) }
-        item { Text("Items they hold", style = MaterialTheme.typography.labelLarge) }
+        item { SectionHeader("Items they hold") }
         val held = attendee.items.orEmpty()
-        if (held.isEmpty()) item { Text("Nothing yet.", fontStyle = FontStyle.Italic) }
+        if (held.isEmpty()) item { EmptyState("Nothing yet.") }
         items(held, key = { "held" + it.id }) { item ->
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text(item.name)
-                    Text(LiveSessionLogic.heldItemLabel(item.itemType, item.sectionCount), style = MaterialTheme.typography.bodySmall)
+                    BodyText(item.name)
+                    MutedText(LiveSessionLogic.heldItemLabel(item.itemType, item.sectionCount))
                 }
                 TextButton(onClick = { onOpenItem(item) }) { Text(if (item.sectionCount > 0) "Open to reveal" else "Open") }
             }
         }
-        item { Text("Give an item", style = MaterialTheme.typography.labelLarge) }
-        if (loot.isEmpty()) item { Text("No unassigned items.", fontStyle = FontStyle.Italic) }
+        item { SectionHeader("Give an item") }
+        if (loot.isEmpty()) item { EmptyState("No unassigned items.") }
         items(loot, key = { "give" + it.id }) { item ->
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text(item.name)
-                    Text(LiveSessionLogic.lootLabel(item.itemType, item.sectionCount), style = MaterialTheme.typography.bodySmall)
+                    BodyText(item.name)
+                    MutedText(LiveSessionLogic.lootLabel(item.itemType, item.sectionCount))
                 }
                 TextButton(onClick = { onGive(item) }) { Text("Give") }
             }
@@ -441,9 +473,9 @@ private fun RecapDialog(draft: EndSessionResponse, onSkip: () -> Unit, onSave: (
         title = { Text("Session recap") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("Drafted from tonight's events. Edit it, then save it to the campaign journal for everyone.", style = MaterialTheme.typography.bodySmall)
-                OutlinedTextField(value = title, onValueChange = { if (it.length <= 255) title = it }, label = { Text("Title") }, modifier = Modifier.fillMaxWidth())
-                OutlinedTextField(value = body, onValueChange = { body = it }, label = { Text("Recap") }, minLines = 6, modifier = Modifier.fillMaxWidth())
+                MutedText("Drafted from tonight's events. Edit it, then save it to the campaign journal for everyone.")
+                OutlinedTextField(value = title, onValueChange = { if (it.length <= 255) title = it }, label = { Text("Title") }, colors = appFieldColors(), modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(value = body, onValueChange = { body = it }, label = { Text("Recap") }, minLines = 6, colors = appFieldColors(), modifier = Modifier.fillMaxWidth())
             }
         },
         confirmButton = { Button(onClick = { onSave(title.trim(), body) }, enabled = title.isNotBlank()) { Text("Save to journal") } },

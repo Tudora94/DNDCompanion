@@ -3,6 +3,7 @@ package com.tudorEnterprises.bagofholding.ui.screens
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -11,9 +12,8 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
 import androidx.compose.material3.Checkbox
-import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
@@ -30,10 +30,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import com.tudorEnterprises.bagofholding.constants.ItemType
 import com.tudorEnterprises.bagofholding.dataModels.PreparedEncounter
@@ -43,16 +44,28 @@ import com.tudorEnterprises.bagofholding.networking.InventoryHttp
 import com.tudorEnterprises.bagofholding.networking.PrepHttp
 import com.tudorEnterprises.bagofholding.objects.LiveSessionLogic
 import com.tudorEnterprises.bagofholding.objects.LiveSessionLogic.MonsterDraft
+import com.tudorEnterprises.bagofholding.ui.components.AppCard
+import com.tudorEnterprises.bagofholding.ui.components.BodyText
+import com.tudorEnterprises.bagofholding.ui.components.EmptyState
+import com.tudorEnterprises.bagofholding.ui.components.InfoChip
+import com.tudorEnterprises.bagofholding.ui.components.MutedText
+import com.tudorEnterprises.bagofholding.ui.components.PrimaryButton
+import com.tudorEnterprises.bagofholding.ui.components.ScreenHeader
+import com.tudorEnterprises.bagofholding.ui.components.SectionHeader
+import com.tudorEnterprises.bagofholding.ui.components.appFieldColors
+import com.tudorEnterprises.bagofholding.ui.components.goldButtonColors
 import com.tudorEnterprises.bagofholding.ui.navigation.GetAppBarTopLoggedIn
 import com.tudorEnterprises.bagofholding.ui.navigation.GetBottomAppBar
+import com.tudorEnterprises.bagofholding.ui.theme.AppColors
 import com.tudorEnterprises.bagofholding.ui.theme.DndApplicationTheme
+import com.tudorEnterprises.bagofholding.ui.theme.HeadingStyle
 import kotlinx.coroutines.launch
 
 /** An unassigned campaign item that can be set aside as loot. */
 internal data class LootChoice(val itemId: Int, val name: String, val itemType: Int)
 
 /**
- * The DM's prepared encounters for a campaign: fights built ahead of a session (monsters, notes and loot to hand out
+ * The GM's prepared encounters for a campaign: fights built ahead of a session (monsters, notes and loot to hand out
  * afterwards). In a live session, "Start combat" offers these.
  */
 @Composable
@@ -84,18 +97,14 @@ fun PreparedEncountersScreen(navController: NavController, campaignId: Int, camp
             snackbarHost = { SnackbarHost(snackbar) }
         ) { innerPadding ->
             Column(Modifier.padding(innerPadding).fillMaxSize()) {
-                Text("Prepared encounters", style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(start = 12.dp, top = 16.dp, end = 12.dp))
-                Text(campaignName, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(horizontal = 12.dp))
+                ScreenHeader("Prepared encounters", subtitle = campaignName, modifier = Modifier.padding(horizontal = 16.dp))
                 PreparedEncounterList(
                     encounters = encounters,
                     onEdit = { editing = it },
                     onDelete = { confirmDelete = it },
                     modifier = Modifier.weight(1f)
                 )
-                Button(
-                    onClick = { editing = PreparedEncounter(0, campaignId, "") },
-                    modifier = Modifier.fillMaxWidth().padding(16.dp)
-                ) { Text("New encounter") }
+                PrimaryButton("New encounter", onClick = { editing = PreparedEncounter(0, campaignId, "") }, modifier = Modifier.padding(16.dp))
             }
         }
 
@@ -120,7 +129,7 @@ fun PreparedEncountersScreen(navController: NavController, campaignId: Int, camp
                 title = { Text("Delete ${e.name}?") },
                 text = { Text("Its loot goes back to the campaign's unassigned items.") },
                 confirmButton = {
-                    Button(onClick = {
+                    Button(colors = goldButtonColors(), onClick = {
                         confirmDelete = null
                         scope.launch { http.delete(e.id)?.let { snackbar.showSnackbar(it) }; refresh() }
                     }) { Text("Delete") }
@@ -133,27 +142,29 @@ fun PreparedEncountersScreen(navController: NavController, campaignId: Int, camp
 
 @Composable
 internal fun PreparedEncounterList(encounters: List<PreparedEncounter>?, onEdit: (PreparedEncounter) -> Unit, onDelete: (PreparedEncounter) -> Unit, modifier: Modifier = Modifier) {
-    LazyColumn(modifier.fillMaxWidth().padding(horizontal = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    LazyColumn(
+        modifier.fillMaxWidth(),
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
         when {
-            encounters == null -> item { Text("Loading…", modifier = Modifier.padding(top = 12.dp)) }
+            encounters == null -> item { MutedText("Loading…") }
             encounters.isEmpty() -> item {
-                Text("Nothing prepared yet. Build a fight before the session and start it in one tap at the table.", fontStyle = FontStyle.Italic, modifier = Modifier.padding(top = 12.dp))
+                EmptyState("Nothing prepared yet. Build a fight before the session and start it in one tap at the table.")
             }
         }
         items(encounters.orEmpty(), key = { it.id }) { e ->
-            Card(Modifier.fillMaxWidth().clickable { onEdit(e) }) {
-                Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(e.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-                        if (e.timesRun > 0) Text("Run ${e.timesRun}×", style = MaterialTheme.typography.labelMedium)
-                    }
-                    Text(LiveSessionLogic.monsterSummary(e.monsters), style = MaterialTheme.typography.bodyMedium)
-                    if (!e.loot.isNullOrEmpty()) Text("Loot: " + e.loot.joinToString(", ") { it.name }, style = MaterialTheme.typography.bodySmall)
-                    if (!e.notes.isNullOrBlank()) Text(e.notes, style = MaterialTheme.typography.bodySmall, fontStyle = FontStyle.Italic)
-                    Row {
-                        TextButton(onClick = { onEdit(e) }) { Text("Edit") }
-                        TextButton(onClick = { onDelete(e) }) { Text("Delete", color = MaterialTheme.colorScheme.error) }
-                    }
+            AppCard(Modifier.fillMaxWidth(), onClick = { onEdit(e) }, role = Role.Button) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(e.name.uppercase(), style = HeadingStyle.copy(fontSize = 16.sp), modifier = Modifier.weight(1f))
+                    if (e.timesRun > 0) InfoChip("Run ${e.timesRun}×", color = AppColors.Muted)
+                }
+                BodyText(LiveSessionLogic.monsterSummary(e.monsters), Modifier.padding(top = 4.dp))
+                if (!e.loot.isNullOrEmpty()) Text("Loot: " + e.loot.joinToString(", ") { it.name }, fontSize = 13.sp, color = AppColors.Gold)
+                if (!e.notes.isNullOrBlank()) MutedText(e.notes)
+                Row {
+                    TextButton(onClick = { onEdit(e) }) { Text("Edit", color = AppColors.Gold) }
+                    TextButton(onClick = { onDelete(e) }) { Text("Delete", color = AppColors.Error) }
                 }
             }
         }
@@ -178,27 +189,31 @@ private fun PreparedEncounterDialog(
         title = { Text(if (initial.id == 0) "New encounter" else "Edit encounter") },
         text = {
             LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                item { OutlinedTextField(value = name, onValueChange = { name = it.take(100) }, label = { Text("Name (e.g. Drowned Crypt)") }, singleLine = true, modifier = Modifier.fillMaxWidth()) }
-                item { OutlinedTextField(value = notes, onValueChange = { notes = it }, label = { Text("Notes for you") }, minLines = 2, modifier = Modifier.fillMaxWidth()) }
-                item { Text("Monsters", style = MaterialTheme.typography.labelLarge) }
+                item { OutlinedTextField(value = name, onValueChange = { name = it.take(100) }, label = { Text("Name (e.g. Drowned Crypt)") }, singleLine = true, colors = appFieldColors(), modifier = Modifier.fillMaxWidth()) }
+                item { OutlinedTextField(value = notes, onValueChange = { notes = it }, label = { Text("Notes for you") }, minLines = 2, colors = appFieldColors(), modifier = Modifier.fillMaxWidth()) }
+                item { SectionHeader("Monsters") }
                 monsterRowsEditor(rows, onRows = { rows = it }, minRows = 0)
-                item { Text("Loot to hand out afterwards", style = MaterialTheme.typography.labelLarge) }
-                if (lootChoices.isEmpty()) item { Text("No unassigned items. Create items from the campaign's inventory first.", style = MaterialTheme.typography.bodySmall) }
+                item { SectionHeader("Loot to hand out afterwards") }
+                if (lootChoices.isEmpty()) item { MutedText("No unassigned items. Create items from the campaign's inventory first.") }
                 items(lootChoices, key = { "loot" + it.itemId }) { choice ->
                     val on = choice.itemId in chosenLoot
                     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().clickable { chosenLoot = if (on) chosenLoot - choice.itemId else chosenLoot + choice.itemId }) {
-                        Checkbox(checked = on, onCheckedChange = { chosenLoot = if (it) chosenLoot + choice.itemId else chosenLoot - choice.itemId })
+                        Checkbox(
+                            checked = on,
+                            onCheckedChange = { chosenLoot = if (it) chosenLoot + choice.itemId else chosenLoot - choice.itemId },
+                            colors = CheckboxDefaults.colors(checkedColor = AppColors.Gold, checkmarkColor = AppColors.OnGold, uncheckedColor = AppColors.Outline)
+                        )
                         Column {
-                            Text(choice.name)
-                            Text(ItemType.fromValue(choice.itemType).label, style = MaterialTheme.typography.bodySmall)
+                            BodyText(choice.name)
+                            MutedText(ItemType.fromValue(choice.itemType).label)
                         }
                     }
                 }
-                error?.let { item { Text(it, color = MaterialTheme.colorScheme.error) } }
+                error?.let { item { Text(it, color = AppColors.Error) } }
             }
         },
         confirmButton = {
-            Button(onClick = {
+            Button(colors = goldButtonColors(), onClick = {
                 val parsed = rows.filter { it.name.isNotBlank() || it.hp.isNotBlank() }.map { LiveSessionLogic.parseMonster(it) }
                 val firstError = parsed.firstNotNullOfOrNull { it.second }
                 when {
@@ -221,22 +236,20 @@ internal fun StartCombatChooser(encounters: List<PreparedEncounter>, onPrepared:
         text = {
             LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 items(encounters, key = { it.id }) { e ->
-                    Card(Modifier.fillMaxWidth().clickable { onPrepared(e) }) {
-                        Column(Modifier.padding(12.dp)) {
-                            Text(e.name, fontWeight = FontWeight.SemiBold)
-                            Text(LiveSessionLogic.monsterSummary(e.monsters), style = MaterialTheme.typography.bodySmall)
-                            if (!e.notes.isNullOrBlank()) Text(e.notes, style = MaterialTheme.typography.bodySmall, fontStyle = FontStyle.Italic)
-                        }
+                    AppCard(Modifier.fillMaxWidth(), onClick = { onPrepared(e) }, role = Role.Button) {
+                        Text(e.name, fontWeight = FontWeight.SemiBold, color = AppColors.Text)
+                        MutedText(LiveSessionLogic.monsterSummary(e.monsters))
+                        if (!e.notes.isNullOrBlank()) MutedText(e.notes)
                     }
                 }
             }
         },
-        confirmButton = { Button(onClick = onCustom) { Text("Custom fight…") } },
+        confirmButton = { Button(onClick = onCustom, colors = goldButtonColors()) { Text("Custom fight…") } },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } }
     )
 }
 
-@Preview(showBackground = true, name = "Prepared encounters")
+@Preview(showBackground = true, backgroundColor = 0xFF17111C, name = "Prepared encounters")
 @Composable
 internal fun PreparedEncounterListPreview() {
     DndApplicationTheme {

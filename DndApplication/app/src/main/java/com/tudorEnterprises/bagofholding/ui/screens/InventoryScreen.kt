@@ -6,7 +6,6 @@ import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -14,10 +13,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.ElevatedButton
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -39,17 +34,20 @@ import com.tudorEnterprises.bagofholding.dataStorage.tables.InventoryItemData
 import com.tudorEnterprises.bagofholding.networking.InventoryHttp
 import com.tudorEnterprises.bagofholding.objects.InventoryItem
 import com.tudorEnterprises.bagofholding.services.GenericRefreshService
+import com.tudorEnterprises.bagofholding.ui.components.EmptyState
+import com.tudorEnterprises.bagofholding.ui.components.PrimaryButton
+import com.tudorEnterprises.bagofholding.ui.components.ScreenHeader
 import com.tudorEnterprises.bagofholding.ui.dialogs.CreateInventoryItemDialog
 import com.tudorEnterprises.bagofholding.ui.navigation.GetAppBarTopLoggedIn
 import com.tudorEnterprises.bagofholding.ui.navigation.GetBottomAppBar
 import com.tudorEnterprises.bagofholding.ui.navigation.GetInventoryButton
 import com.tudorEnterprises.bagofholding.ui.theme.DndApplicationTheme
+import java.time.Instant
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.time.Instant
 
 @Composable
 fun GetCampaignInventoryScreen(
@@ -112,13 +110,8 @@ fun GetCampaignInventoryScreen(
                     .padding(innerPadding)
                     .fillMaxWidth()
                     .fillMaxHeight(),
-                horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                Text(
-                    style = MaterialTheme.typography.titleLarge,
-                    modifier = Modifier.padding(top = 16.dp),
-                    text = "Inventory for $name",
-                )
+                ScreenHeader("Inventory", subtitle = name, modifier = Modifier.padding(horizontal = 16.dp))
 
                 LazyColumn(
                     modifier = Modifier
@@ -127,6 +120,14 @@ fun GetCampaignInventoryScreen(
                     contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
+                    if (inventory.isEmpty()) {
+                        item {
+                            EmptyState(
+                                if (userRole == UserRole.DUNGEON_MASTER.role) "No items yet. Create one below."
+                                else "No items yet. Your GM hands them out."
+                            )
+                        }
+                    }
                     items(inventory) { item ->
                         GetInventoryButton(
                             item,
@@ -142,7 +143,7 @@ fun GetCampaignInventoryScreen(
                     }
                 }
 
-                // CreateInventoryItemButton at the bottom of the screen
+                // The create button sits at the bottom of the screen
                 Column(
                     Modifier
                         .fillMaxWidth()
@@ -150,7 +151,7 @@ fun GetCampaignInventoryScreen(
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     if( userRole == UserRole.DUNGEON_MASTER.role) {
-                        CreateInventoryItemButton { showDialog = true }
+                        PrimaryButton("Create item", onClick = { showDialog = true })
                     }
                 }
             }
@@ -171,32 +172,6 @@ fun GetCampaignInventoryScreen(
 
     }
 
-}
-
-@Composable
-fun CreateInventoryItemButton(onClick: () -> Unit) {
-
-    ElevatedButton(
-        onClick = onClick,
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(top = 4.dp, bottom = 4.dp, start = 30.dp, end = 30.dp)
-            .height(60.dp),
-        shape = RoundedCornerShape(25),
-        elevation = ButtonDefaults.elevatedButtonElevation(3.dp),
-    ) {
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(4.dp),
-        ) {
-            Row {
-                Text(
-                    text = "Create Inventory Item",
-                    style = MaterialTheme.typography.headlineMedium,
-                )
-            }
-        }
-    }
 }
 
 private fun launchInventoryItemCreation(

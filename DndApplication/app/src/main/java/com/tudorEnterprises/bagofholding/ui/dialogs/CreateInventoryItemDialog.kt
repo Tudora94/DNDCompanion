@@ -3,6 +3,8 @@ package com.tudorEnterprises.bagofholding.ui.dialogs
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -11,11 +13,9 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.ElevatedButton
-import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -33,7 +33,15 @@ import androidx.compose.ui.unit.dp
 import com.tudorEnterprises.bagofholding.constants.ItemType
 import com.tudorEnterprises.bagofholding.dataModels.requests.NewItemSection
 import com.tudorEnterprises.bagofholding.objects.InventoryItem
+import com.tudorEnterprises.bagofholding.ui.components.AppChip
+import com.tudorEnterprises.bagofholding.ui.components.MutedText
+import com.tudorEnterprises.bagofholding.ui.components.SectionHeader
+import com.tudorEnterprises.bagofholding.ui.components.appFieldColors
+import com.tudorEnterprises.bagofholding.ui.components.goldButtonColors
+import com.tudorEnterprises.bagofholding.ui.theme.AppColors
+import com.tudorEnterprises.bagofholding.ui.theme.DndApplicationTheme
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun CreateInventoryItemDialog(
     onDismiss: () -> Unit,
@@ -46,7 +54,7 @@ fun CreateInventoryItemDialog(
     AlertDialog(
         onDismissRequest = { onDismiss() },
         confirmButton = {
-            ElevatedButton(onClick = {
+            Button(colors = goldButtonColors(), onClick = {
                 onConfirm(inventoryItem)
                 keyboardController?.hide()
                 focusManager.clearFocus()
@@ -64,12 +72,12 @@ fun CreateInventoryItemDialog(
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     item {
-                        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             ItemType.entries.forEach { type ->
-                                FilterChip(
+                                AppChip(
+                                    label = type.label,
                                     selected = inventoryItem.itemType == type,
-                                    onClick = { inventoryItem = inventoryItem.copy(itemType = type) },
-                                    label = { Text(type.label) }
+                                    onClick = { inventoryItem = inventoryItem.copy(itemType = type) }
                                 )
                             }
                         }
@@ -82,7 +90,8 @@ fun CreateInventoryItemDialog(
                                     inventoryItem = inventoryItem.copy(name = it)
                                 }
                             },
-                            label = { Text("Item Name") },
+                            label = { Text("Item name") },
+                            colors = appFieldColors(),
                             modifier = Modifier.fillMaxWidth()
                         )
                     }
@@ -94,7 +103,8 @@ fun CreateInventoryItemDialog(
                                     inventoryItem = inventoryItem.copy(description = it)
                                 }
                             },
-                            label = { Text("Item Description") },
+                            label = { Text("Description") },
+                            colors = appFieldColors(),
                             modifier = Modifier.fillMaxWidth()
                         )
                     }
@@ -102,17 +112,15 @@ fun CreateInventoryItemDialog(
                         OutlinedTextField(
                             value = inventoryItem.detail,
                             onValueChange = { inventoryItem = inventoryItem.copy(detail = it) },
-                            label = { Text("Item Details") },
+                            label = { Text("Details") },
+                            colors = appFieldColors(),
                             modifier = Modifier.fillMaxWidth()
                         )
                     }
                     item {
                         Column {
-                            Text("Secret sections", style = MaterialTheme.typography.labelLarge)
-                            Text(
-                                "Hidden from players until you reveal them from the item's page.",
-                                style = MaterialTheme.typography.bodySmall
-                            )
+                            SectionHeader("Secret sections")
+                            MutedText("Hidden from players until you reveal them from the item's page.")
                         }
                     }
                     itemsIndexed(inventoryItem.sections) { index, section ->
@@ -142,7 +150,7 @@ fun CreateInventoryItemDialog(
 
         },
         dismissButton = {
-            ElevatedButton(onClick = {
+            TextButton(onClick = {
                 keyboardController?.hide()
                 focusManager.clearFocus()
                 onDismiss()
@@ -166,16 +174,18 @@ private fun SecretSectionFields(
                 value = section.title,
                 onValueChange = { if (it.length <= 255) onChange(section.copy(title = it)) },
                 label = { Text("Title (e.g. Curse)") },
+                colors = appFieldColors(),
                 modifier = Modifier.weight(1f)
             )
             IconButton(onClick = onRemove) {
-                Icon(imageVector = Icons.Default.Delete, contentDescription = "Remove section")
+                Icon(imageVector = Icons.Default.Delete, contentDescription = "Remove section", tint = AppColors.Muted)
             }
         }
         OutlinedTextField(
             value = section.body,
             onValueChange = { onChange(section.copy(body = it)) },
             label = { Text("What it reveals") },
+            colors = appFieldColors(),
             modifier = Modifier.fillMaxWidth()
         )
     }
@@ -184,5 +194,5 @@ private fun SecretSectionFields(
 @Preview
 @Composable
 private fun GetCampaignDialog() {
-    CreateInventoryItemDialog({}, {})
+    DndApplicationTheme { CreateInventoryItemDialog({}, {}) }
 }

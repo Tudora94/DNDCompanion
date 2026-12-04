@@ -2,42 +2,39 @@ package com.tudorEnterprises.bagofholding.ui.screens
 
 import android.content.Context
 import android.util.Log
-import androidx.compose.runtime.rememberCoroutineScope
 import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Card
-import androidx.compose.material3.ElevatedButton
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Switch
-import androidx.compose.material3.TextButton
+import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
-import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextField
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -45,30 +42,39 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
 import com.tudorEnterprises.bagofholding.constants.ItemType
 import com.tudorEnterprises.bagofholding.constants.UserRole
 import com.tudorEnterprises.bagofholding.dataModels.responses.ItemSectionResponse
-import com.tudorEnterprises.bagofholding.dataStorage.tables.sections
-import com.tudorEnterprises.bagofholding.services.GenericRefreshService
 import com.tudorEnterprises.bagofholding.dataStorage.CampaignCharacterSqlActivity
 import com.tudorEnterprises.bagofholding.dataStorage.InventorySqlActivity
 import com.tudorEnterprises.bagofholding.dataStorage.tables.CampaignCharactersData
 import com.tudorEnterprises.bagofholding.dataStorage.tables.InventoryItemData
+import com.tudorEnterprises.bagofholding.dataStorage.tables.sections
 import com.tudorEnterprises.bagofholding.networking.InventoryHttp
+import com.tudorEnterprises.bagofholding.services.GenericRefreshService
+import com.tudorEnterprises.bagofholding.ui.components.AppCard
+import com.tudorEnterprises.bagofholding.ui.components.BodyText
+import com.tudorEnterprises.bagofholding.ui.components.MutedText
+import com.tudorEnterprises.bagofholding.ui.components.ScreenHeader
+import com.tudorEnterprises.bagofholding.ui.components.SectionHeader
+import com.tudorEnterprises.bagofholding.ui.components.appFieldColors
+import com.tudorEnterprises.bagofholding.ui.components.goldButtonColors
 import com.tudorEnterprises.bagofholding.ui.navigation.GetAppBarTopLoggedIn
 import com.tudorEnterprises.bagofholding.ui.navigation.GetBottomAppBar
+import com.tudorEnterprises.bagofholding.ui.theme.AppColors
 import com.tudorEnterprises.bagofholding.ui.theme.DndApplicationTheme
+import com.tudorEnterprises.bagofholding.ui.theme.HeadingStyle
+import java.time.Instant
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import java.time.Instant
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -122,29 +128,12 @@ fun GetInventoryItemScreen(
                     .padding(innerPadding)
                     .fillMaxWidth()
                     .fillMaxHeight(),
-                horizontalAlignment = Alignment.CenterHorizontally
             ) {
-//                Column(
-//                    modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
-//                    horizontalAlignment = Alignment.Start
-//                ) {
-//                    Text(
-//                        text = "Inventory Item",
-//                        style = MaterialTheme.typography.labelLarge,
-//                        modifier = Modifier.padding(top = 8.dp)
-//                    )
-//                }
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 8.dp),
-                ) {
-                    Text(
-                        text = ItemType.fromValue(inventory?.itemType ?: 0).label,
-                        style = MaterialTheme.typography.titleLarge,
-                        modifier = Modifier.padding(top = 16.dp)
-                    )
-                }
+                ScreenHeader(
+                    title = inventory?.itemName.orEmpty().ifBlank { "Item" },
+                    subtitle = ItemType.fromValue(inventory?.itemType ?: 0).label,
+                    modifier = Modifier.padding(horizontal = 16.dp)
+                )
                 if (userRole == UserRole.DUNGEON_MASTER.role) //will only display if the user is a DM
                 {
                     // Fetch the list of characters for the campaign
@@ -165,38 +154,30 @@ fun GetInventoryItemScreen(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 8.dp),
+                            .padding(horizontal = 16.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text(
-                            text = "Assigned to:",
-                            maxLines = 1,
-                            modifier = Modifier
-                                .weight(5f),
-                            style = MaterialTheme.typography.headlineMedium,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                        Spacer(modifier = Modifier.weight(1f))
-
                         ExposedDropdownMenuBox(
                             expanded = expanded,
                             onExpandedChange = { expanded = !expanded },
-                            modifier = Modifier.weight(6f)
+                            modifier = Modifier.fillMaxWidth()
                         ) {
-                            TextField(
+                            OutlinedTextField(
                                 value = getCurrentCharacterName(characterId, selectedOption,  charactersWithDefault) ?: "None",
                                 onValueChange = {},
                                 readOnly = true,
-                                label = { Text("Select player") },
+                                label = { Text("Assigned to") },
                                 trailingIcon = {
                                     ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded)
                                 },
-                                modifier = Modifier.menuAnchor()
+                                colors = appFieldColors(),
+                                modifier = Modifier.menuAnchor().fillMaxWidth()
                             )
 
                             ExposedDropdownMenu(
                                 expanded = expanded,
-                                onDismissRequest = { expanded = false }
+                                onDismissRequest = { expanded = false },
+                                containerColor = AppColors.CardRaised
                             ) {
                                 charactersWithDefault.forEach { option ->
                                     DropdownMenuItem(
@@ -230,75 +211,30 @@ fun GetInventoryItemScreen(
                                 }
                             },
                             modifier = Modifier.padding(horizontal = 8.dp)
-                        ) { Text("Give a copy to everyone in the campaign") }
+                        ) { Text("Give a copy to everyone in the campaign", color = AppColors.Gold) }
                     }
                 }
                 LazyColumn(
                     modifier = Modifier
                         .weight(1f)
-                        .fillMaxWidth()
+                        .fillMaxWidth(),
+                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    item {
-                        Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 8.dp),
-                            horizontalAlignment = Alignment.Start
-                        ) {
-                            Text(
-                                text = "Item Name",
-                                style = MaterialTheme.typography.labelLarge,
-                                modifier = Modifier.padding(top = 8.dp, bottom = 8.dp)
-                            )
-
-                            Text(
-                                text = inventory?.itemName ?: "",
-                                style = MaterialTheme.typography.bodyMedium,
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-                            )
-                            Spacer(modifier = Modifier.height(16.dp))
+                    if (!inventory?.description.isNullOrBlank()) {
+                        item {
+                            AppCard(Modifier.fillMaxWidth()) {
+                                SectionHeader("Description")
+                                BodyText(inventory?.description.orEmpty())
+                            }
                         }
                     }
-                    item {
-                        Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 8.dp),
-                            horizontalAlignment = Alignment.Start
-                        ) {
-                            Text(
-                                text = "Item Description",
-                                style = MaterialTheme.typography.labelLarge,
-                                modifier = Modifier.padding(top = 8.dp, bottom = 8.dp)
-                            )
-
-                            Text(
-                                text = inventory?.description ?: "",
-                                style = MaterialTheme.typography.bodyMedium,
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-                            )
-                            Spacer(modifier = Modifier.height(16.dp))
-                        }
-                    }
-                    item {
-                        Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 8.dp),
-                            horizontalAlignment = Alignment.Start
-                        ) {
-                            Text(
-                                text = "Item Details",
-                                style = MaterialTheme.typography.labelLarge,
-                                modifier = Modifier.padding(top = 8.dp, bottom = 8.dp)
-                            )
-
-                            Text(
-                                text = parseStyledText(inventory?.detail?:""),     //inventory?.detail?.replace("\\n", "\n") ?: "",
-                                style = MaterialTheme.typography.bodyMedium,
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-                            )
-                            Spacer(modifier = Modifier.height(16.dp))
+                    if (!inventory?.detail.isNullOrBlank()) {
+                        item {
+                            AppCard(Modifier.fillMaxWidth()) {
+                                SectionHeader("Details")
+                                Text(parseStyledText(inventory?.detail.orEmpty()), color = AppColors.Text, fontSize = 15.sp)
+                            }
                         }
                     }
                     val sections = inventory?.sections() ?: emptyList()
@@ -320,11 +256,8 @@ fun GetInventoryItemScreen(
                     }
                     if (isDm && inventory != null && inventory?.itemId != 0) {
                         item {
-                            TextButton(
-                                onClick = { showAddSectionDialog = true },
-                                modifier = Modifier.padding(horizontal = 8.dp)
-                            ) {
-                                Text("+ Add secret section")
+                            TextButton(onClick = { showAddSectionDialog = true }) {
+                                Text("+ Add secret section", color = AppColors.Gold)
                             }
                         }
                     }
@@ -355,39 +288,43 @@ internal fun ItemSectionCard(
     onRevealChange: (Boolean) -> Unit,
     onDelete: () -> Unit
 ) {
-    Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 8.dp, vertical = 4.dp)
-    ) {
-        Column(modifier = Modifier.padding(12.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
+    // The GM sees hidden sections with a muted border; revealed ones get the gold "selected" border.
+    AppCard(modifier = Modifier.fillMaxWidth(), selected = isDm && section.isRevealed) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                text = section.title.uppercase(),
+                style = HeadingStyle.copy(fontSize = 15.sp),
+                modifier = Modifier.weight(1f)
+            )
+            if (isDm) {
                 Text(
-                    text = section.title,
-                    style = MaterialTheme.typography.labelLarge,
-                    modifier = Modifier.weight(1f)
+                    text = if (section.isRevealed) "Revealed" else "Hidden",
+                    fontSize = 13.sp,
+                    color = if (section.isRevealed) AppColors.Gold else AppColors.Muted
                 )
-                if (isDm) {
-                    Text(
-                        text = if (section.isRevealed) "Revealed" else "Hidden",
-                        style = MaterialTheme.typography.bodySmall
-                    )
-                    Switch(
-                        checked = section.isRevealed,
-                        onCheckedChange = onRevealChange,
-                        modifier = Modifier.padding(horizontal = 8.dp)
-                    )
-                    IconButton(onClick = onDelete) {
-                        Icon(imageVector = Icons.Default.Delete, contentDescription = "Delete section")
-                    }
+                Switch(
+                    checked = section.isRevealed,
+                    onCheckedChange = onRevealChange,
+                    colors = SwitchDefaults.colors(
+                        checkedThumbColor = AppColors.OnGold,
+                        checkedTrackColor = AppColors.Gold,
+                        uncheckedThumbColor = AppColors.Muted,
+                        uncheckedTrackColor = AppColors.Background,
+                        uncheckedBorderColor = AppColors.Outline
+                    ),
+                    modifier = Modifier.padding(horizontal = 8.dp)
+                )
+                IconButton(onClick = onDelete) {
+                    Icon(imageVector = Icons.Default.Delete, contentDescription = "Delete section", tint = AppColors.Muted)
                 }
             }
-            Text(
-                text = parseStyledText(section.body),
-                style = MaterialTheme.typography.bodyMedium,
-                modifier = Modifier.padding(top = 4.dp)
-            )
         }
+        Text(
+            text = parseStyledText(section.body),
+            color = AppColors.Text,
+            fontSize = 15.sp,
+            modifier = Modifier.padding(top = 4.dp)
+        )
     }
 }
 
@@ -400,28 +337,31 @@ private fun AddSectionDialog(onDismiss: () -> Unit, onConfirm: (String, String) 
         title = { Text("New secret section") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("Players won't see this until you reveal it.", style = MaterialTheme.typography.bodySmall)
+                MutedText("Players won't see this until you reveal it.")
                 OutlinedTextField(
                     value = title,
                     onValueChange = { if (it.length <= 255) title = it },
                     label = { Text("Title (e.g. Curse)") },
+                    colors = appFieldColors(),
                     modifier = Modifier.fillMaxWidth()
                 )
                 OutlinedTextField(
                     value = body,
                     onValueChange = { body = it },
                     label = { Text("What it reveals") },
+                    colors = appFieldColors(),
                     modifier = Modifier.fillMaxWidth()
                 )
             }
         },
         confirmButton = {
-            ElevatedButton(
+            Button(
+                colors = goldButtonColors(),
                 onClick = { onConfirm(title, body) },
                 enabled = title.isNotBlank() || body.isNotBlank()
             ) { Text("Add") }
         },
-        dismissButton = { ElevatedButton(onClick = onDismiss) { Text("Cancel") } }
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } }
     )
 }
 
@@ -430,21 +370,21 @@ private val previewSections = listOf(
     ItemSectionResponse(2, 1, 1, "Curse", "Once attuned, you can't remove it until the curse is broken.", isRevealed = false)
 )
 
-@Preview(showBackground = true, name = "Sections - DM view")
+@Preview(showBackground = true, backgroundColor = 0xFF17111C, name = "Sections - GM view")
 @Composable
 internal fun ItemSectionsDmPreview() {
     DndApplicationTheme {
-        Column {
+        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             previewSections.forEach { ItemSectionCard(it, isDm = true, onRevealChange = {}, onDelete = {}) }
         }
     }
 }
 
-@Preview(showBackground = true, name = "Sections - player view")
+@Preview(showBackground = true, backgroundColor = 0xFF17111C, name = "Sections - player view")
 @Composable
 internal fun ItemSectionsPlayerPreview() {
     DndApplicationTheme {
-        Column {
+        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             previewSections.filter { it.isRevealed }.forEach { ItemSectionCard(it, isDm = false, onRevealChange = {}, onDelete = {}) }
         }
     }
