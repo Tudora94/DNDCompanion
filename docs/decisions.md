@@ -5,7 +5,7 @@ Product and technical decisions made so far, with the reason, so they don't get 
 ## Product
 
 - **The problem we're solving first is between-session admin** (remembering items, stats, handouts, what happened), then in-session flow. *(Lean canvas; Sheldon, Dec 2026)*
-- **"DM", not "GM"**, everywhere: UI text, server messages, code comments. *(Alex, #108)*
+- **"GM" / "Game Master", not "DM" / "Dungeon Master"**, in everything users see: app text, server messages, the portal and the store listing. "Dungeon Master" is a Wizards of the Coast trademark, and the SRD says "GM". Code names that say Dm/DungeonMaster stay. Replaces "DM, not GM" (#108). *(Sheldon proposed, Alex approved, #166)*
 - **An enhancement layer for in-person play, not a virtual tabletop.** No battle maps.
 - **Secrets stay secret.** Players never receive: unrevealed item sections (filtered on the server, not just hidden in the UI), the fact that an item *has* secret sections, monster HP or AC (players get only Healthy, Bloodied at half or less, or Down), the DM's session log, or other players' private journal entries. *(#109, #112, #113)*
 - **Handouts and party loot:** "give to everyone" gives each character their own copy, secret sections included, because items have no quantity. *(#112, #114)*

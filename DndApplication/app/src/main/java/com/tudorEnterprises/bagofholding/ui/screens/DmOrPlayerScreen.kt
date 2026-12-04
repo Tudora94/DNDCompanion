@@ -43,7 +43,7 @@ fun DmOrPlayerScreen(navController: NavController) {
                 Text(
                     style = MaterialTheme.typography.titleLarge,
                     modifier = Modifier.padding(top = 16.dp),
-                    text = "Player or Dungeon Master?",
+                    text = "Player or Game Master?",
                 )
                 Spacer(modifier = Modifier.height(18.dp))
                 Column(modifier = Modifier.verticalScroll(rememberScrollState()),
