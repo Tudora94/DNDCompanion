@@ -120,7 +120,7 @@ namespace DndServer.Inventory.Services
                 var isRevealed = row.Field<bool>("IsRevealed");
                 if (!isRevealed && !includeHidden)
                 {
-                    item.HiddenSectionCount++;
+                    // Players get no hint that hidden sections exist, not even a count (docs/decisions.md).
                     continue;
                 }
                 item.Sections.Add(new InventoryItemSection

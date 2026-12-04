@@ -33,7 +33,7 @@ namespace DndServer.Session.Models
         public int Id { get; set; }
         public string Name { get; set; } = "";
         public int ItemType { get; set; }
-        /// <summary>Only sent to the DM: how many secret sections the item has.</summary>
+        /// <summary>Only sent to the DM (0 for players): how many of the item's secret sections are still hidden.</summary>
         public int SectionCount { get; set; }
         /// <summary>Only sent to the DM: the prepared encounter this loot was set aside for, if any.</summary>
         public string? PreparedFor { get; set; }
@@ -51,7 +51,7 @@ namespace DndServer.Session.Models
         public int TempHp { get; set; }
         public int ArmorClass { get; set; }
         public List<string> Conditions { get; set; } = new List<string>();
-        /// <summary>Only filled in for the caller's own characters.</summary>
+        /// <summary>For the DM: every attendee's items. For a player: only their own characters' items.</summary>
         public List<SessionItem> Items { get; set; } = new List<SessionItem>();
     }
 

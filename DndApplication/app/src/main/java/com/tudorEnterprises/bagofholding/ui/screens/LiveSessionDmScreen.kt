@@ -48,6 +48,8 @@ import androidx.navigation.NavController
 import com.tudorEnterprises.bagofholding.networking.PrepHttp
 import com.tudorEnterprises.bagofholding.dataModels.PreparedEncounter
 import com.tudorEnterprises.bagofholding.constants.LIVE_POLL_MS
+import com.tudorEnterprises.bagofholding.constants.inventoryItemRoute
+import com.tudorEnterprises.bagofholding.constants.UserRole
 import com.tudorEnterprises.bagofholding.dataModels.Attendee
 import com.tudorEnterprises.bagofholding.dataModels.LiveSessionState
 import com.tudorEnterprises.bagofholding.dataModels.SessionItem
@@ -212,7 +214,12 @@ fun LiveSessionDmScreen(navController: NavController, campaignId: Int) {
                     onAmount = { amount = it },
                     onHp = { delta -> run { http.adjustHp(it, selected.characterId, delta) } },
                     onCondition = { condition, on -> run { http.setCondition(it, selected.characterId, condition, on) } },
-                    onGive = { item -> run { http.giveItem(it, item.id, selected.characterId) } }
+                    onGive = { item -> run { http.giveItem(it, item.id, selected.characterId) } },
+                    onOpenItem = { item ->
+                        // The item screen has the reveal switches; Back returns here and the session keeps running.
+                        selectedId = null
+                        navController.navigate(inventoryItemRoute(item.id, UserRole.DUNGEON_MASTER.role, campaignId, selected.characterId))
+                    }
                 )
             }
         }
@@ -383,7 +390,8 @@ internal fun AttendeeActions(
     onAmount: (Int) -> Unit,
     onHp: (Int) -> Unit,
     onCondition: (String, Boolean) -> Unit,
-    onGive: (SessionItem) -> Unit
+    onGive: (SessionItem) -> Unit,
+    onOpenItem: (SessionItem) -> Unit = {}
 ) {
     LazyColumn(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         item {
@@ -397,6 +405,18 @@ internal fun AttendeeActions(
         }
         item { AmountPad(amount, onAmount, onHp) }
         item { ConditionToggles(attendee.conditions, onCondition) }
+        item { Text("Items they hold", style = MaterialTheme.typography.labelLarge) }
+        val held = attendee.items.orEmpty()
+        if (held.isEmpty()) item { Text("Nothing yet.", fontStyle = FontStyle.Italic) }
+        items(held, key = { "held" + it.id }) { item ->
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(item.name)
+                    Text(LiveSessionLogic.heldItemLabel(item.itemType, item.sectionCount), style = MaterialTheme.typography.bodySmall)
+                }
+                TextButton(onClick = { onOpenItem(item) }) { Text(if (item.sectionCount > 0) "Open to reveal" else "Open") }
+            }
+        }
         item { Text("Give an item", style = MaterialTheme.typography.labelLarge) }
         if (loot.isEmpty()) item { Text("No unassigned items.", fontStyle = FontStyle.Italic) }
         items(loot, key = { "give" + it.id }) { item ->

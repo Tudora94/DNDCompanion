@@ -100,17 +100,25 @@ ORDER BY P.CharacterName", conn))
                     }
                 }
 
-                var mine = response.Attendees.Where(a => a.OwnerUserId == userId).ToDictionary(a => a.CharacterId);
-                if (mine.Count > 0)
+                // Items held: the DM sees every attendee's, with how many secret sections are still hidden (so they can
+                // reveal them mid-session); a player sees only their own characters', with no hint that secrets exist.
+                var holders = (response.IsDm ? response.Attendees : response.Attendees.Where(a => a.OwnerUserId == userId))
+                    .ToDictionary(a => a.CharacterId);
+                if (holders.Count > 0)
                 {
-                    using var cmd = new SqlCommand($@"SELECT Id, PlayerId, ItemName, ItemType FROM DndDb.dbo.Inventory
-WHERE CampaignId = @campaignId AND PlayerId IN ({string.Join(",", mine.Keys)}) ORDER BY ItemName", conn);
+                    using var cmd = new SqlCommand($@"SELECT I.Id, I.PlayerId, I.ItemName, I.ItemType,
+    (SELECT COUNT(*) FROM DndDb.dbo.InventoryItemSection AS X WHERE X.ItemId = I.Id AND X.IsRevealed = 0)
+FROM DndDb.dbo.Inventory AS I
+WHERE I.CampaignId = @campaignId AND I.PlayerId IN ({string.Join(",", holders.Keys)}) ORDER BY I.ItemName", conn);
                     cmd.Parameters.Add("@campaignId", SqlDbType.Int).Value = session.CampaignId;
                     using var r = cmd.ExecuteReader();
                     while (r.Read())
                     {
-                        // Players never learn whether an item has secret sections, so SectionCount stays 0 here.
-                        mine[r.GetInt32(1)].Items.Add(new SessionItem { Id = r.GetInt32(0), Name = r.GetString(2), ItemType = r.GetByte(3) });
+                        holders[r.GetInt32(1)].Items.Add(new SessionItem
+                        {
+                            Id = r.GetInt32(0), Name = r.GetString(2), ItemType = r.GetByte(3),
+                            SectionCount = response.IsDm ? r.GetInt32(4) : 0
+                        });
                     }
                 }
 

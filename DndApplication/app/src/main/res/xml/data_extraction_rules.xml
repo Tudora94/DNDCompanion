@@ -1,19 +1,17 @@
-<?xml version="1.0" encoding="utf-8"?><!--
-   Sample data extraction rules file; uncomment and customize as necessary.
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+   Backup and device-to-device transfer rules for Android 12 (API 31) and above.
    See https://developer.android.com/about/versions/12/backup-restore#xml-changes
-   for details.
+
+   secure_prefs.xml holds the login token in EncryptedSharedPreferences. Its encryption key lives in the
+   Android Keystore, which is never backed up or transferred, so a restored copy can't be decrypted
+   (AEADBadTagException). Leave it out; the user signs in again after a restore. (#131)
 -->
 <data-extraction-rules>
     <cloud-backup>
-        <!-- TODO: Use <include> and <exclude> to control what is backed up.
-        <include .../>
-        <exclude .../>
-        -->
+        <exclude domain="sharedpref" path="secure_prefs.xml" />
     </cloud-backup>
-    <!--
     <device-transfer>
-        <include .../>
-        <exclude .../>
+        <exclude domain="sharedpref" path="secure_prefs.xml" />
     </device-transfer>
-    -->
 </data-extraction-rules>

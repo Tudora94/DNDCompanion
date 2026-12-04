@@ -67,7 +67,7 @@ private fun MainLoginWindow(navController: NavController, context: Context) {
     fun loginRequest(context: Context, showDialog: (Boolean, String?) -> Unit) {
         CoroutineScope(Dispatchers.Main).launch {
             showDialog(true, "Logging in...") // Show spinner
-            context.getSharedPreferences("secure_prefs", Context.MODE_PRIVATE).edit().clear().apply()
+            SecureStorage.clearAll(context)
             try {
                 val response = withContext(Dispatchers.IO) {
                     RetroFitHttpAuthClient.api.login(LoginRequest(username, password))

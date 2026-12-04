@@ -4,7 +4,8 @@
 # Needs: docker, the .NET SDK (8+ works; the project targets net6.0, so DOTNET_ROLL_FORWARD=Major is set), python3.
 # Designed for Linux (including Claude Code cloud sessions). The API connects to SQL Server at Environment.MachineName
 # with the login from SQL/CreateServerUser.sql, so the container uses host networking and the machine's hostname must
-# resolve to this host (it does by default on Linux).
+# resolve to this host (it does by default on Linux). Each run makes its own random SQL password and JWT key and passes
+# them to the API as environment variables; nothing secret is committed.
 #
 # Usage: tests/e2e/run.sh [test_name ...]   e.g. tests/e2e/run.sh combat prep   (default: all)
 # Env:   KEEP_RUNNING=1 leaves the API running afterwards; DND_API_PORT (default 5099); SA_PASSWORD for the container.
@@ -14,6 +15,9 @@ ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 PORT="${DND_API_PORT:-5099}"
 SA_PASSWORD="${SA_PASSWORD:-E2e!Test-Passw0rd}"
 CONTAINER=dnd-e2e-sql
+# Throwaway secrets for this run only (alphanumeric, so they need no quoting in SQL).
+API_SQL_PASSWORD="E2e$(python3 -c 'import secrets; print(secrets.token_hex(16))')"
+API_JWT_KEY="$(python3 -c 'import secrets; print(secrets.token_hex(64))')"
 WORK="$(mktemp -d)"
 API_PID=""
 
@@ -38,8 +42,9 @@ for i in $(seq 1 90); do sqlcmd -Q "SELECT 1" >/dev/null 2>&1 && break; sleep 1;
 
 echo "== Fresh DndDb from SQL/run-order.txt"
 sqlcmd -Q "IF DB_ID('DndDb') IS NOT NULL BEGIN ALTER DATABASE DndDb SET SINGLE_USER WITH ROLLBACK IMMEDIATE; DROP DATABASE DndDb END; CREATE DATABASE DndDb" >/dev/null
-# The API's login. CreateServerUser.sql fails harmlessly if the login already exists.
-sqlcmd < "$ROOT/SQL/CreateServerUser.sql" >/dev/null 2>&1 || true
+# The API's login: create it, or (reused container) give it this run's password.
+sqlcmd -v SqlPassword="$API_SQL_PASSWORD" < "$ROOT/SQL/CreateServerUser.sql" >/dev/null 2>&1 || true
+sqlcmd -Q "ALTER LOGIN [DnDLogin] WITH PASSWORD = N'$API_SQL_PASSWORD'" >/dev/null
 while IFS= read -r script; do
   script="${script%%#*}"; script="$(echo "$script" | xargs)"; [[ -z "$script" ]] && continue
   { echo "USE DndDb"; echo "GO"; cat "$ROOT/SQL/$script"; } | sqlcmd >/dev/null || { echo "FAILED: SQL/$script" >&2; exit 1; }
@@ -48,7 +53,18 @@ done < "$ROOT/SQL/run-order.txt"
 
 echo "== API on :$PORT"
 dotnet build "$ROOT/DndServer/DndServer.csproj" -nologo -v q -o "$WORK/api" >/dev/null
-( cd "$WORK/api" && DOTNET_ROLL_FORWARD=Major ASPNETCORE_URLS="http://localhost:$PORT" exec dotnet DndServer.dll ) > "$WORK/api.log" 2>&1 &
+# Without its secrets the API must refuse to start (#124), naming the missing setting.
+refuses() {
+  local expect="$1" out; shift
+  if out="$(cd "$WORK/api" && env -u AppSettings__Token -u Sql__Password "$@" DOTNET_ROLL_FORWARD=Major \
+      ASPNETCORE_URLS="http://localhost:$PORT" timeout 60 dotnet DndServer.dll 2>&1)"; then return 1; fi
+  echo "$out" | grep -q "$expect"
+}
+refuses "AppSettings:Token" || { echo "API started without AppSettings:Token" >&2; exit 1; }
+refuses "Sql:Password" AppSettings__Token="$API_JWT_KEY" || { echo "API started without Sql:Password" >&2; exit 1; }
+echo "   refuses to start without AppSettings:Token or Sql:Password"
+( cd "$WORK/api" && DOTNET_ROLL_FORWARD=Major ASPNETCORE_URLS="http://localhost:$PORT" \
+    Sql__Password="$API_SQL_PASSWORD" AppSettings__Token="$API_JWT_KEY" exec dotnet DndServer.dll ) > "$WORK/api.log" 2>&1 &
 API_PID=$!
 for i in $(seq 1 60); do curl -s -o /dev/null "http://localhost:$PORT/api/Auth/Login" && break; sleep 1; [[ $i == 60 ]] && { cat "$WORK/api.log"; echo "API didn't start" >&2; exit 1; }; done
 

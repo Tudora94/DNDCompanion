@@ -90,3 +90,12 @@ class PrepLogicTest {
         org.junit.Assert.assertEquals(m, LiveSessionLogic.parseMonster(LiveSessionLogic.toDraft(m)).first)
     }
 }
+
+class HeldItemLabelTest {
+    @org.junit.Test
+    fun heldItemLabelsForTheDm() {
+        org.junit.Assert.assertEquals("Item", LiveSessionLogic.heldItemLabel(0, 0))
+        org.junit.Assert.assertEquals("Quest item · 1 secret still hidden", LiveSessionLogic.heldItemLabel(1, 1))
+        org.junit.Assert.assertEquals("Handout · 2 secrets still hidden", LiveSessionLogic.heldItemLabel(2, 2))
+    }
+}
