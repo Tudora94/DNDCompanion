@@ -91,21 +91,72 @@ jobs:
 
           $session = New-PSSession -ComputerName $env:SERVER -Credential $cred -UseSSL -Port 5986 -Authentication Basic -SessionOption (New-PSSessionOption -SkipCNCheck)
           Invoke-Command -Session $session -ScriptBlock {
+            $ErrorActionPreference = 'Stop'
 
             $packagePath   = "C:\Program Files\PrimaryServer\Deploy\package.zip"
             $publishPath   = "C:\Program Files\PrimaryServer\DndServer"
             $backupPath    = "C:\Program Files\PrimaryServer\Archive\DNDServer\DndServer_{0:yyyyMMdd_HHmmss}" -f (Get-Date)
             $appPoolName   = "DndServer"
 
+            # Retries a step that can fail while Windows still has a file open (the worker process shutting
+            # down, antivirus scanning a DLL).
+            function Invoke-WithRetry([scriptblock]$Action, [string]$What, [int]$Attempts = 10) {
+              for ($i = 1; ; $i++) {
+                try { & $Action; return }
+                catch {
+                  if ($i -ge $Attempts) { throw }
+                  Write-Host "$What failed (attempt $i of $Attempts): $($_.Exception.Message) Retrying in 3s."
+                  Start-Sleep -Seconds 3
+                }
+              }
+            }
+
+            # The processes that run the API and hold its DLLs open: the pool's w3wp.exe (in-process hosting)
+            # and dotnet.exe running DndServer.dll (out-of-process hosting).
+            function Get-ApiProcesses {
+              Get-CimInstance Win32_Process -Filter "Name = 'w3wp.exe' OR Name = 'dotnet.exe'" |
+                Where-Object { $_.CommandLine -like "*-ap `"$appPoolName`"*" -or $_.CommandLine -like '*DndServer.dll*' }
+            }
 
             Import-Module WebAdministration
-            Stop-WebAppPool -Name $appPoolName
 
-            New-Item -ItemType Directory -Force -Path $backupPath | Out-Null
-            Copy-Item -Path "$publishPath\*" -Destination $backupPath -Recurse -Force
-            Remove-Item -Path "$publishPath\*" -Recurse -Force
-            Expand-Archive -Path $packagePath -DestinationPath $publishPath -Force
+            # Stop-WebAppPool returns before the worker process has exited, and deleting files it still has
+            # open fails with "Access to the path ... is denied". Wait until the pool is stopped and its
+            # processes are gone.
+            if ((Get-WebAppPoolState -Name $appPoolName).Value -ne 'Stopped') { Stop-WebAppPool -Name $appPoolName }
+            $deadline = (Get-Date).AddSeconds(90)
+            while ((Get-WebAppPoolState -Name $appPoolName).Value -ne 'Stopped' -or (Get-ApiProcesses)) {
+              if ((Get-Date) -gt $deadline) {
+                Write-Host "Still running after 90s, stopping: $((Get-ApiProcesses).ProcessId -join ', ')"
+                Get-ApiProcesses | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
+                Start-Sleep -Seconds 2
+                break
+              }
+              Start-Sleep -Seconds 1
+            }
+            Write-Host "App pool $appPoolName stopped."
 
-            Start-WebAppPool -Name $appPoolName
+            try {
+              New-Item -ItemType Directory -Force -Path $backupPath | Out-Null
+              Copy-Item -Path "$publishPath\*" -Destination $backupPath -Recurse -Force
+              Write-Host "Backed up to $backupPath"
+
+              try {
+                Invoke-WithRetry { Remove-Item -Path "$publishPath\*" -Recurse -Force } "Removing the old files"
+                Expand-Archive -Path $packagePath -DestinationPath $publishPath -Force
+                Write-Host "Deployed."
+              }
+              catch {
+                # Don't leave a half-deleted site: put the previous version back, then fail the job.
+                Write-Host "Deploy failed: $($_.Exception.Message) Restoring the previous version from $backupPath."
+                Invoke-WithRetry { Copy-Item -Path "$backupPath\*" -Destination $publishPath -Recurse -Force } "Restoring the backup"
+                throw
+              }
+            }
+            finally {
+              # Always bring the site back up, whether the new version or the restored one.
+              Start-WebAppPool -Name $appPoolName
+              Write-Host "App pool $appPoolName started."
+            }
           }
           Remove-PSSession $session

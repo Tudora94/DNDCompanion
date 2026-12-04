@@ -1,6 +1,5 @@
 package com.tudorEnterprises.bagofholding.ui.navigation
 
-import android.util.Log
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Menu
@@ -25,7 +24,7 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.tudorEnterprises.bagofholding.R
 import com.tudorEnterprises.bagofholding.constants.Screen
-import com.tudorEnterprises.bagofholding.objects.SecureStorage
+import com.tudorEnterprises.bagofholding.objects.DeviceData
 import com.tudorEnterprises.bagofholding.ui.theme.DndApplicationTheme
 
 @Composable
@@ -80,11 +79,13 @@ fun GetAppBarTopLoggedIn(navController: NavController) {
                         text = { Text("Logout") },
                         onClick = {
                             menuExpanded = false
-                            Log.d("LogOut", SecureStorage.getToken(context).toString())
-                            SecureStorage.clearToken(context)
-                            SecureStorage.clearRefreshToken(context)
-                            SecureStorage.clearUserId(context)
-                            navController.navigate(Screen.Home.route)
+                            // Remove the tokens and every cached campaign, character, item and journal entry,
+                            // so the next person to sign in on this phone starts clean (#160).
+                            DeviceData.clearAll(context)
+                            // Clear the back stack so Back can't return to signed-in screens.
+                            navController.navigate(Screen.Home.route) {
+                                popUpTo(navController.graph.id) { inclusive = true }
+                            }
                         }
                     )
                 }
