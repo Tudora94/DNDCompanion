@@ -1,0 +1,36 @@
+name: Check release tag
+description: >
+  Stops a deploy unless it was started from a release tag with the given prefix (for example api_v1.2.0) whose commit
+  is on Main, so only reviewed, merged code is released. Needs the repository checked out with fetch-depth 0.
+
+inputs:
+  prefix:
+    description: Tag prefix, for example api_v
+    required: true
+
+outputs:
+  version:
+    description: The tag without its prefix, for example 1.2.0
+    value: ${{ steps.check.outputs.version }}
+
+runs:
+  using: composite
+  steps:
+    - id: check
+      shell: bash
+      env:
+        PREFIX: ${{ inputs.prefix }}
+        REF: ${{ github.ref }}
+        REF_NAME: ${{ github.ref_name }}
+      run: |
+        if [[ "$REF" != "refs/tags/$PREFIX"* ]]; then
+          echo "::error::Deploys only run from a tag starting with ${PREFIX}, not '$REF'. Push a tag on Main (git tag ${PREFIX}1.0.0 origin/Main && git push origin ${PREFIX}1.0.0), or for a manual run pick that tag under 'Use workflow from'."
+          exit 1
+        fi
+        git fetch --no-tags --quiet origin Main
+        if ! git merge-base --is-ancestor HEAD FETCH_HEAD; then
+          echo "::error::Tag $REF_NAME points at $(git rev-parse --short HEAD), which isn't on Main. Only merged code is released: tag a commit on Main."
+          exit 1
+        fi
+        echo "version=${REF_NAME#"$PREFIX"}" >> "$GITHUB_OUTPUT"
+        echo "Releasing $REF_NAME ($(git rev-parse --short HEAD), on Main)"

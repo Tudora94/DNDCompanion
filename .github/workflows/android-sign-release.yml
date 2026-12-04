@@ -1,9 +1,20 @@
 name: Android Signed Release Build
 
+# Builds and signs the release APK. Runs only from an app_v* tag on Main (#164), for example:
+#   git tag app_v0.2.0 origin/Main && git push origin app_v0.2.0
+# Use the app's versionName (app/build.gradle.kts) as the tag's version. A manual run must pick an app_v* tag
+# under "Use workflow from". PRs are built and tested (without signing) by pr-checks.yml.
 on:
-  pull_request:
-    branches: [ Main ]
+  push:
+    tags: [ 'app_v*' ]
   workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-app
+  cancel-in-progress: false
 
 jobs:
   build:
@@ -13,6 +24,14 @@ jobs:
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # to check the tag is on Main
+
+      - name: Check release tag
+        id: tag
+        uses: ./.github/actions/check-release-tag
+        with:
+          prefix: app_v
 
       - name: Log full path of current directory
         run: echo "Current directory $(pwd)"
@@ -42,8 +61,14 @@ jobs:
           echo "version_name=$VERSION_NAME" >> $GITHUB_OUTPUT
 
       - name: Log extracted version name
+        env:
+          VERSION_NAME: ${{ steps.version.outputs.version_name }}
+          TAG_VERSION: ${{ steps.tag.outputs.version }}
         run: |
-          echo "Current version: ${{ steps.version.outputs.version_name }}"
+          echo "Current version: $VERSION_NAME (tag: app_v$TAG_VERSION)"
+          if [[ "$VERSION_NAME" != "$TAG_VERSION" ]]; then
+            echo "::warning::Tag app_v$TAG_VERSION doesn't match the app's versionName $VERSION_NAME. Bump versionName in app/build.gradle.kts (and versionCode for Play) before tagging."
+          fi
 
       - name: Decrypt keystore
         run: |

@@ -39,7 +39,7 @@ Tracked in #128 (account deletion web link), #144 (sign-in and landing page) and
 | `site/config.json` | **Everything you might want to change:** names, API address and paths, all disclosure text. |
 | `site/web.config` | IIS settings: static files only, security headers, `.json` MIME type. |
 | `tests/` | Browser test against a mock API (`tests/run.sh`). |
-| `../.github/workflows/deploy-portal.yml` | Deploy workflow (run by hand). |
+| `../.github/workflows/deploy-portal.yml` | Deploy workflow, run by pushing a `portal_v*` tag. |
 
 ## How sign-in works
 
@@ -221,7 +221,13 @@ Invoke-WebRequest https://www.tudor-enterprises.com/portal/config.json -UseBasic
 
 ### 5. Deploy updates with GitHub Actions (optional)
 
-`.github/workflows/deploy-portal.yml` packages `site/`, applies environment values, copies it to the server over WinRM (the same way `Publish-Dnd-server.yml` deploys the API), backs up the current files, unpacks the new ones and recycles the app pool. It runs only when started by hand (**Actions → Deploy Portal → Run workflow**).
+`.github/workflows/deploy-portal.yml` packages `site/`, applies environment values, copies it to the server over WinRM (the same way `Publish-Dnd-server.yml` deploys the API), backs up the current files, unpacks the new ones and recycles the app pool. It runs only from a `portal_v*` tag on `Main` (#164):
+
+```bash
+git tag portal_v1.0.0 origin/Main && git push origin portal_v1.0.0
+```
+
+To run it again by hand, go to **Actions → Deploy Portal → Run workflow** and pick the tag under **Use workflow from**. A run from a branch, or from a tag whose commit isn't on `Main`, stops before deploying. PRs that change `Portal/` run `tests/run.sh` automatically (`.github/workflows/pr-checks.yml`).
 
 Set up first:
 

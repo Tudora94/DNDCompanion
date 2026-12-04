@@ -1,0 +1,160 @@
+name: PR checks
+
+# Builds and tests every PR into Main, to catch breaking changes before merging (#164).
+# No secrets and no deploys: releases deploy only from tags (api_v*, app_v*, portal_v*; see CLAUDE.md, "Deploying").
+#
+# Each part runs only when the PR changes it (or this file). A skipped job counts as passing, so for branch
+# protection require the single "All checks" job.
+on:
+  pull_request:
+    branches: [ Main ]
+    types: [ opened, synchronize, reopened, ready_for_review ]
+  workflow_dispatch: # runs everything, on the branch you pick
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pr-checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  changes:
+    name: What changed
+    runs-on: ubuntu-latest
+    outputs:
+      api: ${{ steps.diff.outputs.api }}
+      app: ${{ steps.diff.outputs.app }}
+      portal: ${{ steps.diff.outputs.portal }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - id: diff
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          if [[ "$EVENT" != "pull_request" ]]; then
+            files=".github/workflows/pr-checks.yml"   # manual run: check everything
+          else
+            files="$(git diff --name-only "$BASE_SHA"...HEAD)"
+          fi
+          echo "Changed files:"; echo "$files" | sed 's/^/  /'
+          all=false; grep -qx '.github/workflows/pr-checks.yml' <<<"$files" && all=true
+          check() { if $all || grep -qE "$1" <<<"$files"; then echo true; else echo false; fi; }
+          {
+            echo "api=$(check '^(DndServer|SQL|tests/e2e)/')"
+            echo "app=$(check '^DndApplication/')"
+            echo "portal=$(check '^Portal/')"
+          } | tee -a "$GITHUB_OUTPUT"
+
+  api:
+    name: API build and e2e tests
+    needs: changes
+    if: needs.changes.outputs.api == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: |
+            6.0.x
+            8.0.x
+
+      - name: Build
+        run: dotnet build DndServer/DndServer.csproj -nologo
+
+      # SQL Server in Docker, a fresh DndDb from SQL/run-order.txt, the API with throwaway secrets, every suite.
+      - name: End-to-end tests
+        run: tests/e2e/run.sh
+
+  app:
+    name: App build and unit tests
+    needs: changes
+    if: needs.changes.outputs.app == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: DndApplication
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: android-actions/setup-android@v3
+        with:
+          # The legacy 'tools' package no longer exists in recent cmdline-tools. Gradle installs the
+          # platform and build tools the project needs.
+          packages: 'platform-tools'
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Build debug APK and run unit tests
+        run: |
+          chmod +x gradlew
+          ./gradlew :app:assembleDebug :app:testDebugUnitTest --stacktrace
+
+      - name: Upload unit test report
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: app-unit-test-report
+          path: DndApplication/app/build/reports/tests/
+
+  portal:
+    name: Portal browser tests
+    needs: changes
+    if: needs.changes.outputs.portal == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Install Playwright and Chromium
+        run: |
+          npm install --no-save --no-package-lock --prefix Portal/tests playwright@1
+          npx --prefix Portal/tests playwright install --with-deps chromium
+
+      - name: Browser tests (mock API)
+        env:
+          SHOTS: ${{ runner.temp }}/portal-screenshots
+        run: |
+          mkdir -p "$SHOTS"
+          Portal/tests/run.sh
+
+      - name: Upload screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: portal-screenshots
+          path: ${{ runner.temp }}/portal-screenshots
+          if-no-files-found: ignore
+
+  all-checks:
+    name: All checks
+    needs: [ changes, api, app, portal ]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Result
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "Results: $RESULTS"
+          if [[ " $RESULTS " == *" failure "* || " $RESULTS " == *" cancelled "* ]]; then
+            echo "::error::A check failed. See the jobs above."
+            exit 1
+          fi
+          echo "All checks passed (skipped jobs had nothing to check)."

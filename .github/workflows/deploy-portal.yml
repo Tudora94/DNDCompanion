@@ -4,15 +4,20 @@ name: Deploy Portal
 # (e.g. https://www.tudor-enterprises.com/portal/). The IIS application and app pool must already exist:
 # see Portal/README.md, "IIS server installation".
 #
-# Manual only for now. To deploy automatically, add a trigger like the server's, for example:
-#   pull_request:
-#     branches: [ Main ]
-#     paths: [ 'Portal/**' ]
+# Runs only from a portal_v* tag on Main (#164), for example:
+#   git tag portal_v1.0.0 origin/Main && git push origin portal_v1.0.0
+# A manual run must pick a portal_v* tag under "Use workflow from". PRs are tested by pr-checks.yml.
 on:
+  push:
+    tags: [ 'portal_v*' ]
   workflow_dispatch:
 
 permissions:
   contents: read
+
+concurrency:
+  group: deploy-portal
+  cancel-in-progress: false
 
 env:
   # ---------------------------------------------------------------------------------------------
@@ -32,6 +37,13 @@ jobs:
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # to check the tag is on Main
+
+      - name: Check release tag
+        uses: ./.github/actions/check-release-tag
+        with:
+          prefix: portal_v
 
       - name: Prepare package and apply environment config
         shell: pwsh

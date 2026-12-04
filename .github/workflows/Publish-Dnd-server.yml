@@ -1,9 +1,21 @@
 name: Publish DndServer ASP.NET App
 
+# Deploys the API to production. Runs only from an api_v* tag on Main (#164), for example:
+#   git tag api_v1.2.0 origin/Main && git push origin api_v1.2.0
+# Run any new SQL/ scripts on production first. A manual run must pick an api_v* tag under "Use workflow from".
+# PRs are built and tested (without deploying) by pr-checks.yml.
 on:
-  pull_request:
-    branches: [ Main ]
+  push:
+    tags: [ 'api_v*' ]
   workflow_dispatch:
+
+permissions:
+  contents: read
+
+# One deploy at a time; a second tag waits for the first to finish.
+concurrency:
+  group: deploy-api
+  cancel-in-progress: false
 
 jobs:
   publish:
@@ -16,6 +28,13 @@ jobs:
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # to check the tag is on Main
+
+      - name: Check release tag
+        uses: ./.github/actions/check-release-tag
+        with:
+          prefix: api_v
 
       - name: Setup .NET SDK
         uses: actions/setup-dotnet@v4
