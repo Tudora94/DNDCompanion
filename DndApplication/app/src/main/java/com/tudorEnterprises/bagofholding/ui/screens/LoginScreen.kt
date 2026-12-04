@@ -86,10 +86,6 @@ private fun MainLoginWindow(navController: NavController, context: Context) {
                     }
                     showDialog(false, response.body()?.message)
 
-                    Log.d("getToken", SecureStorage.getToken(context) ?: "no token found")
-                    Log.d("getToken", SecureStorage.getRefreshToken(context) ?: "no refresh token found")
-                    Log.d("getToken", response.body()?.user.toString())
-
                     navController.navigate(Screen.DmOrPlayer.route)
                 } else {
                     Log.d("login Request", "Login Failed: ${response.code()} - ${response.errorBody()?.string()}")
@@ -176,8 +172,6 @@ private fun MainLoginWindow(navController: NavController, context: Context) {
 private suspend fun checkValidToken(context: Context): Boolean {
     val token = SecureStorage.getToken(context)
     val userId = SecureStorage.getUserId(context)
-
-    Log.d("checkValidToken", "Token: $token, UserId: $userId")
 
     if(token == null || userId == "0") {
         Log.d("LoginScreen", "No token or userId found, navigating to login")
