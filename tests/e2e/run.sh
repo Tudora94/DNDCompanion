@@ -2,10 +2,10 @@
 # End-to-end API tests: SQL Server in Docker -> fresh DndDb from SQL/run-order.txt -> API on :5099 -> every tests/e2e/test_*.py.
 #
 # Needs: docker, the .NET SDK (8+ works; the project targets net6.0, so DOTNET_ROLL_FORWARD=Major is set), python3.
-# Designed for Linux (including Claude Code cloud sessions). The API connects to SQL Server at Environment.MachineName
-# with the login from SQL/CreateServerUser.sql, so the container uses host networking and the machine's hostname must
-# resolve to this host (it does by default on Linux). Each run makes its own random SQL password and JWT key and passes
-# them to the API as environment variables; nothing secret is committed.
+# Designed for Linux (including Claude Code cloud sessions and the GitHub Actions PR checks). The container uses host
+# networking and the API connects to it at localhost (Sql:DataSource) with the login from SQL/CreateServerUser.sql.
+# Each run makes its own random SQL password and JWT key and passes them to the API as environment variables; nothing
+# secret is committed.
 #
 # Usage: tests/e2e/run.sh [test_name ...]   e.g. tests/e2e/run.sh combat prep   (default: all)
 # Env:   KEEP_RUNNING=1 leaves the API running afterwards; DND_API_PORT (default 5099); SA_PASSWORD for the container.
@@ -64,7 +64,7 @@ refuses "AppSettings:Token" || { echo "API started without AppSettings:Token" >&
 refuses "Sql:Password" AppSettings__Token="$API_JWT_KEY" || { echo "API started without Sql:Password" >&2; exit 1; }
 echo "   refuses to start without AppSettings:Token or Sql:Password"
 ( cd "$WORK/api" && DOTNET_ROLL_FORWARD=Major ASPNETCORE_URLS="http://localhost:$PORT" \
-    Sql__Password="$API_SQL_PASSWORD" AppSettings__Token="$API_JWT_KEY" exec dotnet DndServer.dll ) > "$WORK/api.log" 2>&1 &
+    Sql__DataSource=localhost Sql__Password="$API_SQL_PASSWORD" AppSettings__Token="$API_JWT_KEY" exec dotnet DndServer.dll ) > "$WORK/api.log" 2>&1 &
 API_PID=$!
 for i in $(seq 1 60); do curl -s -o /dev/null "http://localhost:$PORT/api/Auth/Login" && break; sleep 1; [[ $i == 60 ]] && { cat "$WORK/api.log"; echo "API didn't start" >&2; exit 1; }; done
 

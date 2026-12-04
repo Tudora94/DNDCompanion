@@ -38,6 +38,7 @@ tests/e2e/run.sh
 cd DndApplication && ./gradlew :app:assembleDebug :app:testDebugUnitTest
 ```
 
+- **Every PR into `Main` runs these automatically** (`.github/workflows/pr-checks.yml`): the API build and e2e tests, the app build and unit tests, and the portal browser test. Each runs only when the PR changes that part. They use no secrets and deploy nothing. Don't merge while "All checks" is red.
 - New server behaviour gets an end-to-end test in `tests/e2e/`. New pure app logic gets a JVM unit test in `app/src/test/`.
 - In the PR description, say what you tested **and what you didn't**. In particular, say whether you saw the screens on a device: cloud sessions have no emulator.
 
@@ -54,6 +55,18 @@ cd DndApplication && ./gradlew :app:assembleDebug :app:testDebugUnitTest
 
 ## Deploying
 
-- The server deploys from PRs into `Main` (`.github/workflows/Publish-Dnd-server.yml`), which writes the `JWT_SIGNING_KEY` and `SQL_PASS` secrets into the published `appsettings.json`. Run any new `SQL/` scripts on production first.
-- The Android release workflow is `.github/workflows/android-sign-release.yml`. Play needs an AAB (#127).
-- The web portal deploys by hand with `.github/workflows/deploy-portal.yml`. Its browser test is `Portal/tests/run.sh`.
+**Releases run only from tags on `Main`** (#164); merging a PR deploys nothing. Each part has its own tag prefix:
+
+| Tag | Workflow | Does |
+|---|---|---|
+| `api_v*` | `Publish-Dnd-server.yml` | Publishes the API, writes the `JWT_SIGNING_KEY` and `SQL_PASS` secrets into `appsettings.json`, deploys to IIS. |
+| `app_v*` | `android-sign-release.yml` | Builds and signs the release APK (an artifact). Use the app's `versionName` as the version. Play needs an AAB (#127). |
+| `portal_v*` | `deploy-portal.yml` | Deploys `Portal/site` to `/portal`. |
+
+```bash
+git tag api_v1.0.0 origin/Main && git push origin api_v1.0.0
+```
+
+- Only Alex creates release tags. Claude sessions never push tags unless asked to in that conversation.
+- **Run any new `SQL/` scripts on production before pushing an `api_v*` tag.**
+- A deploy refuses a tag whose commit isn't on `Main`. A manual run (Actions → Run workflow) must pick a tag under "Use workflow from".
