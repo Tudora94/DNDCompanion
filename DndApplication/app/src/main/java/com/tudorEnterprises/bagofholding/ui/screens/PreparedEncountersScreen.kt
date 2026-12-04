@@ -249,7 +249,7 @@ internal fun StartCombatChooser(encounters: List<PreparedEncounter>, onPrepared:
     )
 }
 
-@Preview(showBackground = true, backgroundColor = 0xFF17111C, name = "Prepared encounters")
+@Preview(showBackground = true, backgroundColor = 0xFF1E1220, name = "Prepared encounters")
 @Composable
 internal fun PreparedEncounterListPreview() {
     DndApplicationTheme {

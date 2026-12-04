@@ -51,9 +51,10 @@ const val SRD_ATTRIBUTION =
         "available at https://www.dndbeyond.com/srd. The SRD 5.2.1 is licensed under the Creative Commons Attribution 4.0 " +
         "International License, available at https://creativecommons.org/licenses/by/4.0/legalcode."
 
-/** Cinzel's licence asks for its copyright notice; the full licence ships in the app at assets/licenses/cinzel-OFL.txt. */
+/** The fonts' licences ask for their copyright notices; the full licences ship in the app under assets/licenses. */
 const val FONT_ATTRIBUTION =
-    "Headings use the Cinzel font, Copyright 2020 The Cinzel Project Authors, licensed under the SIL Open Font License 1.1."
+    "Headings use the Cinzel font, Copyright 2020 The Cinzel Project Authors. Text uses the Inter font, " +
+        "Copyright 2020 The Inter Project Authors. Both are licensed under the SIL Open Font License 1.1."
 
 @Composable
 fun SettingsScreen(navController: NavController) {

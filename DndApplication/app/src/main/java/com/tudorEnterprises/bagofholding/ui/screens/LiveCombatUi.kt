@@ -413,7 +413,7 @@ private val previewFight = EncounterState(
     )
 )
 
-@Preview(showBackground = true, backgroundColor = 0xFF17111C, name = "Tracker - GM")
+@Preview(showBackground = true, backgroundColor = 0xFF1E1220, name = "Tracker - GM")
 @Composable
 internal fun DmTrackerPreview() {
     DndApplicationTheme {
@@ -423,7 +423,7 @@ internal fun DmTrackerPreview() {
     }
 }
 
-@Preview(showBackground = true, backgroundColor = 0xFF17111C, name = "Turn order - player")
+@Preview(showBackground = true, backgroundColor = 0xFF1E1220, name = "Turn order - player")
 @Composable
 internal fun PlayerCombatPreview() {
     DndApplicationTheme {

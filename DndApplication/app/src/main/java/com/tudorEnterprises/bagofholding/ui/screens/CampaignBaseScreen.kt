@@ -292,7 +292,7 @@ internal fun PartyMemberRow(character: CampaignCharactersData, onClick: () -> Un
     }
 }
 
-@Preview(showBackground = true, backgroundColor = 0xFF17111C, name = "Party member row")
+@Preview(showBackground = true, backgroundColor = 0xFF1E1220, name = "Party member row")
 @Composable
 internal fun PartyMemberRowPreview() {
     DndApplicationTheme {

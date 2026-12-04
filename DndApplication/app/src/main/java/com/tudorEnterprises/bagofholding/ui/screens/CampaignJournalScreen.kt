@@ -272,7 +272,7 @@ private fun JournalEntryDialog(
     )
 }
 
-@Preview(showBackground = true, backgroundColor = 0xFF17111C, name = "Journal")
+@Preview(showBackground = true, backgroundColor = 0xFF1E1220, name = "Journal")
 @Composable
 internal fun JournalEntryListPreview() {
     DndApplicationTheme {

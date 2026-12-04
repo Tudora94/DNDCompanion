@@ -48,13 +48,14 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.tudorEnterprises.bagofholding.ui.theme.AppColors
 import com.tudorEnterprises.bagofholding.ui.theme.HeadingStyle
+import com.tudorEnterprises.bagofholding.ui.theme.LabelStyle
 
 /*
  * Shared building blocks for every screen (#170), first made for the character creation wizard (#162):
  * plum cards with a thin border, gold for the main action and for what's selected, Cinzel headings.
  */
 
-val CardShape = RoundedCornerShape(12.dp)
+val CardShape = RoundedCornerShape(14.dp)
 val ChipShape = RoundedCornerShape(50)
 
 @Composable
@@ -71,7 +72,7 @@ fun AppCard(
             .background(if (selected) AppColors.CardSelected else AppColors.Card)
             .border(if (selected) 2.dp else 1.dp, if (selected) AppColors.Gold else AppColors.Border, CardShape)
             .then(if (onClick != null) Modifier.clickable(role = role, onClick = onClick) else Modifier)
-            .padding(12.dp),
+            .padding(14.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp),
         content = content,
     )
@@ -80,19 +81,19 @@ fun AppCard(
 @Composable
 fun AppChip(label: String, selected: Boolean, enabled: Boolean = true, onClick: () -> Unit) {
     val color = when {
-        selected -> AppColors.OnGold
+        selected -> AppColors.GoldLight
         enabled -> AppColors.Text
         else -> AppColors.Muted.copy(alpha = 0.5f)
     }
     Box(
         modifier = Modifier
             .clip(ChipShape)
-            .background(if (selected) AppColors.Gold else AppColors.Card)
+            .background(if (selected) AppColors.CardSelected else AppColors.Card)
             .border(1.dp, if (selected) AppColors.Gold else AppColors.Border, ChipShape)
             .clickable(enabled = enabled || selected, role = Role.Checkbox, onClick = onClick)
             .padding(horizontal = 14.dp, vertical = 8.dp),
     ) {
-        Text(label, color = color, fontSize = 14.sp)
+        Text(label, color = color, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
     }
 }
 
@@ -105,7 +106,7 @@ fun SectionHeader(title: String, trailing: String = "", trailingDone: Boolean = 
             .padding(top = 16.dp, bottom = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(title.uppercase(), style = HeadingStyle.copy(fontSize = 13.sp, color = AppColors.Muted), modifier = Modifier.weight(1f))
+        Text(title.uppercase(), style = LabelStyle, modifier = Modifier.weight(1f))
         if (trailing.isNotEmpty()) {
             Text(trailing, color = if (trailingDone) AppColors.Gold else AppColors.Muted, fontSize = 13.sp)
         }
@@ -181,7 +182,7 @@ fun StatTile(value: String, caption: String, modifier: Modifier = Modifier, deta
             .padding(vertical = 10.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Text(caption.uppercase(), color = AppColors.Muted, fontSize = 10.sp, letterSpacing = 1.sp)
+        Text(caption.uppercase(), style = LabelStyle.copy(fontSize = 11.sp, letterSpacing = 1.1.sp))
         Text(value, style = HeadingStyle.copy(fontSize = 20.sp), textAlign = TextAlign.Center)
         if (detail != null) Text(detail, color = AppColors.Muted, fontSize = 12.sp)
     }
@@ -201,7 +202,7 @@ fun InfoChip(label: String, modifier: Modifier = Modifier, color: Color = AppCol
     }
 }
 
-private val ButtonShape = RoundedCornerShape(12.dp)
+private val ButtonShape = RoundedCornerShape(14.dp)
 
 /** Gold button colours, for a screen's main action. */
 @Composable
@@ -236,26 +237,26 @@ fun PrimaryButton(
     }
 }
 
-/** A secondary action: full width, outlined. */
+/** A secondary action: full width, outlined in gold. */
 @Composable
 fun SecondaryButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
     OutlinedButton(
         onClick = onClick,
         enabled = enabled,
         shape = ButtonShape,
-        border = BorderStroke(1.dp, AppColors.Border),
-        colors = ButtonDefaults.outlinedButtonColors(contentColor = AppColors.Text),
+        border = BorderStroke(1.dp, if (enabled) AppColors.Gold else AppColors.Border),
+        colors = ButtonDefaults.outlinedButtonColors(contentColor = AppColors.GoldLight, disabledContentColor = AppColors.Dim),
         modifier = modifier.fillMaxWidth().height(52.dp),
     ) {
-        Text(text, fontSize = 16.sp)
+        Text(text, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
     }
 }
 
-/** A screen's title in Cinzel capitals, with an optional line under it. */
+/** A screen's title in gold Cinzel, with an optional muted line under it. */
 @Composable
 fun ScreenHeader(title: String, subtitle: String? = null, modifier: Modifier = Modifier) {
     Column(modifier.fillMaxWidth().padding(top = 20.dp, bottom = 12.dp)) {
-        Text(title.uppercase(), style = HeadingStyle.copy(fontSize = 24.sp))
+        Text(title, style = HeadingStyle.copy(fontSize = 24.sp, letterSpacing = 0.5.sp, color = AppColors.Gold))
         if (!subtitle.isNullOrBlank()) {
             MutedText(subtitle, Modifier.padding(top = 4.dp))
         }
@@ -336,20 +337,20 @@ fun EmptyState(text: String, modifier: Modifier = Modifier) {
     }
 }
 
-/** Colours for outlined text fields: gold when focused, plum border otherwise. */
+/** Colours for outlined text fields: dark well, plum outline, gold when focused. */
 @Composable
 fun appFieldColors() = OutlinedTextFieldDefaults.colors(
     focusedBorderColor = AppColors.Gold,
-    unfocusedBorderColor = AppColors.Border,
+    unfocusedBorderColor = AppColors.Outline,
     focusedLabelColor = AppColors.Gold,
     unfocusedLabelColor = AppColors.Muted,
     cursorColor = AppColors.Gold,
     focusedTextColor = AppColors.Text,
     unfocusedTextColor = AppColors.Text,
-    focusedContainerColor = AppColors.Card,
-    unfocusedContainerColor = AppColors.Card,
-    focusedPlaceholderColor = AppColors.Muted,
-    unfocusedPlaceholderColor = AppColors.Muted,
+    focusedContainerColor = AppColors.Field,
+    unfocusedContainerColor = AppColors.Field,
+    focusedPlaceholderColor = AppColors.Dim,
+    unfocusedPlaceholderColor = AppColors.Dim,
 )
 
 /** A full-width outlined text field. [password] hides the text and asks for the password keyboard. */
