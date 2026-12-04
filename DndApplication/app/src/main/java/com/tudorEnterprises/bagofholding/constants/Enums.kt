@@ -20,10 +20,10 @@ enum class Screen(val route: String) {
 
 enum class Buttons(val buttonText: String, val buttonRoute: Screen) {
     CreateNewUser("Register", Screen.CreateUser),
-    DungeonMaster("Dungeon Master", Screen.DMLanding),
+    DungeonMaster("Game Master", Screen.DMLanding),
     Player("Player", Screen.PlayerLanding),
     NewCampaign("Add New Campaign", Screen.DMLanding),
-    DmTools("DM Tools", Screen.DMLanding)
+    DmTools("GM Tools", Screen.DMLanding)
 }
 
 enum class UserRole(val role: String) {

@@ -87,7 +87,7 @@ fun DMLandingScreen(navController: NavController) {
                 Text(
                     style = MaterialTheme.typography.titleLarge,
                     modifier = Modifier.padding(top = 16.dp),
-                    text = "Dungeon Master",
+                    text = "Game Master",
                 )
 
                 // LazyColumn for handling large lists and keeping the button fixed

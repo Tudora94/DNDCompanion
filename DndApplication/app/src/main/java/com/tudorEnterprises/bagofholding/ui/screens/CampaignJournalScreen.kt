@@ -167,7 +167,7 @@ private fun JournalEntryCard(entry: JournalEntry, isMine: Boolean, onEdit: () ->
             }
             val byline = buildList {
                 add(entry.sessionDate)
-                add(if (entry.isDmEntry) "${entry.authorName.orEmpty()} (DM)" else entry.authorName.orEmpty())
+                add(if (entry.isDmEntry) "${entry.authorName.orEmpty()} (GM)" else entry.authorName.orEmpty())
                 if (!entry.isShared) add("Private")
             }.filter { it.isNotBlank() }.joinToString(" · ")
             Text(byline, style = MaterialTheme.typography.bodySmall)

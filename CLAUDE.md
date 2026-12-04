@@ -1,6 +1,6 @@
 # Bag of Holding (DnD Companion)
 
-A companion app for in-person tabletop sessions: character sheets, items with DM-revealable secrets, a campaign journal, and a live session mode (party HP and conditions, combat tracker, loot, recap). Not a virtual tabletop.
+A companion app for in-person tabletop sessions: character sheets, items with GM-revealable secrets, a campaign journal, and a live session mode (party HP and conditions, combat tracker, loot, recap). Not a virtual tabletop.
 
 Two people work on this, Sheldon (product) and Alex (lead dev, repo owner), often each with their own Claude. **Claude sessions don't share memory**, so anything another person or session needs to know goes in GitHub: issues, PRs, `docs/`. Never leave it only in a chat.
 
@@ -45,11 +45,11 @@ cd DndApplication && ./gradlew :app:assembleDebug :app:testDebugUnitTest
 ## Conventions
 
 - **Authorization on every endpoint:** check the token matches `userId` (`ClaimValidator.validateClaimUser`), then check the user may act on that campaign, character or item (`Dal/AccessSql.cs`: `IsCampaignOwner`, `IsCampaignMember`, `OwnsCharacter`, `IsDmOfCharacter`). Return 403 when denied. Never trust a `userId` from the request alone.
-- **DM-only information never leaves the server for players:** unrevealed item sections (and whether an item has any), monster HP and AC, the DM's session log, other people's private journal entries. Filter on the server, not in the UI.
+- **GM-only information never leaves the server for players:** unrevealed item sections (and whether an item has any), monster HP and AC, the GM's session log, other people's private journal entries. Filter on the server, not in the UI.
 - **SQL:** always parameterised; multi-step writes in a transaction (`SET XACT_ABORT ON` or `SqlTransaction`); access checks fail closed. Schema changes are new re-runnable scripts added to the end of `SQL/run-order.txt` and to the table in `SQL/README.md`. Say in the PR which scripts production needs.
 - **Live session HP changes are deltas, not totals** (see `docs/decisions.md`).
 - **App:** Gson model fields that the server may omit are nullable or defaulted. When a Room entity changes, bump that database's `version` (all use `fallbackToDestructiveMigration`). Live screens poll at `LIVE_POLL_MS`.
-- **Wording:** "DM", never "GM". Plain, friendly UI text.
+- **Wording:** "GM" / "Game Master" in everything users see (app, server messages, portal, store listing), never "DM" / "Dungeon Master" (#166). Existing code names (`DungeonMasterLandingScreen`, `isDm`, `IsDmOfCharacter`, `UserRole.DUNGEON_MASTER`, columns) stay as they are. Plain, friendly UI text.
 - **Secrets:** never commit passwords, keys or tokens. The JWT key and SQL password come from configuration (GitHub secrets `JWT_SIGNING_KEY` and `SQL_PASS` on deploy, user-secrets or env vars locally); see `docs/server-secrets.md`.
 - **Rules content (SRD):** CC-BY-4.0, needs attribution; don't use "D&D" or "Dungeons & Dragons" in the app name. See `docs/srd-plan.md`.
 

@@ -108,12 +108,12 @@ fun LiveSessionPlayerScreen(navController: NavController, campaignId: Int, chara
                         session == null -> item {
                             Column(Modifier.padding(top = 16.dp)) {
                                 Text("No live session right now", style = MaterialTheme.typography.titleMedium)
-                                Text("If the DM has just ended the session, the recap will be in the campaign journal.", fontStyle = FontStyle.Italic)
+                                Text("If the GM has just ended the session, the recap will be in the campaign journal.", fontStyle = FontStyle.Italic)
                                 TextButton(onClick = { navController.popBackStack() }) { Text("Back") }
                             }
                         }
                         me == null -> item {
-                            Text("Your character isn't at the table for this session. Ask the DM to add them next time.", fontStyle = FontStyle.Italic, modifier = Modifier.padding(top = 16.dp))
+                            Text("Your character isn't at the table for this session. Ask the GM to add them next time.", fontStyle = FontStyle.Italic, modifier = Modifier.padding(top = 16.dp))
                         }
                         else -> {
                             state?.encounter?.let { fight ->

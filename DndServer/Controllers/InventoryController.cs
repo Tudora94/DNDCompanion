@@ -41,7 +41,7 @@ namespace DndServer.Controllers
             {
                 if (request.CampaignId != null && !accessSql.IsCampaignOwner(request.UserId, request.CampaignId.Value))
                 {
-                    response.Message = "Only the campaign's DM can add items to it";
+                    response.Message = "Only the campaign's GM can add items to it";
                     return StatusCode(StatusCodes.Status403Forbidden, response);
                 }
 
@@ -163,7 +163,7 @@ namespace DndServer.Controllers
             {
                 if (!accessSql.IsCampaignOwner(request.UserId, request.CampaignId))
                 {
-                    response.Message = "Only the campaign's DM can hand out its items";
+                    response.Message = "Only the campaign's GM can hand out its items";
                     return StatusCode(StatusCodes.Status403Forbidden, response);
                 }
                 if (request.PlayerId != null && !accessSql.IsCharacterInCampaign(request.PlayerId.Value, request.CampaignId))
@@ -279,7 +279,7 @@ namespace DndServer.Controllers
             }
             if (!accessSql.IsCampaignOwner(request.UserId, request.CampaignId))
             {
-                response.Message = "Only the campaign's DM can hand out its items";
+                response.Message = "Only the campaign's GM can hand out its items";
                 return StatusCode(StatusCodes.Status403Forbidden, response);
             }
             var error = sessionSql.GiveItemToCampaign(request.CampaignId, request.UserId, request.ItemId);

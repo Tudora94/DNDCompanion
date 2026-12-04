@@ -22,7 +22,7 @@ namespace DndServer.Controllers
         {
             var response = new GetPreparedEncountersResponse();
             if (!callerIs(userId)) { response.Message = "Invalid user"; return BadRequest(response); }
-            if (!accessSql.IsCampaignOwner(userId, campaignId)) { response.Message = "Only the campaign's DM can see its prepared encounters"; return StatusCode(StatusCodes.Status403Forbidden, response); }
+            if (!accessSql.IsCampaignOwner(userId, campaignId)) { response.Message = "Only the campaign's GM can see its prepared encounters"; return StatusCode(StatusCodes.Status403Forbidden, response); }
             var list = prepSql.GetEncounters(campaignId);
             response.Success = list != null;
             response.Encounters = list ?? new List<PreparedEncounter>();
@@ -35,7 +35,7 @@ namespace DndServer.Controllers
         {
             var response = new PrepActionResponse { Id = request.Id };
             if (!callerIs(request.UserId)) { response.Message = "Invalid user"; return BadRequest(response); }
-            if (!accessSql.IsCampaignOwner(request.UserId, request.CampaignId)) { response.Message = "Only the campaign's DM can prepare encounters"; return StatusCode(StatusCodes.Status403Forbidden, response); }
+            if (!accessSql.IsCampaignOwner(request.UserId, request.CampaignId)) { response.Message = "Only the campaign's GM can prepare encounters"; return StatusCode(StatusCodes.Status403Forbidden, response); }
             var invalid = request.Validate();
             if (invalid != null) { response.Message = invalid; return BadRequest(response); }
             var (id, error) = prepSql.Save(request);
@@ -51,7 +51,7 @@ namespace DndServer.Controllers
             var response = new PrepActionResponse { Id = id };
             if (!callerIs(userId)) { response.Message = "Invalid user"; return BadRequest(response); }
             var campaignId = prepSql.CampaignOf(id);
-            if (campaignId == null || !accessSql.IsCampaignOwner(userId, campaignId.Value)) { response.Message = "Only the campaign's DM can delete its prepared encounters"; return StatusCode(StatusCodes.Status403Forbidden, response); }
+            if (campaignId == null || !accessSql.IsCampaignOwner(userId, campaignId.Value)) { response.Message = "Only the campaign's GM can delete its prepared encounters"; return StatusCode(StatusCodes.Status403Forbidden, response); }
             response.Success = prepSql.Delete(campaignId.Value, id);
             response.Message = response.Success ? "encounter deleted" : "couldn't delete the encounter";
             return Ok(response);

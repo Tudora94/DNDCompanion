@@ -39,7 +39,7 @@ namespace DndServer.Controllers
         {
             var response = new SessionActionResponse();
             if (!callerIs(request.UserId)) { response.Message = "Invalid user"; return BadRequest(response); }
-            if (!accessSql.IsCampaignOwner(request.UserId, request.CampaignId)) { response.Message = "Only the campaign's DM can start a session"; return StatusCode(StatusCodes.Status403Forbidden, response); }
+            if (!accessSql.IsCampaignOwner(request.UserId, request.CampaignId)) { response.Message = "Only the campaign's GM can start a session"; return StatusCode(StatusCodes.Status403Forbidden, response); }
             if (request.CharacterIds.Count == 0) { response.Message = "Choose who's at the table"; return BadRequest(response); }
 
             var id = sessionSql.StartSession(request.CampaignId, request.UserId, request.CharacterIds);
@@ -82,7 +82,7 @@ namespace DndServer.Controllers
             var response = new EndSessionResponse { SessionId = request.SessionId };
             if (!callerIs(request.UserId)) { response.Message = "Invalid user"; return BadRequest(response); }
             var session = sessionSql.GetSession(request.SessionId);
-            if (session == null || !accessSql.IsCampaignOwner(request.UserId, session.CampaignId)) { response.Message = "Only the campaign's DM can end the session"; return StatusCode(StatusCodes.Status403Forbidden, response); }
+            if (session == null || !accessSql.IsCampaignOwner(request.UserId, session.CampaignId)) { response.Message = "Only the campaign's GM can end the session"; return StatusCode(StatusCodes.Status403Forbidden, response); }
 
             var lines = sessionSql.EndSession(request.SessionId, request.UserId);
             response.Success = lines != null;
@@ -170,7 +170,7 @@ namespace DndServer.Controllers
             if (session == null || session.Status != SessionStatus.Live) { response.Message = "This session isn't live"; return BadRequest(response); }
             var isDm = accessSql.IsCampaignOwner(request.UserId, session.CampaignId);
             var allowed = isDm || (!dmOnly && characterId != null && accessSql.OwnsCharacter(request.UserId, characterId.Value));
-            if (!allowed) { response.Message = dmOnly ? "Only the DM can do that" : "You can only change your own character"; return StatusCode(StatusCodes.Status403Forbidden, response); }
+            if (!allowed) { response.Message = dmOnly ? "Only the GM can do that" : "You can only change your own character"; return StatusCode(StatusCodes.Status403Forbidden, response); }
 
             var error = change(isDm);
             response.Success = error == null;
