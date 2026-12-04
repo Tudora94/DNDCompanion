@@ -2,19 +2,16 @@ package com.tudorEnterprises.bagofholding.ui.screens
 
 import android.content.Context
 import android.util.Log
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextField
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -24,24 +21,27 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import androidx.navigation.compose.rememberNavController
-import com.tudorEnterprises.bagofholding.constants.Buttons
+import com.tudorEnterprises.bagofholding.R
 import com.tudorEnterprises.bagofholding.constants.Screen
 import com.tudorEnterprises.bagofholding.dataModels.requests.LoginRequest
 import com.tudorEnterprises.bagofholding.networking.validateHttp
 import com.tudorEnterprises.bagofholding.objects.RetroFitHttpAuthClient
 import com.tudorEnterprises.bagofholding.objects.SecureStorage
+import com.tudorEnterprises.bagofholding.ui.components.AppTextField
+import com.tudorEnterprises.bagofholding.ui.components.MutedText
+import com.tudorEnterprises.bagofholding.ui.components.PrimaryButton
+import com.tudorEnterprises.bagofholding.ui.components.SecondaryButton
 import com.tudorEnterprises.bagofholding.ui.dialogs.LoadingDialog
-import com.tudorEnterprises.bagofholding.ui.navigation.GetAppBarTop
 import com.tudorEnterprises.bagofholding.ui.navigation.GetBottomAppBar
-import com.tudorEnterprises.bagofholding.ui.navigation.GetGenericNavButton
-import com.tudorEnterprises.bagofholding.ui.navigation.GetLoginButton
+import com.tudorEnterprises.bagofholding.ui.theme.AppColors
 import com.tudorEnterprises.bagofholding.ui.theme.DndApplicationTheme
+import com.tudorEnterprises.bagofholding.ui.theme.HeadingStyle
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -113,58 +113,39 @@ private fun MainLoginWindow(navController: NavController, context: Context) {
     }
 
     DndApplicationTheme {
-        Scaffold(topBar = {
-            GetAppBarTop()
-        }, bottomBar = {
+        Scaffold(bottomBar = {
             GetBottomAppBar()
         }) { innerPadding ->
             Column(
                 modifier = Modifier
                     .padding(innerPadding)
-                    .fillMaxWidth()
-                    .fillMaxHeight(),
+                    .fillMaxSize()
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 24.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(14.dp),
             ) {
+                Spacer(modifier = Modifier.height(48.dp))
                 Text(
-                    style = MaterialTheme.typography.titleLarge,
-                    modifier = Modifier.padding(top = 16.dp),
-                    text = "Login Page",
+                    text = context.getString(R.string.app_name).uppercase(),
+                    style = HeadingStyle.copy(fontSize = 30.sp, letterSpacing = 3.sp, color = AppColors.Gold),
+                    textAlign = TextAlign.Center,
                 )
-                Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
-                    Spacer(modifier = Modifier.height(18.dp))
-                    TextField(
-                        value = username,
-                        onValueChange = { username = it },
-                        label = { Text("Username") },
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth().padding(start = 30.dp, end = 30.dp)
-                    )
-                    Spacer(modifier = Modifier.height(18.dp))
-                    TextField(
-                        value = password,
-                        onValueChange = { password = it },
-                        label = { Text("Password") },
-                        singleLine = true,
-                        visualTransformation = PasswordVisualTransformation(),
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-                        modifier = Modifier.fillMaxWidth().padding(start = 30.dp, end = 30.dp)
-                    )
-                    Spacer(modifier = Modifier.height(18.dp))
+                MutedText("Your companion at the table")
+                Spacer(modifier = Modifier.height(20.dp))
 
-                    if (showDialog) {
-                        LoadingDialog(isLoading, dialogMessage) { showDialog = false }
-                    }
+                AppTextField(value = username, onValueChange = { username = it }, label = "Username")
+                AppTextField(value = password, onValueChange = { password = it }, label = "Password", password = true)
+                Spacer(modifier = Modifier.height(4.dp))
 
-                    GetLoginButton {
-                        loginRequest(context, ::showLoginDialog)
-                    }
-
-                    Spacer(modifier = Modifier.height(18.dp))
-
+                if (showDialog) {
+                    LoadingDialog(isLoading, dialogMessage) { showDialog = false }
                 }
-                GetGenericNavButton(navController, Buttons.CreateNewUser)
-            }
 
+                PrimaryButton("Log in", onClick = { loginRequest(context, ::showLoginDialog) })
+                SecondaryButton("Register", onClick = { navController.navigate(Screen.CreateUser.route) })
+                Spacer(modifier = Modifier.height(24.dp))
+            }
         }
     }
 }

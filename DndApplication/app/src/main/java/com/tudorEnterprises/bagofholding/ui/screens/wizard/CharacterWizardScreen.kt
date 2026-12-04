@@ -1,5 +1,8 @@
 package com.tudorEnterprises.bagofholding.ui.screens.wizard
 
+import com.tudorEnterprises.bagofholding.ui.components.*
+import com.tudorEnterprises.bagofholding.ui.theme.AppColors
+import com.tudorEnterprises.bagofholding.ui.theme.HeadingStyle
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -20,7 +23,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -140,39 +142,39 @@ fun CharacterWizardScreen(navController: NavController) {
         }
     }
 
-    DndApplicationTheme(darkTheme = true, dynamicColor = false) {
+    DndApplicationTheme {
         Column(
             Modifier
                 .fillMaxSize()
-                .background(WizardColors.Background)
+                .background(AppColors.Background)
                 .safeDrawingPadding()
         ) {
             // Top: close, skip, progress and title
             Column(Modifier.padding(horizontal = 16.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
                     IconButton(onClick = { close() }) {
-                        Icon(Icons.Filled.Close, contentDescription = "Close", tint = WizardColors.Text)
+                        Icon(Icons.Filled.Close, contentDescription = "Close", tint = AppColors.Text)
                     }
                     Spacer(Modifier.weight(1f))
                     if (step == WizardStep.CLASS) {
                         TextButton(onClick = { showSkip = true }) {
-                            Text("Skip, just a name", color = WizardColors.Gold)
+                            Text("Skip, just a name", color = AppColors.Gold)
                         }
                     }
                 }
                 StepProgress(stepIndex, WizardStep.entries.size)
                 Text(
                     "NEW CHARACTER · STEP ${step.number} OF ${WizardStep.entries.size}",
-                    color = WizardColors.Muted, fontSize = 12.sp, letterSpacing = 1.5.sp,
+                    color = AppColors.Muted, fontSize = 12.sp, letterSpacing = 1.5.sp,
                     modifier = Modifier.padding(top = 14.dp),
                 )
-                Text(step.title.uppercase(), style = WizardHeading.copy(fontSize = 24.sp), modifier = Modifier.padding(top = 4.dp, bottom = 12.dp))
+                Text(step.title.uppercase(), style = HeadingStyle.copy(fontSize = 24.sp), modifier = Modifier.padding(top = 4.dp, bottom = 12.dp))
             }
 
             // Middle: the step
             Box(Modifier.weight(1f).fillMaxWidth()) {
                 when (val l = load) {
-                    null -> CircularProgressIndicator(color = WizardColors.Gold, modifier = Modifier.align(Alignment.Center))
+                    null -> CircularProgressIndicator(color = AppColors.Gold, modifier = Modifier.align(Alignment.Center))
                     is RulesLoad.Failed -> Column(
                         Modifier.align(Alignment.Center).padding(24.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
@@ -180,7 +182,7 @@ fun CharacterWizardScreen(navController: NavController) {
                     ) {
                         BodyText(l.message)
                         Button(onClick = { loadAttempt++ }, colors = goldButtonColors()) { Text("Try again") }
-                        TextButton(onClick = { showSkip = true }) { Text("Skip, just a name", color = WizardColors.Gold) }
+                        TextButton(onClick = { showSkip = true }) { Text("Skip, just a name", color = AppColors.Gold) }
                     }
                     is RulesLoad.Loaded -> {
                         val scroll = rememberScrollState()
@@ -196,7 +198,7 @@ fun CharacterWizardScreen(navController: NavController) {
                                 WizardStep.DETAILS -> DetailsStep(l.rules, build, name, roomCode, { name = it }, { roomCode = it }, onBuild)
                                 WizardStep.REVIEW -> ReviewStep(l.rules, build, name, WizardLogic.openChoices(l.rules, build, name), ::goTo)
                             }
-                            error?.let { Text(it, color = WizardColors.Warning, fontSize = 14.sp, modifier = Modifier.padding(top = 12.dp)) }
+                            error?.let { Text(it, color = AppColors.Warning, fontSize = 14.sp, modifier = Modifier.padding(top = 12.dp)) }
                             Spacer(Modifier.height(24.dp))
                         }
                     }
@@ -211,10 +213,10 @@ fun CharacterWizardScreen(navController: NavController) {
             ) {
                 OutlinedButton(
                     onClick = { step.previous?.let { goTo(it) } ?: close() },
-                    border = BorderStroke(1.dp, WizardColors.Border),
+                    border = BorderStroke(1.dp, AppColors.Border),
                     modifier = Modifier.weight(1f).height(52.dp),
                     enabled = !creating,
-                ) { Text("Back", color = WizardColors.Text) }
+                ) { Text("Back", color = AppColors.Text) }
                 val next = step.next
                 if (next != null) {
                     Button(
@@ -231,7 +233,7 @@ fun CharacterWizardScreen(navController: NavController) {
                         colors = goldButtonColors(),
                         modifier = Modifier.weight(2f).height(52.dp),
                     ) {
-                        if (creating) CircularProgressIndicator(color = WizardColors.OnGold, strokeWidth = 2.dp, modifier = Modifier.size(20.dp))
+                        if (creating) CircularProgressIndicator(color = AppColors.OnGold, strokeWidth = 2.dp, modifier = Modifier.size(20.dp))
                         else Text("Create character")
                     }
                 }
@@ -261,11 +263,3 @@ fun CharacterWizardScreen(navController: NavController) {
         }
     }
 }
-
-@Composable
-private fun goldButtonColors() = ButtonDefaults.buttonColors(
-    containerColor = WizardColors.Gold,
-    contentColor = WizardColors.OnGold,
-    disabledContainerColor = WizardColors.Gold.copy(alpha = 0.35f),
-    disabledContentColor = WizardColors.OnGold.copy(alpha = 0.6f),
-)

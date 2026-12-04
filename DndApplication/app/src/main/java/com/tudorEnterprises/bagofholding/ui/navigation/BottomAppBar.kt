@@ -14,6 +14,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.tudorEnterprises.bagofholding.AppMetadata
+import com.tudorEnterprises.bagofholding.ui.theme.AppColors
 import com.tudorEnterprises.bagofholding.ui.theme.DndApplicationTheme
 
 @Composable
@@ -24,18 +25,14 @@ fun GetBottomAppBar() {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(color = MaterialTheme.colorScheme.primary)
-                .padding(top = 4.dp, bottom = 4.dp),
+                .background(color = AppColors.Background)
+                .padding(top = 2.dp, bottom = 6.dp),
             horizontalArrangement = Arrangement.End,
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
                 text = "v$versionName",
-                style = MaterialTheme.typography.bodyMedium.copy(
-                    color = MaterialTheme.colorScheme.inversePrimary.copy(
-                        alpha = 0.3F
-                    )
-                ),
+                style = MaterialTheme.typography.labelSmall.copy(color = AppColors.Muted.copy(alpha = 0.6f)),
                 textAlign = TextAlign.Right,
                 modifier = Modifier.padding(end = 20.dp),
             )

@@ -1,0 +1,362 @@
+package com.tudorEnterprises.bagofholding.ui.components
+
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.tudorEnterprises.bagofholding.ui.theme.AppColors
+import com.tudorEnterprises.bagofholding.ui.theme.HeadingStyle
+
+/*
+ * Shared building blocks for every screen (#170), first made for the character creation wizard (#162):
+ * plum cards with a thin border, gold for the main action and for what's selected, Cinzel headings.
+ */
+
+val CardShape = RoundedCornerShape(12.dp)
+val ChipShape = RoundedCornerShape(50)
+
+@Composable
+fun AppCard(
+    modifier: Modifier = Modifier,
+    selected: Boolean = false,
+    onClick: (() -> Unit)? = null,
+    role: Role = Role.RadioButton,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    Column(
+        modifier = modifier
+            .clip(CardShape)
+            .background(if (selected) AppColors.CardSelected else AppColors.Card)
+            .border(if (selected) 2.dp else 1.dp, if (selected) AppColors.Gold else AppColors.Border, CardShape)
+            .then(if (onClick != null) Modifier.clickable(role = role, onClick = onClick) else Modifier)
+            .padding(12.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+        content = content,
+    )
+}
+
+@Composable
+fun AppChip(label: String, selected: Boolean, enabled: Boolean = true, onClick: () -> Unit) {
+    val color = when {
+        selected -> AppColors.OnGold
+        enabled -> AppColors.Text
+        else -> AppColors.Muted.copy(alpha = 0.5f)
+    }
+    Box(
+        modifier = Modifier
+            .clip(ChipShape)
+            .background(if (selected) AppColors.Gold else AppColors.Card)
+            .border(1.dp, if (selected) AppColors.Gold else AppColors.Border, ChipShape)
+            .clickable(enabled = enabled || selected, role = Role.Checkbox, onClick = onClick)
+            .padding(horizontal = 14.dp, vertical = 8.dp),
+    ) {
+        Text(label, color = color, fontSize = 14.sp)
+    }
+}
+
+/** A section heading in small caps, with a "2 of 2" count or a note on the right. */
+@Composable
+fun SectionHeader(title: String, trailing: String = "", trailingDone: Boolean = false) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = 16.dp, bottom = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(title.uppercase(), style = HeadingStyle.copy(fontSize = 13.sp, color = AppColors.Muted), modifier = Modifier.weight(1f))
+        if (trailing.isNotEmpty()) {
+            Text(trailing, color = if (trailingDone) AppColors.Gold else AppColors.Muted, fontSize = 13.sp)
+        }
+    }
+}
+
+/** A row of chips for picking [count] of [options] (key to label). Once [count] are picked, the rest are disabled. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun ChipPicker(
+    title: String,
+    options: List<Pair<String, String>>,
+    picked: List<String>,
+    count: Int,
+    unavailable: Set<String> = emptySet(),
+    onChange: (List<String>) -> Unit,
+) {
+    val done = picked.size >= count
+    SectionHeader(title, if (count == 1) (if (done) "Chosen" else "Choose 1") else "${picked.size} of $count", done)
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        options.forEach { (key, label) ->
+            val selected = key in picked
+            AppChip(
+                label = label,
+                selected = selected,
+                enabled = key !in unavailable && (!done || count == 1),
+                onClick = { onChange(com.tudorEnterprises.bagofholding.wizard.WizardLogic.toggle(picked, key, count)) },
+            )
+        }
+    }
+}
+
+/** A grid of option cards, [columns] to a row. */
+@Composable
+fun <T> CardGrid(items: List<T>, columns: Int, card: @Composable (T, Modifier) -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        items.chunked(columns).forEach { row ->
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                row.forEach { item -> card(item, Modifier.weight(1f)) }
+                repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
+            }
+        }
+    }
+}
+
+@Composable
+fun BodyText(text: String, modifier: Modifier = Modifier, color: Color = AppColors.Text) {
+    Text(text, color = color, fontSize = 14.sp, modifier = modifier)
+}
+
+@Composable
+fun MutedText(text: String, modifier: Modifier = Modifier) {
+    Text(text, color = AppColors.Muted, fontSize = 13.sp, modifier = modifier)
+}
+
+/** A label and value pair, e.g. "Saves   INT, WIS". */
+@Composable
+fun LabelledRow(label: String, value: String) {
+    Row(Modifier.fillMaxWidth().padding(vertical = 2.dp)) {
+        Text(label, color = AppColors.Muted, fontSize = 13.sp, modifier = Modifier.width(96.dp))
+        Text(value.ifEmpty { "None" }, color = AppColors.Text, fontSize = 14.sp, modifier = Modifier.weight(1f))
+    }
+}
+
+/** A small stat tile for the review: a big value over a small caption. */
+@Composable
+fun StatTile(value: String, caption: String, modifier: Modifier = Modifier) {
+    Column(
+        modifier = modifier
+            .clip(CardShape)
+            .background(AppColors.Card)
+            .border(1.dp, AppColors.Border, CardShape)
+            .padding(vertical = 10.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Text(value, style = HeadingStyle.copy(fontSize = 18.sp), textAlign = TextAlign.Center)
+        Text(caption.uppercase(), color = AppColors.Muted, fontSize = 10.sp, letterSpacing = 1.sp)
+    }
+}
+
+private val ButtonShape = RoundedCornerShape(12.dp)
+
+/** Gold button colours, for a screen's main action. */
+@Composable
+fun goldButtonColors() = ButtonDefaults.buttonColors(
+    containerColor = AppColors.Gold,
+    contentColor = AppColors.OnGold,
+    disabledContainerColor = AppColors.Gold.copy(alpha = 0.35f),
+    disabledContentColor = AppColors.OnGold.copy(alpha = 0.6f),
+)
+
+/** The screen's main action: full width, gold. Shows a spinner instead of the text while [loading]. */
+@Composable
+fun PrimaryButton(
+    text: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    loading: Boolean = false,
+) {
+    Button(
+        onClick = onClick,
+        enabled = enabled && !loading,
+        shape = ButtonShape,
+        colors = goldButtonColors(),
+        modifier = modifier.fillMaxWidth().height(52.dp),
+    ) {
+        if (loading) {
+            CircularProgressIndicator(color = AppColors.OnGold, strokeWidth = 2.dp, modifier = Modifier.size(20.dp))
+        } else {
+            Text(text, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+        }
+    }
+}
+
+/** A secondary action: full width, outlined. */
+@Composable
+fun SecondaryButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
+    OutlinedButton(
+        onClick = onClick,
+        enabled = enabled,
+        shape = ButtonShape,
+        border = BorderStroke(1.dp, AppColors.Border),
+        colors = ButtonDefaults.outlinedButtonColors(contentColor = AppColors.Text),
+        modifier = modifier.fillMaxWidth().height(52.dp),
+    ) {
+        Text(text, fontSize = 16.sp)
+    }
+}
+
+/** A screen's title in Cinzel capitals, with an optional line under it. */
+@Composable
+fun ScreenHeader(title: String, subtitle: String? = null, modifier: Modifier = Modifier) {
+    Column(modifier.fillMaxWidth().padding(top = 20.dp, bottom = 12.dp)) {
+        Text(title.uppercase(), style = HeadingStyle.copy(fontSize = 24.sp))
+        if (!subtitle.isNullOrBlank()) {
+            MutedText(subtitle, Modifier.padding(top = 4.dp))
+        }
+    }
+}
+
+/** A big tappable card that leads somewhere: an icon, a title, a line of description and a chevron. */
+@Composable
+fun NavCard(
+    title: String,
+    description: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    icon: ImageVector? = null,
+) {
+    AppCard(modifier = modifier.fillMaxWidth(), onClick = onClick, role = Role.Button) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            if (icon != null) {
+                Box(
+                    Modifier
+                        .size(44.dp)
+                        .clip(CircleShape)
+                        .background(AppColors.GoldDim),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(icon, contentDescription = null, tint = AppColors.Gold)
+                }
+                Spacer(Modifier.width(14.dp))
+            }
+            Column(Modifier.weight(1f)) {
+                Text(title, style = HeadingStyle.copy(fontSize = 18.sp))
+                MutedText(description, Modifier.padding(top = 2.dp))
+            }
+            Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = AppColors.Muted)
+        }
+    }
+}
+
+/** One row of a list (a character, campaign or item): tap to open, with an optional delete button. */
+@Composable
+fun ListRowCard(
+    title: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    subtitle: String? = null,
+    onDelete: (() -> Unit)? = null,
+    deleteDescription: String = "Delete",
+) {
+    AppCard(modifier = modifier.fillMaxWidth(), onClick = onClick, role = Role.Button) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f).padding(vertical = 4.dp)) {
+                Text(title, color = AppColors.Text, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
+                if (!subtitle.isNullOrBlank()) MutedText(subtitle, Modifier.padding(top = 2.dp))
+            }
+            if (onDelete != null) {
+                IconButton(onClick = onDelete) {
+                    Icon(Icons.Filled.Delete, contentDescription = deleteDescription, tint = AppColors.Muted)
+                }
+            } else {
+                Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = AppColors.Muted)
+            }
+        }
+    }
+}
+
+/** A message in place of an empty list. */
+@Composable
+fun EmptyState(text: String, modifier: Modifier = Modifier) {
+    Box(
+        modifier
+            .fillMaxWidth()
+            .clip(CardShape)
+            .border(1.dp, AppColors.Border, CardShape)
+            .padding(vertical = 28.dp, horizontal = 16.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(text, color = AppColors.Muted, fontSize = 14.sp, textAlign = TextAlign.Center)
+    }
+}
+
+/** Colours for outlined text fields: gold when focused, plum border otherwise. */
+@Composable
+fun appFieldColors() = OutlinedTextFieldDefaults.colors(
+    focusedBorderColor = AppColors.Gold,
+    unfocusedBorderColor = AppColors.Border,
+    focusedLabelColor = AppColors.Gold,
+    unfocusedLabelColor = AppColors.Muted,
+    cursorColor = AppColors.Gold,
+    focusedTextColor = AppColors.Text,
+    unfocusedTextColor = AppColors.Text,
+    focusedContainerColor = AppColors.Card,
+    unfocusedContainerColor = AppColors.Card,
+    focusedPlaceholderColor = AppColors.Muted,
+    unfocusedPlaceholderColor = AppColors.Muted,
+)
+
+/** A full-width outlined text field. [password] hides the text and asks for the password keyboard. */
+@Composable
+fun AppTextField(
+    value: String,
+    onValueChange: (String) -> Unit,
+    label: String,
+    modifier: Modifier = Modifier,
+    password: Boolean = false,
+    keyboardType: KeyboardType = KeyboardType.Text,
+    singleLine: Boolean = true,
+) {
+    OutlinedTextField(
+        value = value,
+        onValueChange = onValueChange,
+        label = { Text(label) },
+        singleLine = singleLine,
+        shape = ButtonShape,
+        colors = appFieldColors(),
+        visualTransformation = if (password) PasswordVisualTransformation() else VisualTransformation.None,
+        keyboardOptions = KeyboardOptions(keyboardType = if (password) KeyboardType.Password else keyboardType),
+        modifier = modifier.fillMaxWidth(),
+    )
+}

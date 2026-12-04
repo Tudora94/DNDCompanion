@@ -9,9 +9,7 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -22,7 +20,6 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.navigation.NavController
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
-import com.tudorEnterprises.bagofholding.R
 import com.tudorEnterprises.bagofholding.constants.Screen
 import com.tudorEnterprises.bagofholding.objects.DeviceData
 import com.tudorEnterprises.bagofholding.ui.theme.DndApplicationTheme
@@ -36,31 +33,21 @@ fun GetAppBarTopLoggedIn(navController: NavController) {
 
     DndApplicationTheme {
         CenterAlignedTopAppBar(
-            colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
-                containerColor = MaterialTheme.colorScheme.primary,
-                titleContentColor = MaterialTheme.colorScheme.inversePrimary,
-            ),
+            colors = appTopBarColors(),
             navigationIcon = {
                 if (currentScreen?.destination?.route != Screen.DmOrPlayer.route) {
                     IconButton(onClick = { navController.popBackStack() }) {
                         Icon(
-                            tint = MaterialTheme.colorScheme.inversePrimary,
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                             contentDescription = "back"
                         )
                     }
                 }
             },
-            title = {
-                Text(
-                    text = context.getString(R.string.app_name),
-                    style = MaterialTheme.typography.headlineLarge
-                )
-            },
+            title = { AppBarTitle() },
             actions = {
                 IconButton(onClick = { menuExpanded = true }) {
-                    Icon(imageVector = Icons.Default.Menu, contentDescription = "Menu",
-                        tint = MaterialTheme.colorScheme.inversePrimary)
+                    Icon(imageVector = Icons.Default.Menu, contentDescription = "Menu")
                 }
                 DropdownMenu(
                     expanded = menuExpanded,
@@ -76,7 +63,7 @@ fun GetAppBarTopLoggedIn(navController: NavController) {
                         }
                     )
                     DropdownMenuItem(
-                        text = { Text("Logout") },
+                        text = { Text("Log out") },
                         onClick = {
                             menuExpanded = false
                             // Remove the tokens and every cached campaign, character, item and journal entry,

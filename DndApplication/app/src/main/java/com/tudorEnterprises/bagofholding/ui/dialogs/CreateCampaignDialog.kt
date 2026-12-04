@@ -3,7 +3,8 @@ package com.tudorEnterprises.bagofholding.ui.dialogs
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.ElevatedButton
+import androidx.compose.material3.Button
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -14,6 +15,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.tooling.preview.Preview
+import com.tudorEnterprises.bagofholding.ui.components.appFieldColors
+import com.tudorEnterprises.bagofholding.ui.components.goldButtonColors
 
 @Composable
 fun CreateCampaignDialog(onDismiss: () -> Unit, onConfirm: (String) -> Unit) {
@@ -24,7 +27,7 @@ fun CreateCampaignDialog(onDismiss: () -> Unit, onConfirm: (String) -> Unit) {
     AlertDialog(
         onDismissRequest = { onDismiss() },
         confirmButton = {
-            ElevatedButton(onClick = { onConfirm(campaignName)
+            Button(colors = goldButtonColors(), onClick = { onConfirm(campaignName)
                 keyboardController?.hide()
                 focusManager.clearFocus()
                 onDismiss()}
@@ -32,16 +35,18 @@ fun CreateCampaignDialog(onDismiss: () -> Unit, onConfirm: (String) -> Unit) {
                 Text("Create")
             }
         },
-        title = {Text("New Campaign")},
+        title = { Text("New campaign") },
         text = {
             Column(verticalArrangement = Arrangement.Center) {
                 OutlinedTextField(value = campaignName,
                     onValueChange = { campaignName = it},
-                    label = { Text("campaign Name")})
+                    singleLine = true,
+                    colors = appFieldColors(),
+                    label = { Text("Campaign name")})
             }
         },
         dismissButton = {
-            ElevatedButton(onClick = { keyboardController?.hide()
+            TextButton(onClick = { keyboardController?.hide()
                 focusManager.clearFocus()
                 onDismiss()}
             ) {

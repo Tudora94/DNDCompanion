@@ -4,24 +4,16 @@ import android.content.Context
 import android.util.Log
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.ElevatedButton
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.tooling.preview.Preview
@@ -29,20 +21,23 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
 import androidx.navigation.compose.rememberNavController
+import com.tudorEnterprises.bagofholding.constants.Screen
 import com.tudorEnterprises.bagofholding.dataStorage.CharacterSqlActivity
 import com.tudorEnterprises.bagofholding.dataStorage.tables.CharacterNameData
 import com.tudorEnterprises.bagofholding.networking.CharacterHttp
 import com.tudorEnterprises.bagofholding.services.CharacterRefreshService
-import com.tudorEnterprises.bagofholding.constants.Screen
+import com.tudorEnterprises.bagofholding.ui.components.EmptyState
+import com.tudorEnterprises.bagofholding.ui.components.PrimaryButton
+import com.tudorEnterprises.bagofholding.ui.components.ScreenHeader
 import com.tudorEnterprises.bagofholding.ui.navigation.GetAppBarTopLoggedIn
 import com.tudorEnterprises.bagofholding.ui.navigation.GetBottomAppBar
 import com.tudorEnterprises.bagofholding.ui.navigation.GetCharacterButtons
 import com.tudorEnterprises.bagofholding.ui.theme.DndApplicationTheme
+import java.time.Instant
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import java.time.Instant
 
 @Composable
 fun PlayerLandingScreen(navController: NavController) {
@@ -70,20 +65,19 @@ fun PlayerLandingScreen(navController: NavController) {
             Column(
                 modifier = Modifier
                     .padding(innerPadding)
-                    .fillMaxWidth()
-                    .fillMaxHeight(),
-                horizontalAlignment = Alignment.CenterHorizontally,
+                    .fillMaxSize(),
             ) {
-                Text(
-                    style = MaterialTheme.typography.titleLarge,
-                    modifier = Modifier.padding(top = 16.dp),
-                    text = "Player",
-                )
+                ScreenHeader("Your characters", modifier = Modifier.padding(horizontal = 16.dp))
                 LazyColumn(
                     modifier = Modifier
                         .weight(1f)
-                        .fillMaxWidth()
+                        .fillMaxWidth(),
+                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
+                    if (characters.isEmpty()) {
+                        item { EmptyState("No characters yet. Create one to get started.") }
+                    }
                     items(characters) { characterName ->
                         GetCharacterButtons(
                             characterName,
@@ -93,45 +87,12 @@ fun PlayerLandingScreen(navController: NavController) {
                             navController
                         )
                     }
-
-                    item {
-                        Spacer(modifier = Modifier.height(16.dp))
-                    }
                 }
-                Column(
-                    Modifier
-                        .fillMaxWidth()
-                        .padding(16.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    // The creation wizard; it has a "Skip, just a name" option for the old quick path.
-                    CreatePlayerButton { navController.navigate(Screen.CharacterWizard.route) }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-fun CreatePlayerButton(onClick: () -> Unit) {
-
-    ElevatedButton(
-        onClick = onClick,
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(top = 4.dp, bottom = 4.dp, start = 30.dp, end = 30.dp)
-            .height(60.dp),
-        shape = RoundedCornerShape(25),
-        elevation = ButtonDefaults.elevatedButtonElevation(3.dp),
-    ) {
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(4.dp),
-        ) {
-            Row {
-                Text(
-                    text = "Create Character",
-                    style = MaterialTheme.typography.headlineMedium,
+                // The creation wizard; it has a "Skip, just a name" option for the old quick path.
+                PrimaryButton(
+                    "Create a character",
+                    onClick = { navController.navigate(Screen.CharacterWizard.route) },
+                    modifier = Modifier.padding(16.dp),
                 )
             }
         }

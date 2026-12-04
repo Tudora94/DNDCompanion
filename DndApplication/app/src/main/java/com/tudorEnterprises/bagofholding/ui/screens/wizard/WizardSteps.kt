@@ -1,5 +1,8 @@
 package com.tudorEnterprises.bagofholding.ui.screens.wizard
 
+import com.tudorEnterprises.bagofholding.ui.components.*
+import com.tudorEnterprises.bagofholding.ui.theme.AppColors
+import com.tudorEnterprises.bagofholding.ui.theme.HeadingStyle
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -20,7 +23,6 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -63,7 +65,7 @@ private fun signed(n: Int) = CharacterMath.formatModifier(n)
 @Composable
 private fun StepWarnings(rules: RulesBook, build: CharacterBuild, step: WizardStep) {
     WizardLogic.duplicates(rules, build).filter { it.step == step }.forEach {
-        Text(it.message, color = WizardColors.Warning, fontSize = 14.sp, modifier = Modifier.padding(top = 12.dp))
+        Text(it.message, color = AppColors.Warning, fontSize = 14.sp, modifier = Modifier.padding(top = 12.dp))
     }
 }
 
@@ -73,8 +75,8 @@ private fun EquipmentPicker(title: String, packages: List<EquipmentPackage>, pic
     SectionHeader(title, if (packages.any { it.key == picked }) "Chosen" else "Choose 1", packages.any { it.key == picked })
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         packages.forEach { p ->
-            WizardCard(Modifier.fillMaxWidth(), selected = p.key == picked, onClick = { onPick(p.key) }) {
-                Text("Option ${p.key}", style = WizardHeading.copy(fontSize = 13.sp))
+            AppCard(Modifier.fillMaxWidth(), selected = p.key == picked, onClick = { onPick(p.key) }) {
+                Text("Option ${p.key}", style = HeadingStyle.copy(fontSize = 13.sp))
                 BodyText(p.description)
             }
         }
@@ -101,15 +103,15 @@ private fun FeatChoices(rules: RulesBook, build: CharacterBuild, source: String,
 @Composable
 fun ClassStep(rules: RulesBook, build: CharacterBuild, onBuild: (CharacterBuild) -> Unit) {
     CardGrid(rules.classes, 3) { cls, modifier ->
-        WizardCard(modifier, selected = cls.key == build.classKey, onClick = { onBuild(WizardLogic.selectClass(build, rules, cls.key)) }) {
-            Text(cls.name, style = WizardHeading.copy(fontSize = 14.sp), maxLines = 1)
+        AppCard(modifier, selected = cls.key == build.classKey, onClick = { onBuild(WizardLogic.selectClass(build, rules, cls.key)) }) {
+            Text(cls.name, style = HeadingStyle.copy(fontSize = 14.sp), maxLines = 1)
             MutedText("d${cls.hitDie}")
         }
     }
     val cls = rules.classByKey(build.classKey) ?: return
     Spacer(Modifier.height(12.dp))
-    WizardCard(Modifier.fillMaxWidth()) {
-        Text(cls.name.uppercase(), style = WizardHeading.copy(fontSize = 18.sp))
+    AppCard(Modifier.fillMaxWidth()) {
+        Text(cls.name.uppercase(), style = HeadingStyle.copy(fontSize = 18.sp))
         MutedText("Hit die d${cls.hitDie}")
         BodyText(cls.description, Modifier.padding(bottom = 6.dp))
         LabelledRow("Main", cls.primary.joinToString { short(it) })
@@ -175,8 +177,8 @@ fun BackgroundStep(rules: RulesBook, build: CharacterBuild, onBuild: (CharacterB
     BodyText("Your background gives you two skills, a tool, an origin feat and a boost to three abilities.", Modifier.padding(bottom = 12.dp))
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         rules.backgrounds.forEach { bg ->
-            WizardCard(Modifier.fillMaxWidth(), selected = bg.key == build.backgroundKey, onClick = { onBuild(WizardLogic.selectBackground(build, rules, bg.key)) }) {
-                Text(bg.name, style = WizardHeading.copy(fontSize = 15.sp))
+            AppCard(Modifier.fillMaxWidth(), selected = bg.key == build.backgroundKey, onClick = { onBuild(WizardLogic.selectBackground(build, rules, bg.key)) }) {
+                Text(bg.name, style = HeadingStyle.copy(fontSize = 15.sp))
                 if (bg.custom) {
                     MutedText(bg.description)
                 } else {
@@ -230,20 +232,20 @@ fun BackgroundStep(rules: RulesBook, build: CharacterBuild, onBuild: (CharacterB
 @Composable
 fun SpeciesStep(rules: RulesBook, build: CharacterBuild, onBuild: (CharacterBuild) -> Unit) {
     CardGrid(rules.species, 3) { species, modifier ->
-        WizardCard(modifier, selected = species.key == build.speciesKey, onClick = { onBuild(WizardLogic.selectSpecies(build, rules, species.key)) }) {
-            Text(species.name, style = WizardHeading.copy(fontSize = 14.sp), maxLines = 1)
+        AppCard(modifier, selected = species.key == build.speciesKey, onClick = { onBuild(WizardLogic.selectSpecies(build, rules, species.key)) }) {
+            Text(species.name, style = HeadingStyle.copy(fontSize = 14.sp), maxLines = 1)
             MutedText(species.sizes.joinToString(" or "))
         }
     }
     val species = rules.speciesByKey(build.speciesKey) ?: return
     Spacer(Modifier.height(12.dp))
-    WizardCard(Modifier.fillMaxWidth()) {
-        Text(species.name.uppercase(), style = WizardHeading.copy(fontSize = 18.sp))
+    AppCard(Modifier.fillMaxWidth()) {
+        Text(species.name.uppercase(), style = HeadingStyle.copy(fontSize = 18.sp))
         MutedText("${species.sizes.joinToString(" or ")} · ${WizardLogic.speed(rules, build)} ft")
         species.traits.forEach { t ->
             Row(Modifier.padding(top = 4.dp)) {
-                Text(t.name, color = WizardColors.Text, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, modifier = Modifier.width(130.dp))
-                Text(t.description, color = WizardColors.Muted, fontSize = 13.sp, modifier = Modifier.weight(1f))
+                Text(t.name, color = AppColors.Text, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, modifier = Modifier.width(130.dp))
+                Text(t.description, color = AppColors.Muted, fontSize = 13.sp, modifier = Modifier.weight(1f))
             }
         }
     }
@@ -275,19 +277,19 @@ fun AbilitiesStep(rules: RulesBook, build: CharacterBuild, onBuild: (CharacterBu
         Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(50))
-            .border(1.dp, WizardColors.Border, RoundedCornerShape(50))
+            .border(1.dp, AppColors.Border, RoundedCornerShape(50))
     ) {
         listOf(METHOD_STANDARD to "Standard", METHOD_POINT_BUY to "Point buy", METHOD_ROLL to "Roll").forEach { (method, label) ->
             val selected = build.abilityMethod == method
             Box(
                 Modifier
                     .weight(1f)
-                    .background(if (selected) WizardColors.Gold else WizardColors.Card)
+                    .background(if (selected) AppColors.Gold else AppColors.Card)
                     .clickable { onBuild(WizardLogic.selectMethod(build, rules, method)) }
                     .padding(vertical = 10.dp),
                 contentAlignment = Alignment.Center,
             ) {
-                Text(label, color = if (selected) WizardColors.OnGold else WizardColors.Text, fontSize = 14.sp)
+                Text(label, color = if (selected) AppColors.OnGold else AppColors.Text, fontSize = 14.sp)
             }
         }
     }
@@ -298,13 +300,13 @@ fun AbilitiesStep(rules: RulesBook, build: CharacterBuild, onBuild: (CharacterBu
             if (cls != null) {
                 OutlinedButton(
                     onClick = { onBuild(build.copy(baseScores = cls.standardArray)) },
-                    border = BorderStroke(1.dp, WizardColors.Gold),
-                ) { Text("Suggested for ${cls.name}", color = WizardColors.Gold, fontSize = 13.sp) }
+                    border = BorderStroke(1.dp, AppColors.Gold),
+                ) { Text("Suggested for ${cls.name}", color = AppColors.Gold, fontSize = 13.sp) }
             }
         }
         METHOD_POINT_BUY -> {
             val left = WizardLogic.POINT_BUY_BUDGET - WizardLogic.pointBuySpent(build.baseScores)
-            BodyText("$left of ${WizardLogic.POINT_BUY_BUDGET} points left. Scores go from 8 to 15.", color = if (left < 0) WizardColors.Warning else WizardColors.Text)
+            BodyText("$left of ${WizardLogic.POINT_BUY_BUDGET} points left. Scores go from 8 to 15.", color = if (left < 0) AppColors.Warning else AppColors.Text)
         }
         else -> BodyText("Roll 4d6 for each score, drop the lowest die, and type the six totals in.")
     }
@@ -331,11 +333,11 @@ private fun AbilityRow(build: CharacterBuild, ability: String, backgroundName: S
             .fillMaxWidth()
             .padding(vertical = 4.dp)
             .clip(RoundedCornerShape(10.dp))
-            .background(WizardColors.Card)
+            .background(AppColors.Card)
             .padding(horizontal = 12.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(short(ability), style = WizardHeading.copy(fontSize = 15.sp), modifier = Modifier.width(48.dp))
+        Text(short(ability), style = HeadingStyle.copy(fontSize = 15.sp), modifier = Modifier.width(48.dp))
         Box(Modifier.width(120.dp)) {
             when (build.abilityMethod) {
                 METHOD_STANDARD -> StandardPicker(base) { value ->
@@ -344,7 +346,7 @@ private fun AbilityRow(build: CharacterBuild, ability: String, backgroundName: S
                 METHOD_POINT_BUY -> Row(verticalAlignment = Alignment.CenterVertically) {
                     val score = base ?: WizardLogic.POINT_BUY_MIN
                     StepButton("−", score > WizardLogic.POINT_BUY_MIN) { onBuild(build.copy(baseScores = build.baseScores + (ability to score - 1))) }
-                    Text("$score", color = WizardColors.Text, fontSize = 16.sp, textAlign = TextAlign.Center, modifier = Modifier.width(36.dp))
+                    Text("$score", color = AppColors.Text, fontSize = 16.sp, textAlign = TextAlign.Center, modifier = Modifier.width(36.dp))
                     StepButton("+", score < WizardLogic.POINT_BUY_MAX) { onBuild(build.copy(baseScores = build.baseScores + (ability to score + 1))) }
                 }
                 else -> OutlinedTextField(
@@ -355,14 +357,14 @@ private fun AbilityRow(build: CharacterBuild, ability: String, backgroundName: S
                     },
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                    colors = wizardFieldColors(),
+                    colors = appFieldColors(),
                     modifier = Modifier.width(80.dp),
                 )
             }
         }
-        Text(if (boost != 0) "+$boost $backgroundName" else "", color = WizardColors.Gold, fontSize = 12.sp, modifier = Modifier.weight(1f))
-        Text("$final", style = WizardHeading.copy(fontSize = 18.sp))
-        Text(signed(CharacterMath.abilityModifier(final)), color = WizardColors.Muted, fontSize = 14.sp, textAlign = TextAlign.End, modifier = Modifier.width(36.dp))
+        Text(if (boost != 0) "+$boost $backgroundName" else "", color = AppColors.Gold, fontSize = 12.sp, modifier = Modifier.weight(1f))
+        Text("$final", style = HeadingStyle.copy(fontSize = 18.sp))
+        Text(signed(CharacterMath.abilityModifier(final)), color = AppColors.Muted, fontSize = 14.sp, textAlign = TextAlign.End, modifier = Modifier.width(36.dp))
     }
 }
 
@@ -372,10 +374,10 @@ private fun StepButton(label: String, enabled: Boolean, onClick: () -> Unit) {
         Modifier
             .size(32.dp)
             .clip(RoundedCornerShape(50))
-            .border(1.dp, if (enabled) WizardColors.Gold else WizardColors.Border, RoundedCornerShape(50))
+            .border(1.dp, if (enabled) AppColors.Gold else AppColors.Border, RoundedCornerShape(50))
             .clickable(enabled = enabled, onClick = onClick),
         contentAlignment = Alignment.Center,
-    ) { Text(label, color = if (enabled) WizardColors.Gold else WizardColors.Border, fontSize = 18.sp) }
+    ) { Text(label, color = if (enabled) AppColors.Gold else AppColors.Border, fontSize = 18.sp) }
 }
 
 /** Picks a standard array value; picking one that another ability has swaps the two. */
@@ -386,12 +388,12 @@ private fun StandardPicker(value: Int?, onPick: (Int) -> Unit) {
         Row(
             Modifier
                 .clip(RoundedCornerShape(8.dp))
-                .border(1.dp, WizardColors.Border, RoundedCornerShape(8.dp))
+                .border(1.dp, AppColors.Border, RoundedCornerShape(8.dp))
                 .clickable { open = true }
                 .padding(horizontal = 12.dp, vertical = 8.dp),
         ) {
-            Text(value?.toString() ?: "–", color = WizardColors.Text, fontSize = 16.sp, modifier = Modifier.width(32.dp))
-            Text("▾", color = WizardColors.Muted, fontSize = 14.sp)
+            Text(value?.toString() ?: "–", color = AppColors.Text, fontSize = 16.sp, modifier = Modifier.width(32.dp))
+            Text("▾", color = AppColors.Muted, fontSize = 14.sp)
         }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
             WizardLogic.STANDARD_ARRAY.forEach { v ->
@@ -407,10 +409,10 @@ private fun BoostPicker(build: CharacterBuild, abilities: List<String>, backgrou
     val evenSpread = boosts.size == 3
     SectionHeader("$backgroundName boost", if (WizardLogic.boostsValid(boosts, abilities)) "Chosen" else "Choose", WizardLogic.boostsValid(boosts, abilities))
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        WizardChip("+2 and +1", !evenSpread) {
+        AppChip("+2 and +1", !evenSpread) {
             if (evenSpread) onBuild(build.copy(abilityBoosts = WizardLogic.suggestedBoosts(null, abilities)))
         }
-        WizardChip("+1 to all three", evenSpread) {
+        AppChip("+1 to all three", evenSpread) {
             onBuild(build.copy(abilityBoosts = abilities.associateWith { 1 }))
         }
     }
@@ -429,21 +431,6 @@ private fun BoostPicker(build: CharacterBuild, abilities: List<String>, backgrou
     }
     MutedText("No score can go above 20.", Modifier.padding(top = 6.dp))
 }
-
-@Composable
-fun wizardFieldColors() = OutlinedTextFieldDefaults.colors(
-    focusedTextColor = WizardColors.Text,
-    unfocusedTextColor = WizardColors.Text,
-    focusedContainerColor = WizardColors.Card,
-    unfocusedContainerColor = WizardColors.Card,
-    focusedBorderColor = WizardColors.Gold,
-    unfocusedBorderColor = WizardColors.Border,
-    cursorColor = WizardColors.Gold,
-    focusedLabelColor = WizardColors.Gold,
-    unfocusedLabelColor = WizardColors.Muted,
-    focusedPlaceholderColor = WizardColors.Muted,
-    unfocusedPlaceholderColor = WizardColors.Muted,
-)
 
 // ---- Step 5: details ----------------------------------------------------------------------------------------
 
@@ -465,7 +452,7 @@ fun DetailsStep(
         singleLine = true,
         placeholder = { Text("Your character's name") },
         keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words),
-        colors = wizardFieldColors(),
+        colors = appFieldColors(),
         modifier = Modifier.fillMaxWidth(),
     )
     SectionHeader("Campaign code", "Optional")
@@ -475,7 +462,7 @@ fun DetailsStep(
         singleLine = true,
         placeholder = { Text("The code from your GM") },
         keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Characters),
-        colors = wizardFieldColors(),
+        colors = appFieldColors(),
         modifier = Modifier.fillMaxWidth(),
     )
     MutedText("Joins your GM's campaign when the character is created. You can also join later.", Modifier.padding(top = 4.dp))
@@ -520,8 +507,8 @@ fun DetailsStep(
 @Composable
 fun ReviewStep(rules: RulesBook, build: CharacterBuild, name: String, open: List<OpenChoice>, onGoTo: (WizardStep) -> Unit) {
     val s = WizardLogic.summarize(rules, build)
-    WizardCard(Modifier.fillMaxWidth()) {
-        Text(name.ifBlank { "Unnamed" }.uppercase(), style = WizardHeading.copy(fontSize = 20.sp))
+    AppCard(Modifier.fillMaxWidth()) {
+        Text(name.ifBlank { "Unnamed" }.uppercase(), style = HeadingStyle.copy(fontSize = 20.sp))
         BodyText(listOf("Level 1 ${s.race} ${s.className}".replace("  ", " ").trim(), s.backgroundName).filter { it.isNotBlank() }.joinToString(" · "))
         if (s.alignment.isNotEmpty()) MutedText(s.alignment)
     }
@@ -536,7 +523,7 @@ fun ReviewStep(rules: RulesBook, build: CharacterBuild, name: String, open: List
         StatTile(signed(s.modifiers.getValue(a)), "${short(a)} ${s.scores.getValue(a)}", modifier)
     }
     Spacer(Modifier.height(8.dp))
-    WizardCard(Modifier.fillMaxWidth()) {
+    AppCard(Modifier.fillMaxWidth()) {
         LabelledRow("Saves", s.saves.joinToString { short(it) })
         LabelledRow("Skills", s.skills.joinToString { rules.skillName(it) + if (it in s.expertise) " (Expertise)" else "" })
         LabelledRow("Tools", s.tools.joinToString { rules.toolName(it) })
@@ -555,8 +542,8 @@ fun ReviewStep(rules: RulesBook, build: CharacterBuild, name: String, open: List
         SectionHeader("Traits")
         s.traits.forEach { t ->
             Row(Modifier.padding(bottom = 4.dp)) {
-                Text(t.name, color = WizardColors.Text, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, modifier = Modifier.width(150.dp))
-                Text(t.description, color = WizardColors.Muted, fontSize = 13.sp, modifier = Modifier.weight(1f))
+                Text(t.name, color = AppColors.Text, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, modifier = Modifier.width(150.dp))
+                Text(t.description, color = AppColors.Muted, fontSize = 13.sp, modifier = Modifier.weight(1f))
             }
         }
     }
@@ -564,8 +551,8 @@ fun ReviewStep(rules: RulesBook, build: CharacterBuild, name: String, open: List
         SectionHeader("Still to choose", "${open.size}")
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             open.forEach { o ->
-                WizardCard(Modifier.fillMaxWidth(), onClick = { onGoTo(o.step) }) {
-                    Text(o.message, color = WizardColors.Warning, fontSize = 14.sp)
+                AppCard(Modifier.fillMaxWidth(), onClick = { onGoTo(o.step) }) {
+                    Text(o.message, color = AppColors.Warning, fontSize = 14.sp)
                     MutedText("Go to ${o.step.label} ›")
                 }
             }
