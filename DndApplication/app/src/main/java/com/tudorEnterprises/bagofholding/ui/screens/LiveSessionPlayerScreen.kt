@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -14,15 +15,11 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -33,20 +30,30 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontStyle
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import com.tudorEnterprises.bagofholding.constants.ItemType
 import com.tudorEnterprises.bagofholding.constants.LIVE_POLL_MS
-import com.tudorEnterprises.bagofholding.constants.inventoryItemRoute
-import com.tudorEnterprises.bagofholding.constants.UserRole
 import com.tudorEnterprises.bagofholding.constants.STANDARD_CONDITIONS
+import com.tudorEnterprises.bagofholding.constants.UserRole
+import com.tudorEnterprises.bagofholding.constants.inventoryItemRoute
 import com.tudorEnterprises.bagofholding.dataModels.LiveSessionState
 import com.tudorEnterprises.bagofholding.networking.SessionHttp
+import com.tudorEnterprises.bagofholding.ui.components.AppCard
+import com.tudorEnterprises.bagofholding.ui.components.AppChip
+import com.tudorEnterprises.bagofholding.ui.components.EmptyState
+import com.tudorEnterprises.bagofholding.ui.components.ListRowCard
+import com.tudorEnterprises.bagofholding.ui.components.MutedText
+import com.tudorEnterprises.bagofholding.ui.components.ScreenHeader
+import com.tudorEnterprises.bagofholding.ui.components.SecondaryButton
+import com.tudorEnterprises.bagofholding.ui.components.SectionHeader
+import com.tudorEnterprises.bagofholding.ui.components.goldButtonColors
 import com.tudorEnterprises.bagofholding.ui.navigation.GetAppBarTopLoggedIn
 import com.tudorEnterprises.bagofholding.ui.navigation.GetBottomAppBar
+import com.tudorEnterprises.bagofholding.ui.theme.AppColors
 import com.tudorEnterprises.bagofholding.ui.theme.DndApplicationTheme
+import com.tudorEnterprises.bagofholding.ui.theme.HeadingStyle
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -95,25 +102,35 @@ fun LiveSessionPlayerScreen(navController: NavController, campaignId: Int, chara
             Column(Modifier.padding(innerPadding).fillMaxSize()) {
                 if (session != null) {
                     Row(
-                        Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.error).padding(horizontal = 16.dp, vertical = 8.dp),
+                        Modifier.fillMaxWidth().background(AppColors.Card).padding(horizontal = 16.dp, vertical = 10.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text("Session live · ${session.campaignName.orEmpty()}", color = MaterialTheme.colorScheme.onError, style = MaterialTheme.typography.labelLarge, modifier = Modifier.weight(1f))
-                        Text("Session ${session.sessionNumber}", color = MaterialTheme.colorScheme.onError, style = MaterialTheme.typography.labelMedium)
+                        LivePill()
+                        Text(
+                            session.campaignName.orEmpty(),
+                            color = AppColors.Text,
+                            style = MaterialTheme.typography.labelLarge,
+                            modifier = Modifier.weight(1f).padding(start = 10.dp)
+                        )
+                        MutedText("Session ${session.sessionNumber}")
                     }
                 }
-                LazyColumn(Modifier.fillMaxSize().padding(horizontal = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                LazyColumn(
+                    Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
                     when {
-                        state == null -> item { Text("Connecting…", modifier = Modifier.padding(top = 16.dp)) }
+                        state == null -> item { MutedText("Connecting…", Modifier.padding(top = 16.dp)) }
                         session == null -> item {
-                            Column(Modifier.padding(top = 16.dp)) {
-                                Text("No live session right now", style = MaterialTheme.typography.titleMedium)
-                                Text("If the GM has just ended the session, the recap will be in the campaign journal.", fontStyle = FontStyle.Italic)
-                                TextButton(onClick = { navController.popBackStack() }) { Text("Back") }
+                            Column(Modifier.padding(top = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                                ScreenHeader("No live session right now")
+                                EmptyState("If the GM has just ended the session, the recap will be in the campaign journal.")
+                                SecondaryButton("Back", onClick = { navController.popBackStack() })
                             }
                         }
                         me == null -> item {
-                            Text("Your character isn't at the table for this session. Ask the GM to add them next time.", fontStyle = FontStyle.Italic, modifier = Modifier.padding(top = 16.dp))
+                            EmptyState("Your character isn't at the table for this session. Ask the GM to add them next time.", Modifier.padding(top = 16.dp))
                         }
                         else -> {
                             state?.encounter?.let { fight ->
@@ -122,47 +139,53 @@ fun LiveSessionPlayerScreen(navController: NavController, campaignId: Int, chara
                                 }
                             }
                             item {
-                                Text(me.name, style = MaterialTheme.typography.headlineSmall, modifier = Modifier.padding(top = 12.dp))
-                                Text("Lvl ${me.level} ${me.className.orEmpty()} · AC ${me.armorClass}", style = MaterialTheme.typography.bodyMedium)
-                            }
-                            item {
-                                Card(Modifier.fillMaxWidth()) {
-                                    Column(Modifier.padding(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                                        Text("Hit points", style = MaterialTheme.typography.labelLarge)
-                                        Row(verticalAlignment = Alignment.CenterVertically) {
-                                            OutlinedButton(onClick = { run { http.adjustHp(it, characterId, -1) } }) { Text("−") }
-                                            Text("${me.currentHp} / ${me.maxHp}", style = MaterialTheme.typography.displaySmall, modifier = Modifier.padding(horizontal = 16.dp))
-                                            OutlinedButton(onClick = { run { http.adjustHp(it, characterId, 1) } }) { Text("+") }
-                                        }
-                                        if (me.tempHp > 0) Text("+${me.tempHp} temporary", style = MaterialTheme.typography.bodyMedium)
-                                        HpBar(me.currentHp, me.maxHp, Modifier.padding(top = 8.dp))
-                                    }
+                                Column(Modifier.padding(top = 8.dp)) {
+                                    Text(me.name.uppercase(), style = HeadingStyle.copy(fontSize = 22.sp))
+                                    MutedText("Lvl ${me.level} ${me.className.orEmpty()} · AC ${me.armorClass}")
                                 }
                             }
                             item {
-                                Text("Conditions", style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 8.dp))
-                                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                    val current = me.conditions.orEmpty()
-                                    STANDARD_CONDITIONS.forEach { c ->
-                                        val on = current.any { it.equals(c, ignoreCase = true) }
-                                        FilterChip(selected = on, onClick = { run { http.setCondition(it, characterId, c, !on) } }, label = { Text(c) })
+                                AppCard(Modifier.fillMaxWidth()) {
+                                    Text("HIT POINTS", style = HeadingStyle.copy(fontSize = 13.sp, color = AppColors.Muted), modifier = Modifier.align(Alignment.CenterHorizontally))
+                                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.align(Alignment.CenterHorizontally)) {
+                                        HpStepButton("−", "Lose 1 HP") { run { http.adjustHp(it, characterId, -1) } }
+                                        Text(
+                                            "${me.currentHp} / ${me.maxHp}",
+                                            style = HeadingStyle.copy(fontSize = 34.sp, color = hpColor(me.currentHp, me.maxHp)),
+                                            modifier = Modifier.padding(horizontal = 20.dp)
+                                        )
+                                        HpStepButton("+", "Gain 1 HP") { run { http.adjustHp(it, characterId, 1) } }
+                                    }
+                                    HpBar(me.currentHp, me.maxHp, Modifier.padding(top = 6.dp))
+                                    if (me.tempHp > 0) MutedText("+${me.tempHp} temporary", Modifier.align(Alignment.CenterHorizontally).padding(top = 4.dp))
+                                }
+                            }
+                            item {
+                                Column {
+                                    SectionHeader("Conditions")
+                                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        val current = me.conditions.orEmpty()
+                                        STANDARD_CONDITIONS.forEach { c ->
+                                            val on = current.any { it.equals(c, ignoreCase = true) }
+                                            AppChip(label = c, selected = on, onClick = { run { http.setCondition(it, characterId, c, !on) } })
+                                        }
                                     }
                                 }
                             }
                             if (others.isNotEmpty() && state?.encounter == null) {
-                                item { Text("The party", style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 8.dp)) }
+                                item { SectionHeader("The party") }
                                 items(others, key = { "pc" + it.characterId }) { AttendeeCard(it, onClick = null) }
                             }
-                            item { Text("Your items", style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 8.dp)) }
+                            item { SectionHeader("Your items") }
                             val items = me.items.orEmpty()
-                            if (items.isEmpty()) item { Text("Nothing yet.", fontStyle = FontStyle.Italic) }
+                            if (items.isEmpty()) item { EmptyState("Nothing yet.") }
                             items(items, key = { "item" + it.id }) { item ->
-                                Card(onClick = { navController.navigate(inventoryItemRoute(item.id, UserRole.PLAYER.role, campaignId, characterId)) }, modifier = Modifier.fillMaxWidth()) {
-                                    Column(Modifier.padding(12.dp)) {
-                                        Text(item.name, fontWeight = FontWeight.SemiBold)
-                                        Text(ItemType.fromValue(item.itemType).label, style = MaterialTheme.typography.bodySmall)
-                                    }
-                                }
+                                val type = ItemType.fromValue(item.itemType)
+                                ListRowCard(
+                                    title = item.name,
+                                    subtitle = type.label,
+                                    onClick = { navController.navigate(inventoryItemRoute(item.id, UserRole.PLAYER.role, campaignId, characterId)) },
+                                )
                             }
                             item { Box(Modifier.padding(bottom = 16.dp)) }
                         }
@@ -179,7 +202,7 @@ fun LiveSessionPlayerScreen(navController: NavController, campaignId: Int, chara
                 title = { Text(notice.title) },
                 text = { Text(notice.body.orEmpty()) },
                 confirmButton = {
-                    Button(onClick = {
+                    Button(colors = goldButtonColors(), onClick = {
                         dismissed = dismissed + notice.id
                         run { http.markNoticesSeen(it, listOf(notice.id)) }
                     }) { Text("Got it") }
