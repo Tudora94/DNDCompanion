@@ -415,7 +415,7 @@ private val previewSheet = CharacterSheet(
     charisma = 17, gold = 42, conditions = listOf("Poisoned"), notes = "Owes Bob 5gp", exists = true
 )
 
-@Preview(showBackground = true, backgroundColor = 0xFF17111C, name = "Character sheet - player")
+@Preview(showBackground = true, backgroundColor = 0xFF1E1220, name = "Character sheet - player")
 @Composable
 internal fun CharacterSheetPlayerPreview() {
     DndApplicationTheme {
@@ -423,7 +423,7 @@ internal fun CharacterSheetPlayerPreview() {
     }
 }
 
-@Preview(showBackground = true, backgroundColor = 0xFF17111C, name = "Character sheet - editing")
+@Preview(showBackground = true, backgroundColor = 0xFF1E1220, name = "Character sheet - editing")
 @Composable
 internal fun CharacterSheetEditorPreview() {
     DndApplicationTheme {

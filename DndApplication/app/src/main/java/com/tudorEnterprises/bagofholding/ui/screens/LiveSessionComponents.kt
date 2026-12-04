@@ -108,7 +108,7 @@ internal fun AttendeeCard(attendee: Attendee, onClick: (() -> Unit)?, modifier: 
 }
 
 @OptIn(ExperimentalLayoutApi::class)
-@Preview(showBackground = true, backgroundColor = 0xFF17111C, name = "Party cards")
+@Preview(showBackground = true, backgroundColor = 0xFF1E1220, name = "Party cards")
 @Composable
 internal fun AttendeeCardPreview() {
     DndApplicationTheme {

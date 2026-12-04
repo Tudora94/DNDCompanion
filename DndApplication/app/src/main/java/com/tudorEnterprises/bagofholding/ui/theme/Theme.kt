@@ -6,7 +6,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
 import com.google.accompanist.systemuicontroller.rememberSystemUiController
 
-/** The one colour scheme: dark plum and gold (#170). There's no light theme and no wallpaper colours. */
+/** The one colour scheme: plum and gold from the design canvas (#170, #176). There's no light theme and no wallpaper colours. */
 private val AppColorScheme = darkColorScheme(
     primary = AppColors.Gold,
     onPrimary = AppColors.OnGold,
@@ -17,7 +17,7 @@ private val AppColorScheme = darkColorScheme(
     onSecondary = AppColors.Background,
     secondaryContainer = AppColors.Border,
     onSecondaryContainer = AppColors.Text,
-    tertiary = AppColors.Healthy,
+    tertiary = AppColors.InfoBright,
     onTertiary = AppColors.Background,
     tertiaryContainer = AppColors.CardRaised,
     onTertiaryContainer = AppColors.Text,
@@ -32,17 +32,17 @@ private val AppColorScheme = darkColorScheme(
     inverseOnSurface = AppColors.Background,
     surfaceBright = AppColors.CardRaised,
     surfaceDim = AppColors.Background,
-    surfaceContainerLowest = AppColors.Background,
+    surfaceContainerLowest = AppColors.Field,
     surfaceContainerLow = AppColors.Card,
     surfaceContainer = AppColors.Card,
     surfaceContainerHigh = AppColors.CardSelected,
     surfaceContainerHighest = AppColors.CardRaised,
     outline = AppColors.Outline,
     outlineVariant = AppColors.Border,
-    error = AppColors.Error,
+    error = AppColors.DangerText,
     onError = AppColors.OnGold,
-    errorContainer = androidx.compose.ui.graphics.Color(0xFF5C1F1A),
-    onErrorContainer = androidx.compose.ui.graphics.Color(0xFFFFDAD5),
+    errorContainer = AppColors.Danger,
+    onErrorContainer = AppColors.OnDanger,
 )
 
 @Composable

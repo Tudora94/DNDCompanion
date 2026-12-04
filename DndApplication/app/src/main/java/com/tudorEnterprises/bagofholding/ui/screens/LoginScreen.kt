@@ -1,5 +1,8 @@
 package com.tudorEnterprises.bagofholding.ui.screens
 
+import androidx.compose.ui.res.painterResource
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.Image
 import android.content.Context
 import android.util.Log
 import androidx.compose.foundation.layout.Arrangement
@@ -125,14 +128,19 @@ private fun MainLoginWindow(navController: NavController, context: Context) {
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(14.dp),
             ) {
-                Spacer(modifier = Modifier.height(48.dp))
+                Spacer(modifier = Modifier.height(32.dp))
+                Image(
+                    painter = painterResource(R.drawable.app_badge),
+                    contentDescription = null,
+                    modifier = Modifier.size(148.dp),
+                )
                 Text(
-                    text = context.getString(R.string.app_name).uppercase(),
-                    style = HeadingStyle.copy(fontSize = 30.sp, letterSpacing = 3.sp, color = AppColors.Gold),
+                    text = context.getString(R.string.app_name),
+                    style = HeadingStyle.copy(fontSize = 30.sp, letterSpacing = 1.sp, color = AppColors.Gold),
                     textAlign = TextAlign.Center,
                 )
-                MutedText("Your companion at the table")
-                Spacer(modifier = Modifier.height(20.dp))
+                MutedText("Your table, in your pocket.")
+                Spacer(modifier = Modifier.height(16.dp))
 
                 AppTextField(value = username, onValueChange = { username = it }, label = "Username")
                 AppTextField(value = password, onValueChange = { password = it }, label = "Password", password = true)

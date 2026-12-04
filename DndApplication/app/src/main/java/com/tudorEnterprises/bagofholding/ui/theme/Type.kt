@@ -8,20 +8,31 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 import com.tudorEnterprises.bagofholding.R
 
-/** Cinzel (SIL Open Font License; the licence ships in assets/licenses) for headings. Body text stays in the system font. */
+/** Cinzel (SIL Open Font License; the licence ships in assets/licenses) for headings. */
 val Cinzel = FontFamily(
     Font(R.font.cinzel_regular, FontWeight.Normal),
     Font(R.font.cinzel_semibold, FontWeight.SemiBold),
 )
 
+/** Inter (SIL Open Font License; the licence ships in assets/licenses) for body text, labels and buttons (#176). */
+val Inter = FontFamily(
+    Font(R.font.inter_regular, FontWeight.Normal),
+    Font(R.font.inter_medium, FontWeight.Medium),
+    Font(R.font.inter_semibold, FontWeight.SemiBold),
+)
+
 /** The heading style used on cards and section titles: Cinzel, a little letter-spaced. */
 val HeadingStyle = TextStyle(fontFamily = Cinzel, fontWeight = FontWeight.SemiBold, letterSpacing = 1.sp, color = AppColors.Text)
+
+/** Small labels above fields and sections: Inter 12, capitals, letter-spaced, muted. Upper-case the text yourself. */
+val LabelStyle = TextStyle(fontFamily = Inter, fontWeight = FontWeight.SemiBold, fontSize = 12.sp, letterSpacing = 1.4.sp, color = AppColors.Muted)
 
 private val default = Typography()
 
 private fun TextStyle.heading() = copy(fontFamily = Cinzel, fontWeight = FontWeight.SemiBold, letterSpacing = 0.5.sp)
+private fun TextStyle.body() = copy(fontFamily = Inter)
 
-/** Display, headline and title styles in Cinzel; body and label styles keep the system font for readability. */
+/** Display, headline and title-large styles in Cinzel; everything else in Inter, which reads well at the table. */
 val Typography = Typography(
     displayLarge = default.displayLarge.heading(),
     displayMedium = default.displayMedium.heading(),
@@ -30,6 +41,12 @@ val Typography = Typography(
     headlineMedium = default.headlineMedium.heading(),
     headlineSmall = default.headlineSmall.heading(),
     titleLarge = default.titleLarge.heading(),
-    titleMedium = default.titleMedium.copy(fontWeight = FontWeight.SemiBold),
-    titleSmall = default.titleSmall.copy(fontWeight = FontWeight.SemiBold),
+    titleMedium = default.titleMedium.copy(fontFamily = Inter, fontWeight = FontWeight.SemiBold),
+    titleSmall = default.titleSmall.copy(fontFamily = Inter, fontWeight = FontWeight.SemiBold),
+    bodyLarge = default.bodyLarge.body(),
+    bodyMedium = default.bodyMedium.body(),
+    bodySmall = default.bodySmall.body(),
+    labelLarge = default.labelLarge.body(),
+    labelMedium = default.labelMedium.body(),
+    labelSmall = default.labelSmall.body(),
 )

@@ -370,7 +370,7 @@ private val previewSections = listOf(
     ItemSectionResponse(2, 1, 1, "Curse", "Once attuned, you can't remove it until the curse is broken.", isRevealed = false)
 )
 
-@Preview(showBackground = true, backgroundColor = 0xFF17111C, name = "Sections - GM view")
+@Preview(showBackground = true, backgroundColor = 0xFF1E1220, name = "Sections - GM view")
 @Composable
 internal fun ItemSectionsDmPreview() {
     DndApplicationTheme {
@@ -380,7 +380,7 @@ internal fun ItemSectionsDmPreview() {
     }
 }
 
-@Preview(showBackground = true, backgroundColor = 0xFF17111C, name = "Sections - player view")
+@Preview(showBackground = true, backgroundColor = 0xFF1E1220, name = "Sections - player view")
 @Composable
 internal fun ItemSectionsPlayerPreview() {
     DndApplicationTheme {
