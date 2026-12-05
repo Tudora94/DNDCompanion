@@ -117,6 +117,76 @@ COMMIT;";
             }
         }
 
+        /// <summary>Fills in whether a level is waiting to be taken, and the class's Hit Die.</summary>
+        public void AddLevelInfo(CharacterSheetModel sheet)
+        {
+            const string sql = @"SELECT P.LevelUpPending,
+    COALESCE(
+        (SELECT TRY_CAST(JSON_VALUE(E.DataJson, '$.hitDie') AS int) FROM DndDb.dbo.CharacterBuild AS B
+            JOIN DndDb.dbo.RulesEntry AS E ON E.RulesVersion = B.RulesVersion AND E.Kind = 'class' AND E.EntryKey = B.ClassKey
+            WHERE B.CharacterId = P.Id),
+        (SELECT TOP 1 TRY_CAST(JSON_VALUE(E.DataJson, '$.hitDie') AS int) FROM DndDb.dbo.RulesEntry AS E
+            WHERE E.Kind = 'class' AND E.Name = @className ORDER BY E.RulesVersion DESC),
+        8)
+FROM DndDb.dbo.PlayerCharacterName AS P WHERE P.Id = @characterId";
+            using SqlConnection conn = new SqlConnection();
+            connections.SqlOpenConnection(conn);
+            using SqlCommand cmd = new SqlCommand(sql, conn);
+            cmd.Parameters.Add("@characterId", SqlDbType.Int).Value = sheet.CharacterId;
+            cmd.Parameters.Add("@className", SqlDbType.NVarChar).Value = sheet.ClassName ?? "";
+            using SqlDataReader reader = cmd.ExecuteReader();
+            if (reader.Read())
+            {
+                sheet.LevelUpPending = reader.GetBoolean(0);
+                sheet.HitDie = reader.GetInt32(1);
+            }
+        }
+
+        /// <summary>
+        /// Saves a level up, only if the level is still waiting and the sheet hasn't changed level meanwhile. Clears the
+        /// waiting level and stamps the character so the GM's party list re-syncs.
+        /// </summary>
+        public bool SaveLevelUp(int characterId, int fromLevel, LevelUpResult r, long updateTime)
+        {
+            const string sql = @"SET XACT_ABORT ON;
+BEGIN TRANSACTION;
+UPDATE S SET Level = @level, MaxHp = @maxHp, CurrentHp = @currentHp, Strength = @str, Dexterity = @dex, Constitution = @con,
+    Intelligence = @int, Wisdom = @wis, Charisma = @cha, UpdateTime = @updateTime
+FROM DndDb.dbo.CharacterSheet AS S JOIN DndDb.dbo.PlayerCharacterName AS P ON P.Id = S.CharacterId
+WHERE S.CharacterId = @characterId AND S.Level = @fromLevel AND P.LevelUpPending = 1;
+IF @@ROWCOUNT = 1
+BEGIN
+    UPDATE DndDb.dbo.PlayerCharacterName SET LevelUpPending = 0, UpdateTime = @updateTime WHERE Id = @characterId;
+    SELECT 1;
+END
+COMMIT;";
+            try
+            {
+                using SqlConnection conn = new SqlConnection();
+                connections.SqlOpenConnection(conn);
+                using SqlCommand cmd = new SqlCommand(sql, conn);
+                var p = cmd.Parameters;
+                p.Add("@characterId", SqlDbType.Int).Value = characterId;
+                p.Add("@fromLevel", SqlDbType.Int).Value = fromLevel;
+                p.Add("@level", SqlDbType.Int).Value = r.Level;
+                p.Add("@maxHp", SqlDbType.Int).Value = r.MaxHp;
+                p.Add("@currentHp", SqlDbType.Int).Value = r.CurrentHp;
+                p.Add("@str", SqlDbType.Int).Value = r.Strength;
+                p.Add("@dex", SqlDbType.Int).Value = r.Dexterity;
+                p.Add("@con", SqlDbType.Int).Value = r.Constitution;
+                p.Add("@int", SqlDbType.Int).Value = r.Intelligence;
+                p.Add("@wis", SqlDbType.Int).Value = r.Wisdom;
+                p.Add("@cha", SqlDbType.Int).Value = r.Charisma;
+                p.Add("@updateTime", SqlDbType.BigInt).Value = updateTime;
+                var result = cmd.ExecuteScalar();
+                return result != null && result != DBNull.Value;
+            }
+            catch
+            {
+                return false;
+            }
+        }
+
         public static List<string> SplitConditions(string? stored) =>
             (stored ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).ToList();
 

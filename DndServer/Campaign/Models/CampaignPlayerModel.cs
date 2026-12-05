@@ -23,5 +23,7 @@
         public int TempHp { get; set; }
         public int ArmorClass { get; set; }
         public List<string> Conditions { get; set; } = new List<string>();
+        /// <summary>The GM has awarded a level that the player hasn't taken yet ("Levelling up").</summary>
+        public bool LevelUpPending { get; set; }
     }
 }

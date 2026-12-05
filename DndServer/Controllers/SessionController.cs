@@ -43,6 +43,7 @@ namespace DndServer.Controllers
             if (!callerIs(request.UserId)) { response.Message = "Invalid user"; return BadRequest(response); }
             if (!accessSql.IsCampaignOwner(request.UserId, request.CampaignId)) { response.Message = "Only the campaign's GM can start a session"; return StatusCode(StatusCodes.Status403Forbidden, response); }
             if (request.CharacterIds.Count == 0) { response.Message = "Choose who's at the table"; return BadRequest(response); }
+            if (accessSql.IsCampaignArchived(request.CampaignId)) { response.Message = "This campaign is archived. Restore it to start a session."; return BadRequest(response); }
 
             var id = sessionSql.StartSession(request.CampaignId, request.UserId, request.CharacterIds);
             response.SessionId = Math.Max(id, 0);

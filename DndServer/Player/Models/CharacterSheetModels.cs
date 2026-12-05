@@ -50,6 +50,10 @@ namespace DndServer.Player.Models
         public long UpdateTime { get; set; }
         /// <summary>False if the character has no saved sheet yet (the values are defaults).</summary>
         public bool Exists { get; set; }
+        /// <summary>The GM has awarded a level that hasn't been taken yet.</summary>
+        public bool LevelUpPending { get; set; }
+        /// <summary>The class's Hit Die (from the character's build, else its class name; 8 if unknown).</summary>
+        public int HitDie { get; set; } = 8;
     }
 
     public class UpdateCharacterSheetRequest : CharacterSheetFields

@@ -132,6 +132,10 @@ namespace DndServer.Controllers
             {
                 return StatusCode(StatusCodes.Status403Forbidden, "Only the campaign's GM can generate a join code");
             }
+            if (accessSql.IsCampaignArchived(campaignId))
+            {
+                return BadRequest("This campaign is archived. Restore it to invite players.");
+            }
 
             CampaignCode code = new CampaignCode();
             CodeGeneratorService gen = new CodeGeneratorService();
@@ -165,6 +169,68 @@ namespace DndServer.Controllers
             players = campaignSql.getPlayers(campaignId);
 
             return Ok(players);
+        }
+
+        /// <summary>Archives (or restores) a campaign. GM only.</summary>
+        [HttpPost("ArchiveCampaign")]
+        [Authorize]
+        public async Task<ActionResult<CampaignActionResponse>> archiveCampaign(ArchiveCampaignRequest request)
+        {
+            var response = new CampaignActionResponse();
+            var userId = CurrentUser.GetUserId(User, accessSql);
+            if (!accessSql.IsCampaignOwner(userId, request.CampaignId))
+            {
+                response.Message = "Only the campaign's GM can archive it";
+                return StatusCode(StatusCodes.Status403Forbidden, response);
+            }
+            response.Success = campaignSql.setArchived(request.CampaignId, request.Archived, request.UpdateTime);
+            response.Message = response.Success ? (request.Archived ? "Campaign archived" : "Campaign restored") : "Couldn't change the campaign";
+            return Ok(response);
+        }
+
+        /// <summary>Takes a character out of the campaign. GM only.</summary>
+        [HttpPost("RemovePlayer")]
+        [Authorize]
+        public async Task<ActionResult<CampaignActionResponse>> removePlayer(RemovePlayerRequest request)
+        {
+            var response = new CampaignActionResponse();
+            var userId = CurrentUser.GetUserId(User, accessSql);
+            if (!accessSql.IsCampaignOwner(userId, request.CampaignId))
+            {
+                response.Message = "Only the campaign's GM can remove players";
+                return StatusCode(StatusCodes.Status403Forbidden, response);
+            }
+            response.Success = campaignSql.removePlayer(request.CampaignId, request.CharacterId, request.UpdateTime);
+            response.Message = response.Success ? "Player removed" : "That character isn't in this campaign";
+            return response.Success ? Ok(response) : BadRequest(response);
+        }
+
+        /// <summary>Awards one level to each chosen character; their players take it on their own phones. GM only.</summary>
+        [HttpPost("AwardLevel")]
+        [Authorize]
+        public async Task<ActionResult<CampaignActionResponse>> awardLevel(AwardLevelRequest request)
+        {
+            var response = new CampaignActionResponse();
+            var userId = CurrentUser.GetUserId(User, accessSql);
+            if (!accessSql.IsCampaignOwner(userId, request.CampaignId))
+            {
+                response.Message = "Only the campaign's GM can award levels";
+                return StatusCode(StatusCodes.Status403Forbidden, response);
+            }
+            if (request.CharacterIds == null || request.CharacterIds.Count == 0 || request.CharacterIds.Count > 50)
+            {
+                response.Message = "Choose at least one character";
+                return BadRequest(response);
+            }
+            if (accessSql.IsCampaignArchived(request.CampaignId))
+            {
+                response.Message = "This campaign is archived";
+                return BadRequest(response);
+            }
+            var n = campaignSql.awardLevel(request.CampaignId, request.CharacterIds, request.UpdateTime);
+            response.Success = n > 0;
+            response.Message = n > 0 ? $"Level awarded to {n}" : "Every character must be in this campaign and below level 20";
+            return response.Success ? Ok(response) : BadRequest(response);
         }
 
         [HttpDelete("DeleteCampaign/userId/{userId}/campaignId/{campaignId}")]
