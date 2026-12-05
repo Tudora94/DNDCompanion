@@ -9,13 +9,18 @@ Product and technical decisions made so far, with the reason, so they don't get 
 - **An enhancement layer for in-person play, not a virtual tabletop.** No battle maps.
 - **Secrets stay secret.** Players never receive: unrevealed item sections (filtered on the server, not just hidden in the UI), the fact that an item *has* secret sections, monster HP or AC (players get only Healthy, Bloodied at half or less, or Down), the DM's session log, or other players' private journal entries. *(#109, #112, #113)*
 - **Handouts and party loot:** "give to everyone" gives each character their own copy, secret sections included, because items have no quantity. *(#112, #114)*
-- **Physical dice.** The app records results (initiative, Hit Dice); it doesn't roll for players. Monsters' initiative is rolled by the server. *(Live session design)*
+- **Physical dice first.** Players type what their dice show; the app also offers "roll here" for anyone without dice (initiative, rolls the GM asks for, death saves, healing potions). Monsters' initiative and rolled HP are rolled by the server; the GM's attack rolls by the app. *(Live session design; "Use real dice or roll here" from the #176 canvas)*
+- **Undo is for the GM's most recent change only:** HP, conditions, reveals, giving items or coins, removing or revealing a combatant, an NPC's fate. Older entries stay as they are, so undo never unpicks something later changes depend on. *(#176)*
+- **Rolls the GM asks for:** players see the ability and their bonus, never the DC or anyone else's result. *(#176)*
+- **Death saves follow the 2024 rules:** 10 or more succeeds, a 1 counts twice, a 20 brings them back on 1 HP; three successes is stable, three failures is dead; any healing resets them. *(#176)*
+- **An NPC at 0 HP is dead, knocked out or fled,** chosen by the GM. Fled leaves on 1 HP; dead marks the NPC dead. Plain monsters at 0 HP are just defeated. *(#176)*
+- **Coins are whole gold pieces** for now, split evenly; the remainder goes to the party fund if it's chosen, otherwise to the first person picked. *(#176)*
 - **Players enter their own initiative; the DM can type over any roll.** *(Live session design)*
 - **The DM can change any attendee's HP and conditions during a live session.** Players can change their own. Between sessions the sheet is the player's alone. *(#112)*
 - **The damage pad has quick 1/5/10 steps plus a typed amount.** To be settled by playtesting (#132).
 - **Quick taps merge in the log:** taps on the same target by the same person within 3s (same round) are one entry; opposite taps correct it. *(#112, #113)*
 - **The end-of-session recap is the story, not the arithmetic:** session start, items, conditions, knockouts, reveals, fights, rests; not each HP change. *(#112)*
-- **The DM can use a tablet or a phone.** Tablet: party and loot beside combat and the log. Phone: tabs, with the log at the bottom of the Combat tab. *(Mockup feedback, #112/#113)*
+- **The GM can use a tablet or a phone.** Phone: a bar along the bottom for Table, Combat, Loot and Tools, as the design canvas lays it out. Tablet: the table (or loot) beside the fight. The session log opens from the table as a sheet. *(Mockup feedback, #112/#113; canvas layout, #176)*
 - **Live session mockup:** https://claude.ai/artifact/WNqrXwoiq5zD4dNk9i7LwM
 - **The app's look follows the TTRPG Companion UI Workshop canvas** (its Foundations board): plum surfaces, gold for the main action and what's selected, steel blue for allies and shared things, green for a live session, dark red for deleting; Cinzel headings and Inter body text. **Dark only:** no light theme and no Android wallpaper colours. Colours live in `ui/theme` (`AppColors`, mapped onto the Material colour scheme) and shared pieces in `ui/components`; screens use those rather than their own colours. *(Alex, #170; palette and Inter from the canvas, #176)*
 

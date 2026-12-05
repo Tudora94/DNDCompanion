@@ -1,0 +1,121 @@
+package com.tudorEnterprises.bagofholding.screenshots
+
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.performClick
+import androidx.navigation.compose.rememberNavController
+import androidx.test.core.app.ApplicationProvider
+import com.github.takahirom.roborazzi.captureRoboImage
+import com.tudorEnterprises.bagofholding.objects.SecureStorage
+import com.tudorEnterprises.bagofholding.objects.fakeServerForTests
+import com.tudorEnterprises.bagofholding.ui.screens.LiveSessionDmScreen
+import com.tudorEnterprises.bagofholding.ui.screens.LiveSessionPlayerScreen
+import com.tudorEnterprises.bagofholding.ui.screens.RollResultsPreview
+import okhttp3.Interceptor
+import okhttp3.MediaType
+import okhttp3.Protocol
+import okhttp3.Response
+import okhttp3.ResponseBody
+import org.junit.After
+import org.junit.Assume.assumeTrue
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+/**
+ * Renders the app's screens to PNGs for comparing with the design canvas. Skipped unless asked for:
+ * `./gradlew :app:testDebugUnitTest -Pscreenshots --tests '*ScreenshotTest*'` writes them to app/build/screenshots/.
+ * Screens get their data from a fake server answering with the JSON files in src/test/resources/screenshots/,
+ * so nothing goes over the network.
+ */
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [34], qualifiers = "w392dp-h848dp-xxhdpi")
+class ScreenshotTest {
+    @get:Rule val compose = createComposeRule()
+
+    /** Request path fragment to the fixture file it answers with. */
+    private val answers = mutableMapOf<String, String>()
+
+    @Before
+    fun setUp() {
+        assumeTrue(System.getProperty("screenshots") == "true")
+        SecureStorage.plainForTests = true
+        SecureStorage.saveUserId(ApplicationProvider.getApplicationContext(), "1")
+        fakeServerForTests = Interceptor { chain ->
+            val path = chain.request().url().encodedPath()
+            val file = answers.entries.firstOrNull { path.contains(it.key) }?.value
+            // A session start time of 0 in a fixture means "42 minutes ago", so the header's clock reads 0:42.
+            val body = file?.let { javaClass.getResource("/screenshots/$it")!!.readText() }
+                ?.replace("\"startedTime\": 0", "\"startedTime\": ${System.currentTimeMillis() - 42 * 60_000}")
+            Response.Builder().request(chain.request()).protocol(Protocol.HTTP_1_1)
+                .code(if (body == null) 404 else 200).message("")
+                .body(ResponseBody.create(MediaType.parse("application/json"), body ?: "{}")).build()
+        }
+    }
+
+    @After
+    fun tearDown() {
+        fakeServerForTests = null
+    }
+
+    private fun screen(name: String, waitFor: String, before: () -> Unit = {}, content: @Composable () -> Unit) {
+        compose.setContent(content)
+        compose.waitUntil(5000) { compose.onAllNodes(hasText(waitFor, substring = true)).fetchSemanticsNodes().isNotEmpty() }
+        before()
+        compose.waitForIdle()
+        compose.onRoot().captureRoboImage("build/screenshots/$name.png")
+    }
+
+    @Test
+    fun rollResults() = screen("roll-results", "Wisdom") { RollResultsPreview() }
+
+    @Test
+    fun gmTable() {
+        answers["GetLiveSession"] = "live-gm-table.json"
+        screen("gm-table", "Thalia") { LiveSessionDmScreen(rememberNavController(), 1) }
+    }
+
+    @Test
+    fun gmCombat() {
+        answers["GetLiveSession"] = "live-gm-combat.json"
+        screen("gm-combat", "Thalia", before = {
+            compose.onAllNodesWithText("Combat", substring = true)[0].performClick()
+        }) { LiveSessionDmScreen(rememberNavController(), 1) }
+    }
+
+    @Test
+    fun playerSession() {
+        answers["GetLiveSession"] = "live-player.json"
+        screen("player", "Wisdom") { LiveSessionPlayerScreen(rememberNavController(), 1, 11) }
+    }
+
+    @Test
+    fun gmLoot() {
+        answers["GetLiveSession"] = "live-gm-loot.json"
+        screen("gm-loot", "Thalia", before = {
+            compose.onAllNodesWithText("Loot")[0].performClick()
+        }) { LiveSessionDmScreen(rememberNavController(), 1) }
+    }
+
+    @Test
+    fun gmInitiative() {
+        answers["GetLiveSession"] = "live-gm-rolling.json"
+        screen("gm-initiative", "Thalia", before = {
+            compose.onAllNodesWithText("Combat")[0].performClick()
+        }) { LiveSessionDmScreen(rememberNavController(), 1) }
+    }
+
+    @Test
+    fun playerCombat() {
+        answers["GetLiveSession"] = "live-player-combat.json"
+        screen("player-combat", "Hooded") { LiveSessionPlayerScreen(rememberNavController(), 1, 11) }
+    }
+}

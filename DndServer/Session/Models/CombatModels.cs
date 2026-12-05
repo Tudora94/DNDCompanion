@@ -43,6 +43,47 @@ namespace DndServer.Session.Models
         public string? RealName { get; set; }
         /// <summary>GM only: the NPC this combatant is, if any.</summary>
         public int? NpcId { get; set; }
+        /// <summary>For a timed condition, the rounds it has left. Conditions not listed last until removed.</summary>
+        public Dictionary<string, int> ConditionRounds { get; set; } = new Dictionary<string, int>();
+        /// <summary>What happened to an NPC at 0 HP: 1 dead, 2 knocked out, 3 fled. Null otherwise.</summary>
+        public int? Fate { get; set; }
+        /// <summary>Characters at 0 HP: their death saves.</summary>
+        public int DeathSuccesses { get; set; }
+        public int DeathFailures { get; set; }
+        /// <summary>GM only: the stat block's attacks (from the GM's monster, or the NPC's stat block).</summary>
+        public List<CombatAttack> Attacks { get; set; } = new List<CombatAttack>();
+        /// <summary>GM only: other abilities, as free text.</summary>
+        public string? Abilities { get; set; }
+    }
+
+    public class CombatAttack
+    {
+        public string Name { get; set; } = "";
+        public int? ToHit { get; set; }
+        public string Damage { get; set; } = "";
+    }
+
+    public static class NpcFate
+    {
+        public const int Dead = 1, KnockedOut = 2, Fled = 3;
+    }
+
+    public class BeginCombatRequest : SessionRequest
+    {
+        /// <summary>Roll monsters' HP from their HP dice instead of using the average.</summary>
+        public bool RollHp { get; set; }
+    }
+
+    public class CombatantRequest : SessionRequest
+    {
+        public int CombatantId { get; set; }
+    }
+
+    public class SetFateRequest : SessionRequest
+    {
+        public int CombatantId { get; set; }
+        /// <summary>See NpcFate.</summary>
+        public int Fate { get; set; }
     }
 
     public class NewMonster
@@ -102,5 +143,7 @@ namespace DndServer.Session.Models
         public int CombatantId { get; set; }
         public string Condition { get; set; } = "";
         public bool On { get; set; }
+        /// <summary>How many rounds it lasts. 0 = until removed.</summary>
+        public int Rounds { get; set; }
     }
 }

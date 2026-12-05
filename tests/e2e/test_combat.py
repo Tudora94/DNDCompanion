@@ -74,7 +74,12 @@ check("can't start a second fight", r["success"] is False)
 e = enc()
 names = [x["name"] for x in e["combatants"]]
 check("everyone at the table plus numbered monsters", e["status"] == 1 and sorted(names) == ["Drowned Priest", "Mira", "Skeleton 1", "Skeleton 2", "Svalbard"], str(names))
-check("monsters rolled initiative with their bonus; players haven't", all(3 <= by_name(e, n)["initiative"] <= 22 for n in ["Skeleton 1", "Skeleton 2"]) and by_name(e, "Svalbard")["initiative"] is None)
+check("nobody has initiative yet: the GM rolls for monsters, players on their phones", all(x["initiative"] is None for x in e["combatants"]))
+s, r = act("RollForMonsters", a, a_id)
+check("a player can't roll for the monsters", s == 403)
+s, r = act("RollForMonsters", dm, dm_id)
+e = enc()
+check("Roll for monsters uses d20 + their bonus; players still haven't", r["success"] and all(3 <= by_name(e, n)["initiative"] <= 22 for n in ["Skeleton 1", "Skeleton 2"]) and by_name(e, "Svalbard")["initiative"] is None)
 check("characters' initiative bonus comes from DEX", by_name(e, "Mira")["initiativeBonus"] == 4 and by_name(e, "Svalbard")["initiativeBonus"] == 2)
 
 pe = enc(a_id, a)
@@ -99,7 +104,8 @@ check("a player can't begin combat", s == 403)
 s, r = act("BeginCombat", dm, dm_id)
 e = enc()
 inits = [x["initiative"] for x in e["combatants"]]
-check("Begin rolls for Mira (d20+4) and sorts highest first", e["status"] == 2 and 5 <= by_name(e, "Mira")["initiative"] <= 24 and inits == sorted(inits, reverse=True), str([(x["name"], x["initiative"]) for x in e["combatants"]]))
+rolled = [i for i in inits if i is not None]
+check("Begin sorts highest first; Mira, who didn't roll, goes last", e["status"] == 2 and by_name(e, "Mira")["initiative"] is None and e["combatants"][-1]["name"] == "Mira" and rolled == sorted(rolled, reverse=True), str([(x["name"], x["initiative"]) for x in e["combatants"]]))
 check("the Drowned Priest (25) goes first, round 1", e["round"] == 1 and e["currentCombatantId"] == pr_c)
 s, r = act("SetInitiative", a, a_id, CombatantId=sv_c, Initiative=1)
 check("players can't change initiative once combat has begun", s == 403)

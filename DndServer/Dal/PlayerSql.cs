@@ -145,6 +145,9 @@ namespace DndServer.Dal
 "DELETE B FROM DndDb.dbo.CharacterBuild AS B JOIN DndDb.dbo.PlayerCharacterName AS P ON B.CharacterId = P.Id WHERE P.UserId = @userId AND P.Id = @charId " +
 "DELETE S FROM DndDb.dbo.CharacterSheet AS S JOIN DndDb.dbo.PlayerCharacterName AS P ON S.CharacterId = P.Id WHERE P.UserId = @userId AND P.Id = @charId " +
 "DELETE N FROM DndDb.dbo.SessionNotice AS N JOIN DndDb.dbo.PlayerCharacterName AS P ON N.CharacterId = P.Id WHERE P.UserId = @userId AND P.Id = @charId " +
+"DELETE R FROM DndDb.dbo.RollResult AS R JOIN DndDb.dbo.PlayerCharacterName AS P ON R.CharacterId = P.Id WHERE P.UserId = @userId AND P.Id = @charId " +
+"UPDATE Q SET CharacterId = NULL, Closed = 1 FROM DndDb.dbo.RollRequest AS Q JOIN DndDb.dbo.PlayerCharacterName AS P ON Q.CharacterId = P.Id WHERE P.UserId = @userId AND P.Id = @charId " +
+"DELETE X FROM DndDb.dbo.CombatCondition AS X JOIN DndDb.dbo.Combatant AS C ON X.CombatantId = C.Id JOIN DndDb.dbo.PlayerCharacterName AS P ON C.CharacterId = P.Id WHERE P.UserId = @userId AND P.Id = @charId " +
 "DELETE A FROM DndDb.dbo.SessionAttendee AS A JOIN DndDb.dbo.PlayerCharacterName AS P ON A.CharacterId = P.Id WHERE P.UserId = @userId AND P.Id = @charId " +
 "DELETE C FROM DndDb.dbo.Combatant AS C JOIN DndDb.dbo.PlayerCharacterName AS P ON C.CharacterId = P.Id WHERE P.UserId = @userId AND P.Id = @charId " +
 "DELETE FROM DndDb.dbo.PlayerCharacterName WHERE UserId = @userId AND ID = @charId";

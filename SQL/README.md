@@ -27,6 +27,7 @@ These came after the original schema. Every one must run on the production datab
 | 9 | `CreateCharacterBuildTables.sql` | #162 Creation wizard | `CharacterBuild` |
 | 10 | `AddItemDetailsAndLibrary.sql` | #176 Items | `Inventory`: `ShownName`, `NameRevealed`, `Category`, `Rarity`, `Attunement`, `Quantity`, `MaxCharges`, `Charges`, `ChargeRecovery`, `Damage`, `Properties`, `ArmorClass`, `UseEffect`, `UseRoll`, `IsLibrary`, `LibraryItemId` |
 | 11 | `CreateNpcAndMonsterTables.sql` | #176 GM tools | `Npc`, `NpcSection`, `Monster`, `MonsterAttack`; `PreparedMonster`: `MonsterId`, `NpcId`, `ShownName`; `Combatant`: `RealName`, `NpcId`, `MonsterId` |
+| 12 | `CreateLiveTableTables.sql` | #176 Live table, combat, player session | `CombatCondition`, `RollRequest`, `RollResult`, `PartyFund`; `SessionAttendee`: `LastSeenTime`, `DeathSuccesses`, `DeathFailures`; `SessionNotice.Kind`; `SessionEvent.UndoJson`; `Combatant`: `HpDice`, `Fate`, `Removed` |
 
 ## Checking what a database already has
 
@@ -48,7 +49,11 @@ FROM (VALUES
   ('CharacterBuild',                '9', CASE WHEN OBJECT_ID('dbo.CharacterBuild') IS NULL THEN 0 ELSE 1 END),
   ('Inventory.LibraryItemId',       '10', CASE WHEN COL_LENGTH('dbo.Inventory','LibraryItemId') IS NULL THEN 0 ELSE 1 END),
   ('Npc',                           '11', CASE WHEN OBJECT_ID('dbo.Npc') IS NULL THEN 0 ELSE 1 END),
-  ('Combatant.RealName',            '11', CASE WHEN COL_LENGTH('dbo.Combatant','RealName') IS NULL THEN 0 ELSE 1 END)
+  ('Combatant.RealName',            '11', CASE WHEN COL_LENGTH('dbo.Combatant','RealName') IS NULL THEN 0 ELSE 1 END),
+  ('RollRequest',                   '12', CASE WHEN OBJECT_ID('dbo.RollRequest') IS NULL THEN 0 ELSE 1 END),
+  ('PartyFund',                     '12', CASE WHEN OBJECT_ID('dbo.PartyFund') IS NULL THEN 0 ELSE 1 END),
+  ('SessionEvent.UndoJson',         '12', CASE WHEN COL_LENGTH('dbo.SessionEvent','UndoJson') IS NULL THEN 0 ELSE 1 END),
+  ('Combatant.Fate',                '12', CASE WHEN COL_LENGTH('dbo.Combatant','Fate') IS NULL THEN 0 ELSE 1 END)
 ) AS x(Item, Script, Present)
 ORDER BY x.Script;
 ```

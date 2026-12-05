@@ -42,3 +42,13 @@ JVM tests for pure logic and JSON parsing live in `DndApplication/app/src/test/`
 ```bash
 cd DndApplication && ./gradlew :app:testDebugUnitTest
 ```
+
+## App screenshots
+
+`ScreenshotTest` renders whole screens on the JVM (Robolectric and Roborazzi, no emulator) so they can be compared with the design canvas. Screens get their data from a fake server that answers with the JSON files in `app/src/test/resources/screenshots/`; nothing goes over the network. It's skipped in normal runs and in CI. To render:
+
+```bash
+cd DndApplication && ./gradlew :app:testDebugUnitTest -Pscreenshots --tests '*ScreenshotTest*'
+```
+
+The PNGs land in `DndApplication/app/build/screenshots/`. To add a screen, add a fixture and a test that waits for some of its text before capturing.

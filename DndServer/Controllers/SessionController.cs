@@ -29,6 +29,8 @@ namespace DndServer.Controllers
 
             response.IsDm = accessSql.IsCampaignOwner(userId, campaignId);
             response.Session = sessionSql.GetLiveSession(campaignId);
+            // Polling is how the GM sees who's connected.
+            if (response.Session != null) sessionSql.MarkSeen(response.Session.Id, userId);
             response.Success = response.Session == null || sessionSql.FillLiveState(response, userId);
             response.Message = response.Session == null ? "no live session" : response.Success ? "live session" : "unable to load the session";
             return Ok(response);
@@ -61,6 +63,7 @@ namespace DndServer.Controllers
         {
             if (string.IsNullOrWhiteSpace(request.Condition) || request.Condition.Contains(',') || request.Condition.Length > 50)
                 return BadRequest(new SessionActionResponse { Message = "That isn't a valid condition" });
+            if (request.Rounds < 0 || request.Rounds > 100) return BadRequest(new SessionActionResponse { Message = "A condition can last up to 100 rounds" });
             return Run(request, request.CharacterId, dmOnly: false, _ => sessionSql.SetCondition(request));
         }
 
@@ -89,8 +92,51 @@ namespace DndServer.Controllers
             response.Message = response.Success ? "session ended" : "This session isn't live";
             response.RecapTitle = $"Session {session.SessionNumber}: {session.CampaignName}";
             response.RecapBody = string.Join("\n", (lines ?? new List<string>()).Select(l => "• " + l));
+            if (response.Success) sessionSql.FillRecap(request.SessionId, response);
             return Ok(response);
         }
+
+        // ----- The table: undo, NPCs, rolls, death saves, items and coins -----
+
+        /// <summary>Undoes the GM's latest undoable change (HP, a condition, an NPC reveal, a removal, a fate).</summary>
+        [HttpPost("Undo")]
+        public async Task<ActionResult<SessionActionResponse>> Undo(UndoRequest request) =>
+            Run(request, null, dmOnly: true, _ => sessionSql.Undo(request.SessionId, request.UserId, request.EventId));
+
+        /// <summary>Introduce an NPC, reveal their real name, or one of their secrets. Everyone at the table gets a pop-up.</summary>
+        [HttpPost("NpcAction")]
+        public async Task<ActionResult<SessionActionResponse>> NpcAction(NpcActionRequest request) =>
+            Run(request, null, dmOnly: true, _ => sessionSql.NpcAction(request));
+
+        [HttpPost("RequestRoll")]
+        public async Task<ActionResult<SessionActionResponse>> RequestRoll(RequestRollRequest request)
+        {
+            var invalid = request.Validate();
+            if (invalid != null) return BadRequest(new SessionActionResponse { SessionId = request.SessionId, Message = invalid });
+            return Run(request, null, dmOnly: true, _ => sessionSql.RequestRoll(request));
+        }
+
+        /// <summary>A player sends their total for a roll the GM asked for (or the GM types it in for them).</summary>
+        [HttpPost("SendRoll")]
+        public async Task<ActionResult<SessionActionResponse>> SendRoll(SendRollRequest request) =>
+            Run(request, request.CharacterId, dmOnly: false, _ => sessionSql.SendRoll(request));
+
+        [HttpPost("CloseRoll")]
+        public async Task<ActionResult<SessionActionResponse>> CloseRoll(SimpleSessionRequest request) =>
+            Run(request, null, dmOnly: true, _ => sessionSql.CloseRoll(request));
+
+        [HttpPost("DeathSave")]
+        public async Task<ActionResult<SessionActionResponse>> DeathSave(DeathSaveRequest request) =>
+            Run(request, request.CharacterId, dmOnly: false, _ => sessionSql.DeathSave(request));
+
+        /// <summary>Use a potion or a charge of an item the character holds.</summary>
+        [HttpPost("UseItem")]
+        public async Task<ActionResult<SessionActionResponse>> UseItem(UseItemRequest request) =>
+            Run(request, request.CharacterId, dmOnly: false, _ => sessionSql.UseItem(request));
+
+        [HttpPost("GiveCoins")]
+        public async Task<ActionResult<SessionActionResponse>> GiveCoins(GiveCoinsRequest request) =>
+            Run(request, null, dmOnly: true, _ => sessionSql.GiveCoins(request));
 
         // ----- Combat -----
 
@@ -123,12 +169,34 @@ namespace DndServer.Controllers
         }
 
         [HttpPost("BeginCombat")]
-        public async Task<ActionResult<SessionActionResponse>> BeginCombat(SimpleSessionRequest request) =>
+        public async Task<ActionResult<SessionActionResponse>> BeginCombat(BeginCombatRequest request) =>
             Run(request, null, dmOnly: true, _ => sessionSql.BeginCombat(request));
+
+        [HttpPost("RollForMonsters")]
+        public async Task<ActionResult<SessionActionResponse>> RollForMonsters(SimpleSessionRequest request) =>
+            Run(request, null, dmOnly: true, _ => sessionSql.RollForMonsters(request));
 
         [HttpPost("NextTurn")]
         public async Task<ActionResult<SessionActionResponse>> NextTurn(SimpleSessionRequest request) =>
             Run(request, null, dmOnly: true, _ => sessionSql.NextTurn(request));
+
+        [HttpPost("PreviousTurn")]
+        public async Task<ActionResult<SessionActionResponse>> PreviousTurn(SimpleSessionRequest request) =>
+            Run(request, null, dmOnly: true, _ => sessionSql.PreviousTurn(request));
+
+        [HttpPost("RemoveCombatant")]
+        public async Task<ActionResult<SessionActionResponse>> RemoveCombatant(CombatantRequest request) =>
+            Run(request, null, dmOnly: true, _ => sessionSql.RemoveCombatant(request));
+
+        /// <summary>Players see a monster's (or NPC's) real name in the turn order from now on.</summary>
+        [HttpPost("RevealCombatantName")]
+        public async Task<ActionResult<SessionActionResponse>> RevealCombatantName(CombatantRequest request) =>
+            Run(request, null, dmOnly: true, _ => sessionSql.RevealCombatantName(request));
+
+        /// <summary>What happened to an NPC at 0 HP: dead, knocked out or fled.</summary>
+        [HttpPost("SetFate")]
+        public async Task<ActionResult<SessionActionResponse>> SetFate(SetFateRequest request) =>
+            Run(request, null, dmOnly: true, _ => sessionSql.SetFate(request));
 
         [HttpPost("AdjustMonsterHp")]
         public async Task<ActionResult<SessionActionResponse>> AdjustMonsterHp(AdjustMonsterHpRequest request)
@@ -142,6 +210,7 @@ namespace DndServer.Controllers
         {
             if (string.IsNullOrWhiteSpace(request.Condition) || request.Condition.Contains(',') || request.Condition.Length > 50)
                 return BadRequest(new SessionActionResponse { SessionId = request.SessionId, Message = "That isn't a valid condition" });
+            if (request.Rounds < 0 || request.Rounds > 100) return BadRequest(new SessionActionResponse { SessionId = request.SessionId, Message = "A condition can last up to 100 rounds" });
             return Run(request, null, dmOnly: true, _ => sessionSql.SetMonsterCondition(request));
         }
 
@@ -175,6 +244,11 @@ namespace DndServer.Controllers
             var error = change(isDm);
             response.Success = error == null;
             response.Message = error ?? "done";
+            if (error == null && isDm)
+            {
+                response.UndoEventId = sessionSql.LastUndoEventId;
+                response.UndoText = sessionSql.LastUndoText;
+            }
             return Ok(response);
         }
 

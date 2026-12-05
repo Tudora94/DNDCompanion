@@ -51,4 +51,10 @@ object AppColors {
     val Hurt = Color(0xFFF08A3A)          // "Candle"
     val Ember = Color(0xFFE06A4E)         // HP bars
     val Violet = Color(0xFF7B3FA0)        // "Arcane Violet"
+
+    // Stat blocks: dark ink on parchment, and the light toast with an Undo button
+    val Parchment = Color(0xFFEFE3C8)
+    val Ink = Color(0xFF2A1A2E)
+    val InkRed = Color(0xFF6A1F1A)
+    val InkMuted = Color(0xFF5A4A5E)
 }

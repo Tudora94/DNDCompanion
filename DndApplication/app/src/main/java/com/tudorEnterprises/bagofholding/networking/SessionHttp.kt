@@ -7,6 +7,16 @@ import com.tudorEnterprises.bagofholding.dataModels.LiveSessionState
 import com.tudorEnterprises.bagofholding.dataModels.requests.AddMonstersRequest
 import com.tudorEnterprises.bagofholding.dataModels.requests.AdjustHpRequest
 import com.tudorEnterprises.bagofholding.dataModels.requests.AdjustMonsterHpRequest
+import com.tudorEnterprises.bagofholding.dataModels.requests.BeginCombatRequest
+import com.tudorEnterprises.bagofholding.dataModels.requests.CombatantRequest
+import com.tudorEnterprises.bagofholding.dataModels.requests.DeathSaveRequest
+import com.tudorEnterprises.bagofholding.dataModels.requests.GiveCoinsRequest
+import com.tudorEnterprises.bagofholding.dataModels.requests.NpcActionRequest
+import com.tudorEnterprises.bagofholding.dataModels.requests.RequestRollRequest
+import com.tudorEnterprises.bagofholding.dataModels.requests.SendRollRequest
+import com.tudorEnterprises.bagofholding.dataModels.requests.SetFateRequest
+import com.tudorEnterprises.bagofholding.dataModels.requests.UndoRequest
+import com.tudorEnterprises.bagofholding.dataModels.requests.UseItemRequest
 import com.tudorEnterprises.bagofholding.dataModels.requests.NewMonster
 import com.tudorEnterprises.bagofholding.dataModels.requests.SetInitiativeRequest
 import com.tudorEnterprises.bagofholding.dataModels.requests.SetMonsterConditionRequest
@@ -25,7 +35,10 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import retrofit2.Response
 
-/** Live session calls. Actions return null on success, otherwise a message to show. */
+/** What a live session action came back with: [error] to show, or null on success, and the GM's Undo offer if any. */
+data class SessionResult(val error: String? = null, val undoEventId: Int? = null, val undoText: String? = null)
+
+/** Live session calls. Actions return a [SessionResult]. */
 class SessionHttp(val context: Context) {
     private val service = RetroFitHttpSessionClient.create(context)
     private val userId get() = SecureStorage.getUserId(context).toInt()
@@ -49,21 +62,43 @@ class SessionHttp(val context: Context) {
     }
 
     suspend fun adjustHp(sessionId: Int, characterId: Int, delta: Int) = send { service.adjustHp(AdjustHpRequest(userId, sessionId, characterId, delta)) }
-    suspend fun setCondition(sessionId: Int, characterId: Int, condition: String, on: Boolean) = send { service.setCondition(SetConditionRequest(userId, sessionId, characterId, condition, on)) }
+    suspend fun setCondition(sessionId: Int, characterId: Int, condition: String, on: Boolean, rounds: Int = 0) =
+        send { service.setCondition(SetConditionRequest(userId, sessionId, characterId, condition, on, rounds)) }
     suspend fun giveItem(sessionId: Int, itemId: Int, characterId: Int) = send { service.giveItem(GiveItemRequest(userId, sessionId, itemId, characterId)) }
     suspend fun giveItemToAll(sessionId: Int, itemId: Int) = send { service.giveItemToAll(GiveItemToAllRequest(userId, sessionId, itemId)) }
     suspend fun longRest(sessionId: Int) = send { service.longRest(SimpleSessionRequest(userId, sessionId)) }
     suspend fun markNoticesSeen(sessionId: Int, ids: List<Int>) = send { service.markNoticesSeen(MarkNoticesSeenRequest(userId, sessionId, ids)) }
+    suspend fun undo(sessionId: Int, eventId: Int) = send { service.undo(UndoRequest(userId, sessionId, eventId)) }
+
+    // ----- NPCs, rolls, items and coins -----
+    suspend fun npcAction(sessionId: Int, npcId: Int, action: Int, sectionId: Int? = null) =
+        send { service.npcAction(NpcActionRequest(userId, sessionId, npcId, action, sectionId)) }
+    suspend fun requestRoll(sessionId: Int, characterId: Int?, kind: Int, ability: String, dc: Int) =
+        send { service.requestRoll(RequestRollRequest(userId, sessionId, characterId, kind, ability, dc)) }
+    suspend fun sendRoll(sessionId: Int, requestId: Int, characterId: Int, total: Int) =
+        send { service.sendRoll(SendRollRequest(userId, sessionId, requestId, characterId, total)) }
+    suspend fun closeRoll(sessionId: Int) = send { service.closeRoll(SimpleSessionRequest(userId, sessionId)) }
+    suspend fun deathSave(sessionId: Int, characterId: Int, roll: Int) = send { service.deathSave(DeathSaveRequest(userId, sessionId, characterId, roll)) }
+    suspend fun useItem(sessionId: Int, characterId: Int, itemId: Int, amount: Int) =
+        send { service.useItem(UseItemRequest(userId, sessionId, characterId, itemId, amount)) }
+    suspend fun giveCoins(sessionId: Int, gold: Int, characterIds: List<Int>, toPartyFund: Boolean) =
+        send { service.giveCoins(GiveCoinsRequest(userId, sessionId, gold, characterIds, toPartyFund)) }
 
     // ----- combat -----
     suspend fun startEncounter(sessionId: Int, monsters: List<NewMonster>, preparedEncounterId: Int? = null) =
         send { service.startEncounter(StartEncounterRequest(userId, sessionId, monsters, preparedEncounterId)) }
     suspend fun addMonsters(sessionId: Int, monsters: List<NewMonster>) = send { service.addMonsters(AddMonstersRequest(userId, sessionId, monsters)) }
     suspend fun setInitiative(sessionId: Int, combatantId: Int, initiative: Int) = send { service.setInitiative(SetInitiativeRequest(userId, sessionId, combatantId, initiative)) }
-    suspend fun beginCombat(sessionId: Int) = send { service.beginCombat(SimpleSessionRequest(userId, sessionId)) }
+    suspend fun rollForMonsters(sessionId: Int) = send { service.rollForMonsters(SimpleSessionRequest(userId, sessionId)) }
+    suspend fun beginCombat(sessionId: Int, rollHp: Boolean) = send { service.beginCombat(BeginCombatRequest(userId, sessionId, rollHp)) }
     suspend fun nextTurn(sessionId: Int) = send { service.nextTurn(SimpleSessionRequest(userId, sessionId)) }
+    suspend fun previousTurn(sessionId: Int) = send { service.previousTurn(SimpleSessionRequest(userId, sessionId)) }
     suspend fun adjustMonsterHp(sessionId: Int, combatantId: Int, delta: Int) = send { service.adjustMonsterHp(AdjustMonsterHpRequest(userId, sessionId, combatantId, delta)) }
-    suspend fun setMonsterCondition(sessionId: Int, combatantId: Int, condition: String, on: Boolean) = send { service.setMonsterCondition(SetMonsterConditionRequest(userId, sessionId, combatantId, condition, on)) }
+    suspend fun setMonsterCondition(sessionId: Int, combatantId: Int, condition: String, on: Boolean, rounds: Int = 0) =
+        send { service.setMonsterCondition(SetMonsterConditionRequest(userId, sessionId, combatantId, condition, on, rounds)) }
+    suspend fun removeCombatant(sessionId: Int, combatantId: Int) = send { service.removeCombatant(CombatantRequest(userId, sessionId, combatantId)) }
+    suspend fun revealCombatantName(sessionId: Int, combatantId: Int) = send { service.revealCombatantName(CombatantRequest(userId, sessionId, combatantId)) }
+    suspend fun setFate(sessionId: Int, combatantId: Int, fate: Int) = send { service.setFate(SetFateRequest(userId, sessionId, combatantId, fate)) }
     suspend fun endCombat(sessionId: Int) = send { service.endCombat(SimpleSessionRequest(userId, sessionId)) }
 
     /** Ends the session; on success returns the recap draft. */
@@ -75,12 +110,14 @@ class SessionHttp(val context: Context) {
         Pair(null, "Couldn't reach the server")
     }
 
-    private suspend fun send(call: suspend () -> Response<SessionActionResponse>): String? = try {
+    private suspend fun send(call: suspend () -> Response<SessionActionResponse>): SessionResult = try {
         val response = withContext(Dispatchers.IO) { call() }
-        if (response.isSuccessful && response.body()?.success == true) null else errorMessage(response, "That didn't work")
+        val body = response.body()
+        if (response.isSuccessful && body?.success == true) SessionResult(null, body.undoEventId, body.undoText)
+        else SessionResult(errorMessage(response, "That didn't work"))
     } catch (ex: Exception) {
         Log.d(this::class.java.simpleName, "session request failed: $ex")
-        "Couldn't reach the server"
+        SessionResult("Couldn't reach the server")
     }
 
     private fun <T> errorMessage(response: Response<T>, fallback: String): String {

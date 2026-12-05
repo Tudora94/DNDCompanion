@@ -36,12 +36,18 @@ namespace DndServer.Dal
     CASE WHEN C.Kind = 0 THEN ISNULL(S.TempHp, 0) ELSE C.TempHp END,
     CASE WHEN C.Kind = 0 THEN ISNULL(S.ArmorClass, 10) ELSE C.ArmorClass END,
     CASE WHEN C.Kind = 0 THEN ISNULL(S.Conditions, '') ELSE C.Conditions END,
-    C.RealName, C.NpcId
+    C.RealName, C.NpcId, C.Fate, ISNULL(A.DeathSuccesses, 0), ISNULL(A.DeathFailures, 0),
+    CASE WHEN C.MonsterId IS NOT NULL THEN M.Abilities WHEN N.StatMonsterId IS NOT NULL THEN NM.Abilities END
 FROM DndDb.dbo.Combatant AS C LEFT JOIN DndDb.dbo.CharacterSheet AS S ON C.CharacterId = S.CharacterId
-WHERE C.EncounterId = @e
+LEFT JOIN DndDb.dbo.SessionAttendee AS A ON A.CharacterId = C.CharacterId AND A.SessionId = @s
+LEFT JOIN DndDb.dbo.Monster AS M ON C.MonsterId = M.Id
+LEFT JOIN DndDb.dbo.Npc AS N ON C.NpcId = N.Id
+LEFT JOIN DndDb.dbo.Monster AS NM ON N.StatMonsterId = NM.Id
+WHERE C.EncounterId = @e AND C.Removed = 0
 ORDER BY CASE WHEN @fighting = 1 THEN C.SortOrder ELSE C.JoinedOrder END, C.Id", conn))
             {
                 cmd.Parameters.Add("@e", SqlDbType.Int).Value = e.Id;
+                cmd.Parameters.Add("@s", SqlDbType.Int).Value = sessionId;
                 cmd.Parameters.Add("@fighting", SqlDbType.Bit).Value = e.Status == EncounterStatus.Fighting;
                 using var r = cmd.ExecuteReader();
                 while (r.Read())
@@ -56,9 +62,34 @@ ORDER BY CASE WHEN @fighting = 1 THEN C.SortOrder ELSE C.JoinedOrder END, C.Id",
                         Hp = hide ? 0 : hp, MaxHp = hide ? 0 : max, TempHp = hide ? 0 : r.GetInt32(8), ArmorClass = hide ? 0 : r.GetInt32(9),
                         HpStatus = HpStatus(hp, max), Conditions = CharacterSheetSql.SplitConditions(r.GetString(10)),
                         RealName = forDm && !r.IsDBNull(11) ? r.GetString(11) : null,
-                        NpcId = forDm && !r.IsDBNull(12) ? r.GetInt32(12) : null
+                        NpcId = forDm && !r.IsDBNull(12) ? r.GetInt32(12) : null,
+                        Fate = r.IsDBNull(13) ? null : r.GetByte(13),
+                        DeathSuccesses = kind == CombatantKind.Character ? r.GetByte(14) : 0,
+                        DeathFailures = kind == CombatantKind.Character ? r.GetByte(15) : 0,
+                        Abilities = forDm && !r.IsDBNull(16) && r.GetString(16).Length > 0 ? r.GetString(16) : null
                     });
                 }
+            }
+            var byId = e.Combatants.ToDictionary(c => c.Id);
+            using (var cmd = new SqlCommand(@"SELECT X.CombatantId, X.Condition, X.RoundsLeft FROM DndDb.dbo.CombatCondition AS X
+JOIN DndDb.dbo.Combatant AS C ON X.CombatantId = C.Id WHERE C.EncounterId = @e", conn))
+            {
+                cmd.Parameters.Add("@e", SqlDbType.Int).Value = e.Id;
+                using var r = cmd.ExecuteReader();
+                while (r.Read()) if (byId.TryGetValue(r.GetInt32(0), out var c)) c.ConditionRounds[r.GetString(1)] = r.GetInt32(2);
+            }
+            if (forDm)
+            {
+                // The stat block's attacks, from the GM's monster or the NPC's stat block, so they can be rolled.
+                using var cmd = new SqlCommand(@"SELECT C.Id, A.Name, A.ToHit, A.Damage FROM DndDb.dbo.Combatant AS C
+LEFT JOIN DndDb.dbo.Npc AS N ON C.NpcId = N.Id
+JOIN DndDb.dbo.MonsterAttack AS A ON A.MonsterId = COALESCE(C.MonsterId, N.StatMonsterId)
+WHERE C.EncounterId = @e AND C.Removed = 0 ORDER BY C.Id, A.SortOrder, A.Id", conn);
+                cmd.Parameters.Add("@e", SqlDbType.Int).Value = e.Id;
+                using var r = cmd.ExecuteReader();
+                while (r.Read())
+                    if (byId.TryGetValue(r.GetInt32(0), out var c))
+                        c.Attacks.Add(new CombatAttack { Name = r.GetString(1), ToHit = r.IsDBNull(2) ? null : r.GetInt32(2), Damage = r.GetString(3) });
             }
             return e;
         }
@@ -188,8 +219,11 @@ WHERE A.SessionId = @s", conn, tx))
             }
         }
 
-        /// <summary>Rolls for anyone who hasn't (d20 + their bonus), sorts the order and starts round 1.</summary>
-        public string? BeginCombat(SimpleSessionRequest req)
+        /// <summary>
+        /// Rolls for any monster still without initiative, optionally rolls monsters' HP from their HP dice, sorts the order
+        /// and starts round 1. Players who haven't rolled go last; the GM can still type their roll in.
+        /// </summary>
+        public string? BeginCombat(BeginCombatRequest req)
         {
             try
             {
@@ -200,7 +234,7 @@ WHERE A.SessionId = @s", conn, tx))
                 if (EncounterStatusOf(conn, tx, encounterId.Value) != EncounterStatus.Rolling) return "Combat has already begun";
                 var now = NowMs();
                 var missing = new List<(int id, string name, int bonus)>();
-                using (var cmd = new SqlCommand("SELECT Id, Name, InitiativeBonus FROM DndDb.dbo.Combatant WHERE EncounterId = @e AND Initiative IS NULL", conn, tx))
+                using (var cmd = new SqlCommand("SELECT Id, Name, InitiativeBonus FROM DndDb.dbo.Combatant WHERE EncounterId = @e AND Initiative IS NULL AND Kind = 1 AND Removed = 0", conn, tx))
                 {
                     cmd.Parameters.Add("@e", SqlDbType.Int).Value = encounterId.Value;
                     using var r = cmd.ExecuteReader();
@@ -215,6 +249,7 @@ WHERE A.SessionId = @s", conn, tx))
                     cmd.ExecuteNonQuery();
                     AddEvent(conn, tx, req.SessionId, SessionEventKind.General, null, req.UserId, null, $"{name} was rolled for: {roll}.", false, now);
                 }
+                if (req.RollHp) RollMonsterHp(conn, tx, encounterId.Value);
                 Resort(conn, tx, encounterId.Value);
                 var order = Order(conn, tx, encounterId.Value);
                 using (var cmd = new SqlCommand("UPDATE DndDb.dbo.Encounter SET Status = 2, Round = 1, CurrentCombatantId = @c WHERE Id = @e", conn, tx))
@@ -224,7 +259,7 @@ WHERE A.SessionId = @s", conn, tx))
                     cmd.ExecuteNonQuery();
                 }
                 AddEvent(conn, tx, req.SessionId, SessionEventKind.General, null, req.UserId, null,
-                    "Turn order: " + string.Join(", ", order.Select(o => $"{o.name} {o.initiative}")) + ".", false, now);
+                    "Turn order: " + string.Join(", ", order.Select(o => $"{o.name} {(o.initiative?.ToString() ?? "(goes last)")}")) + ".", false, now);
                 AddEvent(conn, tx, req.SessionId, SessionEventKind.General, null, req.UserId, null, $"{order[0].name}'s turn.", false, now);
                 Touch(conn, tx, req.SessionId, now);
                 tx.Commit();
@@ -254,9 +289,13 @@ WHERE A.SessionId = @s", conn, tx))
                     if (r.GetByte(0) != EncounterStatus.Fighting) return "Combat hasn't begun yet";
                     round = r.GetInt32(1); current = r.GetInt32(2);
                 }
-                var order = Order(conn, tx, encounterId.Value);
-                var i = Math.Max(0, order.FindIndex(o => o.id == current));
                 var now = NowMs();
+                // Timed conditions count down at the end of the turn that's ending.
+                if (current > 0) CountDownConditions(conn, tx, req.SessionId, req.UserId, current, now);
+                var order = Order(conn, tx, encounterId.Value);
+                if (order.Count == 0) return "Nobody is left in the fight";
+                var i = Math.Max(0, order.FindIndex(o => o.id == current));
+                if (order.FindIndex(o => o.id == current) < 0) i = -1;
                 for (int step = 0; step < order.Count; step++)
                 {
                     i++;
@@ -269,7 +308,7 @@ WHERE A.SessionId = @s", conn, tx))
                         bump.ExecuteNonQuery();
                         AddEvent(conn, tx, req.SessionId, SessionEventKind.General, null, req.UserId, null, $"Round {round} begins.", false, now);
                     }
-                    if (!(order[i].kind == CombatantKind.Monster && order[i].hp <= 0)) break; // defeated monsters lose their turns
+                    if (!IsOut(order[i])) break; // defeated monsters lose their turns
                 }
                 using (var cmd = new SqlCommand("UPDATE DndDb.dbo.Encounter SET CurrentCombatantId = @c WHERE Id = @e", conn, tx))
                 {
@@ -307,6 +346,7 @@ WHERE Id = @c AND EncounterId = @e AND Kind = 1", conn, tx))
                     if (!r.Read()) return "That monster isn't in this fight";
                     name = r.GetString(0); hp = r.GetInt32(1); max = r.GetInt32(2); temp = r.GetInt32(3);
                 }
+                var before = SnapCombatant(conn, tx, req.CombatantId);
                 var wasUp = hp > 0;
                 var left = req.Delta;
                 if (left < 0 && temp > 0) { var absorbed = Math.Min(temp, -left); temp -= absorbed; left += absorbed; }
@@ -319,8 +359,10 @@ WHERE Id = @c AND EncounterId = @e AND Kind = 1", conn, tx))
                     cmd.ExecuteNonQuery();
                 }
                 var now = NowMs();
-                LogHpChange(conn, tx, req.SessionId, null, req.CombatantId, req.UserId, req.Delta, now, wasUp, hp,
-                    net => $"{name} {(net < 0 ? $"took {-net} damage" : $"healed {net}")} → {hp}/{max}", $"{name} was defeated.");
+                string Line(int net) => $"{name} {(net < 0 ? $"took {-net} damage" : $"healed {net}")} → {hp}/{max}";
+                var eventId = LogHpChange(conn, tx, req.SessionId, null, req.CombatantId, req.UserId, req.Delta, now, wasUp, hp,
+                    Line, $"{name} was defeated.", ToJson(new List<Snap> { before }));
+                if (eventId != null) Offer(eventId.Value, wasUp && hp == 0 ? $"{name} is defeated" : Line(MergedAmount(conn, tx, eventId.Value)));
                 Touch(conn, tx, req.SessionId, now);
                 tx.Commit();
                 return null;
@@ -348,10 +390,12 @@ WHERE Id = @c AND EncounterId = @e AND Kind = 1", conn, tx))
                     if (!r.Read()) return "That monster isn't in this fight";
                     name = r.GetString(0); stored = r.GetString(1);
                 }
+                var before = SnapCombatant(conn, tx, req.CombatantId);
                 var conditions = CharacterSheetSql.SplitConditions(stored);
                 var condition = req.Condition.Trim();
-                if (conditions.Contains(condition, StringComparer.OrdinalIgnoreCase) == req.On) return null;
-                conditions = req.On ? conditions.Append(condition).ToList() : conditions.Where(c => !c.Equals(condition, StringComparison.OrdinalIgnoreCase)).ToList();
+                var has = conditions.Contains(condition, StringComparer.OrdinalIgnoreCase);
+                if (has == req.On && !req.On) return null;
+                if (has != req.On) conditions = req.On ? conditions.Append(condition).ToList() : conditions.Where(c => !c.Equals(condition, StringComparison.OrdinalIgnoreCase)).ToList();
                 var joined = CharacterSheetSql.JoinConditions(conditions);
                 if (joined.Length > 500) return "Too many conditions";
                 using (var cmd = new SqlCommand("UPDATE DndDb.dbo.Combatant SET Conditions = @v WHERE Id = @c", conn, tx))
@@ -360,9 +404,12 @@ WHERE Id = @c AND EncounterId = @e AND Kind = 1", conn, tx))
                     cmd.Parameters.Add("@c", SqlDbType.Int).Value = req.CombatantId;
                     cmd.ExecuteNonQuery();
                 }
+                if (req.On && req.Rounds > 0) SetTimer(conn, tx, req.CombatantId, condition, req.Rounds);
+                else ClearTimer(conn, tx, req.CombatantId, condition);
                 var now = NowMs();
-                AddEvent(conn, tx, req.SessionId, SessionEventKind.Condition, null, req.UserId, null,
-                    req.On ? $"{name} is now {condition.ToLowerInvariant()}." : $"{name} is no longer {condition.ToLowerInvariant()}.", false, now, req.CombatantId);
+                var text = req.On ? $"{name} is now {condition.ToLowerInvariant()}{RoundsText(req.Rounds)}." : $"{name} is no longer {condition.ToLowerInvariant()}.";
+                var eventId = AddEvent(conn, tx, req.SessionId, SessionEventKind.Condition, null, req.UserId, null, text, false, now, req.CombatantId, ToJson(new List<Snap> { before }));
+                Offer(eventId, text.TrimEnd('.'));
                 Touch(conn, tx, req.SessionId, now);
                 tx.Commit();
                 return null;
@@ -407,7 +454,7 @@ LEFT JOIN DndDb.dbo.PreparedEncounter AS P ON E.PreparedEncounterId = P.Id WHERE
                 r.Read(); round = r.GetInt32(0); status = r.GetByte(1); place = r.IsDBNull(2) ? null : r.GetString(2);
             }
             var defeated = new List<string>();
-            using (var cmd = new SqlCommand("SELECT Name FROM DndDb.dbo.Combatant WHERE EncounterId = @e AND Kind = 1 AND Hp <= 0 ORDER BY SortOrder", conn, tx))
+            using (var cmd = new SqlCommand("SELECT Name FROM DndDb.dbo.Combatant WHERE EncounterId = @e AND Kind = 1 AND Hp <= 0 AND Fate IS NULL AND Removed = 0 ORDER BY SortOrder", conn, tx))
             {
                 cmd.Parameters.Add("@e", SqlDbType.Int).Value = encounterId.Value;
                 using var r = cmd.ExecuteReader();
@@ -419,6 +466,11 @@ FROM DndDb.dbo.Npc AS N JOIN DndDb.dbo.Combatant AS C ON C.NpcId = N.Id WHERE C.
             {
                 cmd.Parameters.Add("@e", SqlDbType.Int).Value = encounterId.Value;
                 cmd.Parameters.Add("@t", SqlDbType.BigInt).Value = now / 1000;
+                cmd.ExecuteNonQuery();
+            }
+            using (var cmd = new SqlCommand("DELETE X FROM DndDb.dbo.CombatCondition AS X JOIN DndDb.dbo.Combatant AS C ON X.CombatantId = C.Id WHERE C.EncounterId = @e", conn, tx))
+            {
+                cmd.Parameters.Add("@e", SqlDbType.Int).Value = encounterId.Value;
                 cmd.ExecuteNonQuery();
             }
             var rounds = status == EncounterStatus.Fighting ? round : 0;
@@ -487,26 +539,30 @@ JOIN DndDb.dbo.CampaignSession AS S ON E.SessionId = S.Id WHERE E.SessionId = @s
                     cmd.Parameters.Add("@like", SqlDbType.NVarChar).Value = baseName.Replace("[", "[[]").Replace("%", "[%]").Replace("_", "[_]") + " [0-9]%";
                     existing = Convert.ToInt32(cmd.ExecuteScalar());
                 }
+                // While initiative is being rolled the GM rolls for the monsters with "Roll for monsters";
+                // a monster joining a fight already under way rolls straight away.
+                var fighting = EncounterStatusOf(conn, tx, encounterId) == EncounterStatus.Fighting;
                 for (int k = 1; k <= m.Count; k++)
                 {
                     var numbered = !(m.Count == 1 && existing == 0);
                     var name = numbered ? $"{baseName} {existing + k}" : baseName;
                     var realName = cover == null ? null : numbered ? $"{realBase} {existing + k}" : realBase;
-                    var roll = D20() + m.InitiativeBonus;
-                    using var cmd = new SqlCommand(@"INSERT INTO DndDb.dbo.Combatant (EncounterId, Kind, Name, Initiative, InitiativeBonus, Hp, MaxHp, ArmorClass, JoinedOrder, RealName, NpcId, MonsterId)
-VALUES (@e, 1, @n, @i, @b, @hp, @max, @ac, (SELECT ISNULL(MAX(JoinedOrder), 0) + 1 FROM DndDb.dbo.Combatant WHERE EncounterId = @e), @real, @npc, @monster)", conn, tx);
+                    int? roll = fighting ? D20() + m.InitiativeBonus : null;
+                    using var cmd = new SqlCommand(@"INSERT INTO DndDb.dbo.Combatant (EncounterId, Kind, Name, Initiative, InitiativeBonus, Hp, MaxHp, ArmorClass, JoinedOrder, RealName, NpcId, MonsterId, HpDice)
+VALUES (@e, 1, @n, @i, @b, @hp, @max, @ac, (SELECT ISNULL(MAX(JoinedOrder), 0) + 1 FROM DndDb.dbo.Combatant WHERE EncounterId = @e), @real, @npc, @monster, @dice)", conn, tx);
+                    cmd.Parameters.Add("@dice", SqlDbType.NVarChar).Value = string.IsNullOrWhiteSpace(m.HpDice) ? DBNull.Value : m.HpDice.Trim();
                     cmd.Parameters.Add("@real", SqlDbType.NVarChar).Value = (object?)realName ?? DBNull.Value;
                     cmd.Parameters.Add("@npc", SqlDbType.Int).Value = (object?)m.NpcId ?? DBNull.Value;
                     cmd.Parameters.Add("@monster", SqlDbType.Int).Value = (object?)m.MonsterId ?? DBNull.Value;
                     cmd.Parameters.Add("@max", SqlDbType.Int).Value = m.NpcId != null ? m.MaxHp : m.Hp;
                     cmd.Parameters.Add("@e", SqlDbType.Int).Value = encounterId;
                     cmd.Parameters.Add("@n", SqlDbType.NVarChar).Value = name;
-                    cmd.Parameters.Add("@i", SqlDbType.Int).Value = roll;
+                    cmd.Parameters.Add("@i", SqlDbType.Int).Value = (object?)roll ?? DBNull.Value;
                     cmd.Parameters.Add("@b", SqlDbType.Int).Value = m.InitiativeBonus;
                     cmd.Parameters.Add("@hp", SqlDbType.Int).Value = m.Hp;
                     cmd.Parameters.Add("@ac", SqlDbType.Int).Value = m.ArmorClass;
                     cmd.ExecuteNonQuery();
-                    AddEvent(conn, tx, sessionId, SessionEventKind.General, null, userId, null, $"{name} joined the fight (initiative {roll}).", false, now);
+                    AddEvent(conn, tx, sessionId, SessionEventKind.General, null, userId, null, roll != null ? $"{name} joined the fight (initiative {roll})." : $"{name} joined the fight.", false, now);
                 }
             }
         }
@@ -515,6 +571,7 @@ VALUES (@e, 1, @n, @i, @b, @hp, @max, @ac, (SELECT ISNULL(MAX(JoinedOrder), 0) +
         sealed class ResolvedMonster : NewMonster
         {
             public int MaxHp { get; set; }
+            public string? HpDice { get; set; }
         }
 
         /// <summary>
@@ -541,7 +598,7 @@ AND NOT EXISTS (SELECT 1 FROM DndDb.dbo.Combatant WHERE EncounterId = @e AND Npc
             }
             if (m.MonsterId != null)
             {
-                using var cmd = new SqlCommand("SELECT Name, ShownName, Hp, ArmorClass, InitiativeBonus FROM DndDb.dbo.Monster WHERE Id = @m AND UserId = @u", conn, tx);
+                using var cmd = new SqlCommand("SELECT Name, ShownName, Hp, ArmorClass, InitiativeBonus, HpDice FROM DndDb.dbo.Monster WHERE Id = @m AND UserId = @u", conn, tx);
                 cmd.Parameters.Add("@m", SqlDbType.Int).Value = m.MonsterId;
                 cmd.Parameters.Add("@u", SqlDbType.Int).Value = userId;
                 using var r = cmd.ExecuteReader();
@@ -549,7 +606,8 @@ AND NOT EXISTS (SELECT 1 FROM DndDb.dbo.Combatant WHERE EncounterId = @e AND Npc
                 return new ResolvedMonster
                 {
                     Name = r.GetString(0), ShownName = r.IsDBNull(1) ? null : r.GetString(1), Hp = r.GetInt32(2), MaxHp = r.GetInt32(2),
-                    ArmorClass = r.GetInt32(3), InitiativeBonus = r.GetInt32(4), Count = m.Count, MonsterId = m.MonsterId
+                    ArmorClass = r.GetInt32(3), InitiativeBonus = r.GetInt32(4), Count = m.Count, MonsterId = m.MonsterId,
+                    HpDice = r.IsDBNull(5) ? null : r.GetString(5)
                 };
             }
             return new ResolvedMonster
@@ -568,16 +626,21 @@ AND NOT EXISTS (SELECT 1 FROM DndDb.dbo.Combatant WHERE EncounterId = @e AND Npc
             cmd.ExecuteNonQuery();
         }
 
-        static List<(int id, string name, int kind, int? initiative, int hp)> Order(SqlConnection conn, SqlTransaction tx, int encounterId)
+        /// <summary>The fight in turn order, without removed monsters.</summary>
+        static List<(int id, string name, int kind, int? initiative, int hp, bool hasFate)> Order(SqlConnection conn, SqlTransaction tx, int encounterId)
         {
-            var list = new List<(int, string, int, int?, int)>();
-            using var cmd = new SqlCommand(@"SELECT C.Id, C.Name, C.Kind, C.Initiative, CASE WHEN C.Kind = 0 THEN ISNULL(S.CurrentHp, 0) ELSE C.Hp END
+            var list = new List<(int, string, int, int?, int, bool)>();
+            using var cmd = new SqlCommand(@"SELECT C.Id, C.Name, C.Kind, C.Initiative, CASE WHEN C.Kind = 0 THEN ISNULL(S.CurrentHp, 0) ELSE C.Hp END, CASE WHEN C.Fate IS NULL THEN 0 ELSE 1 END
 FROM DndDb.dbo.Combatant AS C LEFT JOIN DndDb.dbo.CharacterSheet AS S ON C.CharacterId = S.CharacterId
-WHERE C.EncounterId = @e ORDER BY C.SortOrder, C.Id", conn, tx);
+WHERE C.EncounterId = @e AND C.Removed = 0 ORDER BY C.SortOrder, C.Id", conn, tx);
             cmd.Parameters.Add("@e", SqlDbType.Int).Value = encounterId;
             using var r = cmd.ExecuteReader();
-            while (r.Read()) list.Add((r.GetInt32(0), r.GetString(1), r.GetByte(2), r.IsDBNull(3) ? null : r.GetInt32(3), r.GetInt32(4)));
+            while (r.Read()) list.Add((r.GetInt32(0), r.GetString(1), r.GetByte(2), r.IsDBNull(3) ? null : r.GetInt32(3), r.GetInt32(4), r.GetInt32(5) == 1));
             return list;
         }
+
+        /// <summary>Defeated monsters and NPCs whose fate is decided lose their turns.</summary>
+        static bool IsOut((int id, string name, int kind, int? initiative, int hp, bool hasFate) c) =>
+            c.kind == CombatantKind.Monster && (c.hp <= 0 || c.hasFate);
     }
 }

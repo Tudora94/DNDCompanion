@@ -1,0 +1,154 @@
+{
+ "success": true,
+ "isDm": false,
+ "partyGold": 120,
+ "session": {
+  "id": 5,
+  "campaignId": 1,
+  "campaignName": "Crypt of the Ashen Saint",
+  "sessionNumber": 7,
+  "status": 1,
+  "startedTime": 0,
+  "updateTime": 0
+ },
+ "attendees": [
+  {
+   "characterId": 11,
+   "ownerUserId": 1,
+   "name": "Thalia Brightwood",
+   "className": "Wizard",
+   "level": 7,
+   "currentHp": 38,
+   "maxHp": 52,
+   "armorClass": 13,
+   "conditions": [
+    "Blessed"
+   ],
+   "items": [
+    {
+     "id": 1,
+     "name": "Lantern of the Drowned",
+     "category": 3
+    },
+    {
+     "id": 3,
+     "name": "Potion of Healing",
+     "category": 4,
+     "quantity": 2,
+     "useEffect": 1,
+     "useRoll": "2d4+2"
+    }
+   ],
+   "online": true
+  },
+  {
+   "characterId": 12,
+   "ownerUserId": 3,
+   "name": "Sir Aldric Vane",
+   "className": "Paladin",
+   "level": 7,
+   "currentHp": 61,
+   "maxHp": 68,
+   "armorClass": 19,
+   "conditions": [
+    "Blessed"
+   ],
+   "online": true
+  },
+  {
+   "characterId": 13,
+   "ownerUserId": 4,
+   "name": "Wren",
+   "className": "Rogue",
+   "level": 5,
+   "currentHp": 12,
+   "maxHp": 41,
+   "armorClass": 15,
+   "conditions": [
+    "Poisoned"
+   ],
+   "online": true
+  }
+ ],
+ "notices": [],
+ "encounter": {
+  "id": 9,
+  "status": 2,
+  "round": 2,
+  "currentCombatantId": 107,
+  "combatants": [
+   {
+    "id": 101,
+    "kind": 0,
+    "characterId": 11,
+    "name": "Thalia Brightwood",
+    "initiative": 21,
+    "hp": 38,
+    "maxHp": 52,
+    "conditions": [
+     "Blessed"
+    ],
+    "conditionRounds": {
+     "Blessed": 3
+    }
+   },
+   {
+    "id": 102,
+    "kind": 1,
+    "name": "Ghoul",
+    "initiative": 17,
+    "hpStatus": "Bloodied"
+   },
+   {
+    "id": 103,
+    "kind": 0,
+    "characterId": 12,
+    "name": "Sir Aldric Vane",
+    "initiative": 15,
+    "hp": 61,
+    "maxHp": 68,
+    "conditions": [
+     "Blessed"
+    ],
+    "conditionRounds": {
+     "Blessed": 3
+    }
+   },
+   {
+    "id": 105,
+    "kind": 1,
+    "name": "Hooded figure",
+    "initiative": 12,
+    "hpStatus": "Bloodied",
+    "conditions": [
+     "Frightened"
+    ],
+    "conditionRounds": {
+     "Frightened": 1
+    }
+   },
+   {
+    "id": 106,
+    "kind": 0,
+    "characterId": 13,
+    "name": "Wren Hollowbrook",
+    "initiative": 9,
+    "hp": 30,
+    "maxHp": 41,
+    "conditions": [
+     "Poisoned"
+    ],
+    "conditionRounds": {
+     "Poisoned": 2
+    }
+   },
+   {
+    "id": 107,
+    "kind": 1,
+    "name": "Ghoul",
+    "initiative": 4,
+    "hpStatus": "Unhurt"
+   }
+  ]
+ }
+}

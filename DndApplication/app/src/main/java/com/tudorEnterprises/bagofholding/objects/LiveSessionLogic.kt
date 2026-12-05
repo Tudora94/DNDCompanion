@@ -3,6 +3,10 @@ package com.tudorEnterprises.bagofholding.objects
 import com.tudorEnterprises.bagofholding.constants.ItemType
 import com.tudorEnterprises.bagofholding.dataModels.CombatantState
 import com.tudorEnterprises.bagofholding.dataModels.EncounterState
+import com.tudorEnterprises.bagofholding.dataModels.CombatAttack
+import com.tudorEnterprises.bagofholding.dataModels.RollResultState
+import com.tudorEnterprises.bagofholding.dataModels.SessionItem
+import kotlin.random.Random
 import com.tudorEnterprises.bagofholding.dataModels.requests.NewMonster
 
 /** Small rules used by the live session screens, kept here so they can be unit tested. */
@@ -48,8 +52,7 @@ object LiveSessionLogic {
         val start = order.indexOfFirst { it.id == encounter.currentCombatantId }.coerceAtLeast(0)
         for (step in 1..order.size) {
             val candidate = order[(start + step) % order.size]
-            val defeated = candidate.isMonster && candidate.hpStatus == "Down"
-            if (!defeated) return if (candidate.id == encounter.currentCombatantId) null else candidate
+            if (!candidate.isOut) return if (candidate.id == encounter.currentCombatantId) null else candidate
         }
         return null
     }
@@ -140,5 +143,390 @@ object LiveSessionLogic {
         val m = picked.getOrNull(index) ?: return picked
         val n = if (m.npcId != null) (if (delta < 0) 0 else 1) else (m.count + delta).coerceAtMost(20)
         return if (n <= 0) picked.filterIndexed { i, _ -> i != index } else picked.mapIndexed { i, x -> if (i == index) x.copy(count = n) else x }
+    }
+
+    // ---------- dice ----------
+
+    /** "2d6+3" as numbers. [count] 0 means a flat number such as "5". */
+    data class Dice(val count: Int, val sides: Int, val modifier: Int) {
+        override fun toString(): String =
+            (if (count > 0) "${count}d$sides" else "") + when {
+                count == 0 -> "$modifier"
+                modifier > 0 -> " + $modifier"
+                modifier < 0 -> " - ${-modifier}"
+                else -> ""
+            }
+    }
+
+    private val diceRegex = Regex("""^\s*(?:(\d{0,2})\s*d\s*(\d{1,3}))?\s*(?:([+-])\s*(\d{1,4}))?\s*$""", RegexOption.IGNORE_CASE)
+
+    /** Reads "2d6+3", "d20", "1d8 - 1" or a flat "5" (the dice part of "2d6+3 slashing" too). Null if it isn't dice. */
+    fun parseDice(text: String?): Dice? {
+        val head = text.orEmpty().trim().takeWhile { it.isDigit() || it in "dD+- " }.trim()
+        if (head.isEmpty()) return null
+        head.toIntOrNull()?.let { return if (it in 0..9999) Dice(0, 0, it) else null }
+        val m = diceRegex.matchEntire(head) ?: return null
+        val sides = m.groupValues[2].toIntOrNull() ?: return null
+        val count = m.groupValues[1].ifEmpty { "1" }.toInt()
+        if (count !in 1..50 || sides !in 2..100) return null
+        val mod = m.groupValues[4].toIntOrNull()?.let { if (m.groupValues[3] == "-") -it else it } ?: 0
+        return Dice(count, sides, mod)
+    }
+
+    /** Rolls [dice]; with [doubleDice] (a critical hit) the dice are rolled twice as many times. Never below 0. */
+    fun roll(dice: Dice, random: Random = Random, doubleDice: Boolean = false): Int {
+        val n = if (doubleDice) dice.count * 2 else dice.count
+        return ((1..n).sumOf { random.nextInt(1, dice.sides + 1) } + dice.modifier).coerceAtLeast(0)
+    }
+
+    /** The words after the dice: "2d6+3 slashing" -> "slashing". */
+    fun damageType(damage: String?): String = damage.orEmpty().trim().dropWhile { it.isDigit() || it in "dD+- " }.trim()
+
+    /** A rolled attack, for the GM's stat block. */
+    data class AttackRoll(val name: String, val d20: Int, val toHit: Int?, val damage: Int?, val damageType: String) {
+        val isCrit get() = d20 == 20
+        val isFumble get() = d20 == 1
+        /** "Scimitar · d20 rolled 14" */
+        val title get() = "$name · d20 rolled $d20"
+        /** "Critical hit!", "Natural 1, misses" or "18 to hit" */
+        val hitText get() = when {
+            isCrit -> "Critical hit!"
+            isFumble -> "Natural 1, misses"
+            toHit != null -> "${d20 + toHit} to hit"
+            else -> "d20 $d20"
+        }
+        /** "9 slashing (dice doubled)", or "" when the damage isn't dice the app can roll. */
+        val damageText get() = if (damage == null) "" else listOf("$damage", damageType).filter { it.isNotBlank() }.joinToString(" ") + if (isCrit) " (dice doubled)" else ""
+    }
+
+    /** Rolls a d20 for [attack] and its damage; a 20 doubles the damage dice. */
+    fun rollAttack(attack: CombatAttack, random: Random = Random): AttackRoll {
+        val d20 = random.nextInt(1, 21)
+        val dice = parseDice(attack.damage)
+        val dmg = dice?.let { roll(it, random, doubleDice = d20 == 20 && it.count > 0) }
+        return AttackRoll(attack.name, d20, attack.toHit, dmg, damageType(attack.damage))
+    }
+
+    /** "Scimitar +4 · 1d6+2 slashing" */
+    fun attackLine(a: CombatAttack): String =
+        a.name + (a.toHit?.let { " " + (if (it >= 0) "+$it" else "$it") } ?: "") + a.damage.orEmpty().takeIf { it.isNotBlank() }?.let { " · $it" }.orEmpty()
+
+    // ---------- conditions ----------
+
+    /** "Until removed", "1 round", "3 rounds" */
+    fun roundsLabel(rounds: Int): String = when (rounds) {
+        0 -> "Until removed"
+        1 -> "1 round"
+        else -> "$rounds rounds"
+    }
+
+    /** Conditions with the rounds left on timed ones: "Poisoned (2) · Prone". */
+    fun conditionsText(conditions: List<String>?, rounds: Map<String, Int>?): String =
+        conditions.orEmpty().joinToString(" · ") { c ->
+            val left = rounds.orEmpty().entries.firstOrNull { it.key.equals(c, ignoreCase = true) }?.value
+            if (left != null && left > 0) "$c ($left)" else c
+        }
+
+    // ---------- NPCs at 0 HP ----------
+
+    enum class Fate(val value: Int, val label: String, val note: String) {
+        Dead(1, "Dead", "Marked dead in your NPCs and the party's journal"),
+        KnockedOut(2, "Knocked out", "Stays alive at 0 HP. The party can question them"),
+        Fled(3, "Fled", "Gets away on 1 HP. Their HP carries over to next time");
+
+        companion object {
+            fun fromValue(value: Int?): Fate? = entries.firstOrNull { it.value == value }
+        }
+    }
+
+    /** True when the GM should be asked what happened to an NPC: at 0 HP and not decided yet. */
+    fun needsFate(c: CombatantState): Boolean = c.isMonster && c.npcId != null && c.fate == null && c.maxHp > 0 && c.hp <= 0
+
+    // ---------- death saves ----------
+
+    /** Where a character at 0 HP stands. */
+    enum class DownState { DYING, STABLE, DEAD }
+
+    fun downState(successes: Int, failures: Int): DownState = when {
+        failures >= 3 -> DownState.DEAD
+        successes >= 3 -> DownState.STABLE
+        else -> DownState.DYING
+    }
+
+    /** What a death save roll means, the same rules as the server. */
+    fun deathSaveText(roll: Int): String = when {
+        roll == 20 -> "You rolled a 20: you're back up with 1 HP."
+        roll == 1 -> "You rolled a 1: two failures."
+        roll >= 10 -> "You rolled $roll: a success."
+        else -> "You rolled $roll: a failure."
+    }
+
+    /** "Successes 1 of 3 · failures 2 of 3" */
+    fun savesText(successes: Int, failures: Int): String = "Successes $successes of 3 · failures $failures of 3"
+
+    // ---------- roll requests ----------
+
+    val ABILITIES = listOf("STR" to "Strength", "DEX" to "Dexterity", "CON" to "Constitution", "INT" to "Intelligence", "WIS" to "Wisdom", "CHA" to "Charisma")
+
+    fun abilityName(code: String): String = ABILITIES.firstOrNull { it.first.equals(code, ignoreCase = true) }?.second ?: code
+
+    /** "Wisdom saving throw", "Strength check" */
+    fun rollName(kind: Int, ability: String): String = abilityName(ability) + if (kind == 2) " saving throw" else " check"
+
+    /** For the GM: "Pass", "Fail" or "Rolling…". */
+    fun rollVerdict(r: RollResultState): String = when {
+        r.total == null -> "Rolling…"
+        r.passed == true -> "Pass"
+        else -> "Fail"
+    }
+
+    /** "2 of 4 in" */
+    fun rollProgress(results: List<RollResultState>?): String {
+        val all = results.orEmpty()
+        return "${all.count { it.total != null }} of ${all.size} in"
+    }
+
+    // ---------- items ----------
+
+    /** Whether a player can Use the item at the table: something with charges left, or a consumable they have. */
+    fun canUse(item: SessionItem): Boolean = when {
+        item.charges != null -> item.charges > 0
+        item.category == 4 -> item.quantity > 0
+        else -> false
+    }
+
+    /** "×2", "3/7 charges" or "" */
+    fun itemBadge(item: SessionItem): String = when {
+        item.charges != null && item.maxCharges != null -> "${item.charges}/${item.maxCharges} charges"
+        item.charges != null -> "${item.charges} charges"
+        item.quantity > 1 -> "×${item.quantity}"
+        else -> ""
+    }
+
+    /** What Use says before rolling: "Heals 2d4 + 2. It's used up afterwards, and the GM sees it in the session log." */
+    fun useNote(item: SessionItem): String {
+        val dice = parseDice(item.useRoll)
+        val spends = if (item.charges != null) "It uses a charge" else "It's used up afterwards"
+        val what = when {
+            item.useEffect == 1 && dice != null -> "Heals $dice. "
+            item.useEffect == 1 -> "Heals you. "
+            else -> ""
+        }
+        return "$what$spends, and the GM sees it in the session log."
+    }
+
+    // ---------- coins ----------
+
+    /** Who gets what when [gold] is shared: the same split as the server. Names in order; the party fund last. */
+    fun coinSplit(gold: Int, names: List<String>, toPartyFund: Boolean): List<Pair<String, Int>> {
+        if (gold <= 0 || (names.isEmpty() && !toPartyFund)) return emptyList()
+        if (names.isEmpty()) return listOf("Party fund" to gold)
+        val each = gold / names.size
+        val left = gold - each * names.size
+        val people = names.mapIndexed { i, n -> n to each + if (!toPartyFund && i == 0) left else 0 }
+        return if (toPartyFund && left > 0) people + ("Party fund" to left) else people
+    }
+
+    /** "85 gp each, 2 gp to the party fund", "All of it goes to Wren", "All of it goes to the party fund" */
+    fun coinSplitText(gold: Int, names: List<String>, toPartyFund: Boolean): String {
+        if (gold <= 0) return "Type how many gold pieces"
+        if (names.isEmpty()) return if (toPartyFund) "All of it goes to the party fund" else "Choose who gets it"
+        if (names.size == 1 && !toPartyFund) return "All of it goes to ${names[0]}"
+        val each = gold / names.size
+        val left = gold - each * names.size
+        return "$each gp each" + when {
+            left == 0 -> ""
+            toPartyFund -> ", $left gp to the party fund"
+            else -> ", $left gp extra to ${names[0]}"
+        }
+    }
+
+    // ---------- notices ----------
+
+    /** The small label over a player's pop-up. */
+    fun noticeLabel(kind: Int): String = when (kind) {
+        1 -> "Item received"
+        2 -> "Secret revealed"
+        3 -> "Someone new"
+        4 -> "Coins"
+        else -> "From the GM"
+    }
+
+    // ---------- NPCs ----------
+
+    /** NPCs whose name, the name players know them by, role or place contains [query]. */
+    fun searchNpcs(npcs: List<com.tudorEnterprises.bagofholding.dataModels.Npc>, query: String): List<com.tudorEnterprises.bagofholding.dataModels.Npc> {
+        val q = query.trim()
+        if (q.isEmpty()) return npcs
+        return npcs.filter { n -> listOf(n.name, n.shownName, n.role, n.location).any { it.orEmpty().contains(q, ignoreCase = true) } }
+    }
+
+    // ---------- GM table and combat layout ----------
+
+    /** How long the session has run, as the GM's header shows it: "0:42", "2:05". Empty before it has a start time. */
+    fun clockText(startMs: Long, nowMs: Long): String {
+        if (startMs <= 0) return ""
+        val minutes = ((nowMs - startMs).coerceAtLeast(0)) / 60_000
+        return "${minutes / 60}:" + (minutes % 60).toString().padStart(2, '0')
+    }
+
+    /** "Live · 0:42 · 4 of 4 connected", or "Offline · 0:42" while the GM's own app can't reach the server. */
+    fun sessionStatusText(clock: String, online: Int, total: Int, selfOffline: Boolean): String {
+        val parts = mutableListOf(if (selfOffline) "Offline" else "Live")
+        if (clock.isNotEmpty()) parts += clock
+        if (!selfOffline && total > 0) parts += "$online of $total connected"
+        return parts.joinToString(" · ")
+    }
+
+    /** Conditions that help the creature, shown in blue rather than the warning colour. */
+    val GOOD_CONDITIONS = setOf("blessed", "inspired", "invisible")
+
+    enum class ConditionTone { NONE, GOOD, BAD }
+
+    /** NONE with no conditions, BAD if any of them hinders, otherwise GOOD. */
+    fun conditionTone(conditions: List<String>?): ConditionTone = when {
+        conditions.isNullOrEmpty() -> ConditionTone.NONE
+        conditions.any { it.lowercase() !in GOOD_CONDITIONS } -> ConditionTone.BAD
+        else -> ConditionTone.GOOD
+    }
+
+    /** A party tile's condition line: "Blessed", "Poisoned · Prone", or "No conditions". */
+    fun tileConditions(conditions: List<String>?): String =
+        conditions.orEmpty().joinToString(" · ").ifEmpty { "No conditions" }
+
+    /**
+     * The line under a name in the initiative list: their fate once out, death saves while down, else the first
+     * condition with its rounds ("Blessed · 3 rounds left") and how many more, or "No conditions".
+     */
+    fun combatRowStatus(c: CombatantState): String {
+        Fate.fromValue(c.fate)?.let { return it.label }
+        if (!c.isMonster && c.maxHp > 0 && c.hp <= 0) return "Death saves ✓${c.deathSuccesses} ✗${c.deathFailures}"
+        val conditions = c.conditions.orEmpty()
+        val first = conditions.firstOrNull() ?: return "No conditions"
+        val left = c.conditionRounds.orEmpty().entries.firstOrNull { it.key.equals(first, ignoreCase = true) }?.value ?: 0
+        val timed = when {
+            left == 1 -> "$first · 1 round left"
+            left > 1 -> "$first · $left rounds left"
+            else -> first
+        }
+        return if (conditions.size > 1) "$timed · +${conditions.size - 1}" else timed
+    }
+
+    /** The HP on the right of an initiative row: "38/52", "Down", or "—" once out of the fight. */
+    fun combatRowHp(c: CombatantState): String = when {
+        c.fate != null -> "—"
+        c.maxHp > 0 && c.hp <= 0 -> "Down"
+        c.maxHp <= 0 -> c.hpStatus.orEmpty()
+        else -> "${c.hp}/${c.maxHp}"
+    }
+
+    /** "HP 38 → 33 of 52": what applying [delta] would leave them on. */
+    fun hpPreview(current: Int, max: Int, delta: Int): String {
+        val after = (current + delta).coerceIn(0, if (max > 0) max else Int.MAX_VALUE)
+        return "HP $current → $after of $max"
+    }
+
+    /** "Wizard 7 · AC 13": a party tile's second line. */
+    fun tileMeta(className: String?, level: Int, armorClass: Int): String =
+        listOf(listOf(className.orEmpty(), level.toString()).filter { it.isNotBlank() }.joinToString(" "), "AC $armorClass")
+            .filter { it.isNotBlank() }.joinToString(" · ")
+
+    // ---------- loot, initiative and the player's turn order ----------
+
+    /** The kind of item on the right of a loot card: "Consumable", "Wondrous", ... or "Item". */
+    fun categoryLabel(category: Int?): String = when (category) {
+        1 -> "Weapon"
+        2 -> "Armour"
+        3 -> "Wondrous"
+        4 -> "Consumable"
+        5 -> "Gear"
+        else -> "Item"
+    }
+
+    /** "Potion of Healing ×2" */
+    fun lootTitle(item: SessionItem): String = if (item.quantity > 1) "${item.name} ×${item.quantity}" else item.name
+
+    /** A loot card's second line: what it does, secrets, charges and what it was set aside for. */
+    fun lootMeta(item: SessionItem): String {
+        val dice = parseDice(item.useRoll)
+        val effect = when {
+            item.useEffect == 1 && dice != null -> "Regain $dice HP"
+            item.useEffect == 2 && dice != null -> "Deals $dice damage"
+            else -> ""
+        }
+        val secrets = when {
+            item.sectionCount == 1 -> "1 secret section"
+            item.sectionCount > 1 -> "${item.sectionCount} secret sections"
+            else -> ""
+        }
+        val charges = if (item.charges != null) itemBadge(item) else ""
+        val from = item.preparedFor?.takeIf { it.isNotBlank() }?.let { "From $it" } ?: ""
+        return listOf(effect, secrets, charges, from).filter { it.isNotEmpty() }.joinToString(" · ")
+    }
+
+    /** Who a loot item is going to before the GM hands it out: one character, or everyone. */
+    const val EVERYONE = -1
+
+    /** "Hand out loot (1 of 3 items given)" */
+    fun handOutLabel(assigned: Int, total: Int): String = "Hand out loot ($assigned of $total ${if (total == 1) "item" else "items"} given)"
+
+    /** A monster's line while rolling initiative: "HP 4 / 9 · hurt in the last fight", "HP 22 · average", "HP 22 · rolled". */
+    fun initiativeHpLine(c: CombatantState, rollHp: Boolean): String = when {
+        c.maxHp > 0 && c.hp in 1 until c.maxHp -> "HP ${c.hp} / ${c.maxHp} · hurt in the last fight"
+        rollHp -> "HP ${c.maxHp} · rolled when you start"
+        else -> "HP ${c.maxHp} · average"
+    }
+
+    /** "Init +2", "Init −1" */
+    fun initBonusText(bonus: Int): String = "Init " + if (bonus >= 0) "+$bonus" else "−${-bonus}"
+
+    /**
+     * The player's banner in a fight: "Your turn", "You're next · after Ghoul", or whose turn it is. Null while
+     * rolling initiative or with no fight.
+     */
+    fun playerTurnBanner(encounter: EncounterState?, characterId: Int): Pair<String, String>? {
+        if (encounter == null || !encounter.isFighting) return null
+        val order = encounter.combatants.orEmpty()
+        val current = order.firstOrNull { it.id == encounter.currentCombatantId }
+        val mine = order.firstOrNull { it.characterId == characterId }
+        val currentName = current?.name ?: "Someone"
+        return when {
+            mine != null && current?.id == mine.id -> "Your turn" to "Round ${encounter.round}"
+            mine != null && nextUp(encounter)?.id == mine.id -> "Get ready" to "You're next · after $currentName"
+            else -> "Round ${encounter.round}" to "$currentName's turn"
+        }
+    }
+
+    /** A turn-order row's line for players: conditions with rounds ("Blessed · 3 rounds"), or "No conditions". */
+    fun playerRowStatus(c: CombatantState): String {
+        Fate.fromValue(c.fate)?.let { return it.label }
+        if (!c.isMonster && c.maxHp > 0 && c.hp <= 0) return "Down"
+        val conditions = c.conditions.orEmpty()
+        if (conditions.isEmpty()) return "No conditions"
+        return conditions.joinToString(", ") { name ->
+            val left = c.conditionRounds.orEmpty().entries.firstOrNull { it.key.equals(name, ignoreCase = true) }?.value ?: 0
+            when {
+                left == 1 -> "$name · 1 round"
+                left > 1 -> "$name · $left rounds"
+                else -> name
+            }
+        }
+    }
+
+    /** The right of a player's turn-order row: party HP as "38 / 52", a monster's look ("Bloodied"), or its fate. */
+    fun playerRowRight(c: CombatantState): String = when {
+        c.isMonster -> Fate.fromValue(c.fate)?.label ?: c.hpStatus.orEmpty()
+        c.maxHp > 0 && c.hp <= 0 -> "Down"
+        c.maxHp > 0 -> "${c.hp} / ${c.maxHp}"
+        else -> ""
+    }
+
+    // ---------- recap ----------
+
+    /** "3h 10m", "45m" */
+    fun durationText(startMs: Long, endMs: Long): String {
+        if (startMs <= 0 || endMs <= startMs) return "–"
+        val minutes = (endMs - startMs) / 60_000
+        return if (minutes >= 60) "${minutes / 60}h ${minutes % 60}m" else "${minutes}m"
     }
 }

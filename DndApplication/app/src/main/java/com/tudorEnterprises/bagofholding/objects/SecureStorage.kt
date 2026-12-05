@@ -3,6 +3,7 @@ package com.tudorEnterprises.bagofholding.objects
 import android.content.Context
 import android.content.SharedPreferences
 import android.util.Log
+import androidx.annotation.VisibleForTesting
 import androidx.security.crypto.EncryptedSharedPreferences
 import androidx.security.crypto.MasterKey
 import java.security.KeyStore
@@ -16,9 +17,14 @@ object SecureStorage {
      * it is deleted and recreated empty rather than crashing the app. The user just has to sign in again.
      * If that still fails, the Keystore master key is deleted and recreated too.
      */
+    /** Screenshot tests only: plain preferences, as the JVM has no Android Keystore. */
+    @VisibleForTesting
+    internal var plainForTests = false
+
     @Synchronized
     private fun getPreferences(context: Context): SharedPreferences {
         val appContext = context.applicationContext
+        if (plainForTests) return appContext.getSharedPreferences(FILE_NAME, Context.MODE_PRIVATE)
         return openWithRecovery(
             open = { createPreferences(appContext) },
             resetSteps = listOf(

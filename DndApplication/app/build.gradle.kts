@@ -48,6 +48,18 @@ android {
     kotlinOptions {
         jvmTarget = "11"
     }
+
+    // Screenshot tests render screens in the JVM with Robolectric, so they need the app's resources (fonts, icons).
+    testOptions {
+        unitTests.isIncludeAndroidResources = true
+        // Screenshots only run when asked for: ./gradlew :app:testDebugUnitTest -Pscreenshots --tests '*Screenshot*'
+        unitTests.all {
+            if (project.hasProperty("screenshots")) {
+                it.systemProperty("screenshots", "true")
+                it.systemProperty("roborazzi.test.record", "true")
+            }
+        }
+    }
 }
 
 dependencies {
@@ -61,6 +73,11 @@ dependencies {
     implementation(libs.androidx.material3)
     implementation(libs.androidx.work.runtime.ktx)
     testImplementation(libs.junit)
+    testImplementation(libs.robolectric)
+    testImplementation(libs.roborazzi)
+    testImplementation(libs.roborazzi.compose)
+    testImplementation(platform(libs.androidx.compose.bom))
+    testImplementation(libs.androidx.ui.test.junit4)
     androidTestImplementation(libs.androidx.junit)
     androidTestImplementation(libs.androidx.espresso.core)
     androidTestImplementation(platform(libs.androidx.compose.bom))
