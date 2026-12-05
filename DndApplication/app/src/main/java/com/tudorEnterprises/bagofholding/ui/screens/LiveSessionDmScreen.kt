@@ -1,5 +1,9 @@
 package com.tudorEnterprises.bagofholding.ui.screens
 
+import com.tudorEnterprises.bagofholding.ui.components.HeaderIconButton
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.Icons
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -70,8 +74,6 @@ import com.tudorEnterprises.bagofholding.ui.components.PrimaryButton
 import com.tudorEnterprises.bagofholding.ui.components.SecondaryButton
 import com.tudorEnterprises.bagofholding.ui.components.SectionHeader
 import com.tudorEnterprises.bagofholding.ui.components.appFieldColors
-import com.tudorEnterprises.bagofholding.ui.navigation.GetAppBarTopLoggedIn
-import com.tudorEnterprises.bagofholding.ui.navigation.GetBottomAppBar
 import com.tudorEnterprises.bagofholding.ui.theme.AppColors
 import com.tudorEnterprises.bagofholding.ui.theme.DndApplicationTheme
 import com.tudorEnterprises.bagofholding.ui.theme.HeadingStyle
@@ -136,8 +138,6 @@ fun LiveSessionDmScreen(navController: NavController, campaignId: Int) {
         val loot = state?.loot.orEmpty()
 
         Scaffold(
-            topBar = { GetAppBarTopLoggedIn(navController) },
-            bottomBar = { GetBottomAppBar() },
             snackbarHost = { SnackbarHost(snackbar) }
         ) { innerPadding ->
             Column(Modifier.padding(innerPadding).fillMaxSize()) {
@@ -145,6 +145,8 @@ fun LiveSessionDmScreen(navController: NavController, campaignId: Int) {
                     Modifier.fillMaxWidth().background(AppColors.Card).padding(horizontal = 12.dp, vertical = 10.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
+                    HeaderIconButton(Icons.AutoMirrored.Filled.ArrowBack, "Back", { navController.navigateUp() })
+                    Spacer(Modifier.width(10.dp))
                     if (session != null) LivePill(Modifier.padding(end = 10.dp))
                     Column(Modifier.weight(1f)) {
                         Text((session?.campaignName ?: "Live session").uppercase(), style = HeadingStyle.copy(fontSize = 18.sp))

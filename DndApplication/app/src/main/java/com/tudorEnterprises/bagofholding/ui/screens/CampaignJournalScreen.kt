@@ -1,5 +1,16 @@
 package com.tudorEnterprises.bagofholding.ui.screens
 
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.AlertDialog
+import com.tudorEnterprises.bagofholding.ui.components.TagStyle
+import com.tudorEnterprises.bagofholding.ui.components.Tag
+import com.tudorEnterprises.bagofholding.ui.components.AddButton
+import com.tudorEnterprises.bagofholding.dataModels.tag
+import com.tudorEnterprises.bagofholding.dataModels.JournalTag
+import com.tudorEnterprises.bagofholding.ui.components.LazyFormSheet
+import com.tudorEnterprises.bagofholding.objects.PlayerTab
+import com.tudorEnterprises.bagofholding.ui.navigation.PlayerBottomNav
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -10,8 +21,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Switch
@@ -40,14 +49,9 @@ import com.tudorEnterprises.bagofholding.objects.SecureStorage
 import com.tudorEnterprises.bagofholding.ui.components.AppCard
 import com.tudorEnterprises.bagofholding.ui.components.BodyText
 import com.tudorEnterprises.bagofholding.ui.components.EmptyState
-import com.tudorEnterprises.bagofholding.ui.components.InfoChip
 import com.tudorEnterprises.bagofholding.ui.components.MutedText
-import com.tudorEnterprises.bagofholding.ui.components.PrimaryButton
 import com.tudorEnterprises.bagofholding.ui.components.ScreenHeader
 import com.tudorEnterprises.bagofholding.ui.components.appFieldColors
-import com.tudorEnterprises.bagofholding.ui.components.goldButtonColors
-import com.tudorEnterprises.bagofholding.ui.navigation.GetAppBarTopLoggedIn
-import com.tudorEnterprises.bagofholding.ui.navigation.GetBottomAppBar
 import com.tudorEnterprises.bagofholding.ui.theme.AppColors
 import com.tudorEnterprises.bagofholding.ui.theme.DndApplicationTheme
 import com.tudorEnterprises.bagofholding.ui.theme.HeadingStyle
@@ -73,6 +77,8 @@ fun CampaignJournalScreen(navController: NavController, campaignId: Int, campaig
         // null: no dialog. An entry with id 0: a new entry. Otherwise: editing that entry.
         var editing by remember { mutableStateOf<JournalEntry?>(null) }
         var message by remember { mutableStateOf<String?>(null) }
+        var confirmDelete by remember { mutableStateOf<JournalEntry?>(null) }
+        val snackbar = remember { SnackbarHostState() }
 
         suspend fun refresh() {
             JournalHttp(context).getJournal(campaignId)?.let { journalSql.replaceEntries(campaignId, it) }
@@ -99,23 +105,48 @@ fun CampaignJournalScreen(navController: NavController, campaignId: Int, campaig
         }
 
         Scaffold(
-            topBar = { GetAppBarTopLoggedIn(navController) },
-            bottomBar = { GetBottomAppBar() }
+            snackbarHost = { SnackbarHost(snackbar) },
+            bottomBar = { PlayerBottomNav(navController, PlayerTab.Journal, campaignId = campaignId) }
         ) { innerPadding ->
             Column(modifier = Modifier.padding(innerPadding).fillMaxSize()) {
-                ScreenHeader("Journal", campaignName, Modifier.padding(horizontal = 16.dp))
+                ScreenHeader(
+                    "Journal",
+                    campaignName,
+                    Modifier.padding(horizontal = 16.dp),
+                    onBack = { navController.navigateUp() },
+                    actions = {
+                        AddButton(
+                            "New entry",
+                            onClick = { editing = JournalEntry(campaignId = campaignId, sessionDate = LocalDate.now().toString()); message = null },
+                        )
+                    },
+                )
                 JournalEntryList(
                     entries = entries,
                     myUserId = myUserId,
                     onEdit = { editing = it; message = null },
+                    onDelete = { confirmDelete = it },
                     modifier = Modifier.weight(1f)
                 )
-                PrimaryButton(
-                    "New entry",
-                    onClick = { editing = JournalEntry(campaignId = campaignId, sessionDate = LocalDate.now().toString()); message = null },
-                    modifier = Modifier.padding(16.dp)
-                )
             }
+        }
+
+        confirmDelete?.let { entry ->
+            AlertDialog(
+                onDismissRequest = { confirmDelete = null },
+                title = { Text("Delete \"${entry.title}\"?") },
+                text = { Text("This removes the entry for everyone who could read it.") },
+                confirmButton = {
+                    TextButton(onClick = {
+                        confirmDelete = null
+                        scope.launch {
+                            JournalHttp(context).deleteEntry(entry.id)?.let { snackbar.showSnackbar(it) }
+                            refresh()
+                        }
+                    }) { Text("Delete", color = AppColors.DangerText) }
+                },
+                dismissButton = { TextButton(onClick = { confirmDelete = null }) { Text("Cancel") } },
+            )
         }
 
         editing?.let { entry ->
@@ -141,7 +172,8 @@ internal fun JournalEntryList(
     entries: List<JournalEntry>,
     myUserId: Int,
     onEdit: (JournalEntry) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onDelete: (JournalEntry) -> Unit = {},
 ) {
     LazyColumn(
         modifier = modifier.fillMaxWidth(),
@@ -154,18 +186,19 @@ internal fun JournalEntryList(
             }
         }
         items(entries, key = { it.id }) { entry ->
-            JournalEntryCard(entry, isMine = entry.authorUserId == myUserId, onEdit = { onEdit(entry) })
+            JournalEntryCard(entry, isMine = entry.authorUserId == myUserId, onEdit = { onEdit(entry) }, onDelete = { onDelete(entry) })
         }
     }
 }
 
 @Composable
-private fun JournalEntryCard(entry: JournalEntry, isMine: Boolean, onEdit: () -> Unit) {
+private fun JournalEntryCard(entry: JournalEntry, isMine: Boolean, onEdit: () -> Unit, onDelete: () -> Unit) {
     AppCard(modifier = Modifier.fillMaxWidth()) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(entry.title, style = HeadingStyle.copy(fontSize = 17.sp), modifier = Modifier.weight(1f))
             if (isMine) {
                 TextButton(onClick = onEdit) { Text("Edit", color = AppColors.Gold) }
+                TextButton(onClick = onDelete) { Text("Delete", color = AppColors.DangerText) }
             }
         }
         val byline = buildList {
@@ -174,7 +207,8 @@ private fun JournalEntryCard(entry: JournalEntry, isMine: Boolean, onEdit: () ->
         }.filter { it.isNotBlank() }.joinToString(" · ")
         Row(verticalAlignment = Alignment.CenterVertically) {
             MutedText(byline, Modifier.weight(1f))
-            if (!entry.isShared) InfoChip("Private", color = AppColors.Muted)
+            val tag = entry.tag()
+            Tag(tag.label, if (tag == JournalTag.MyNote) TagStyle.Muted else TagStyle.Info)
         }
         if (!entry.body.isNullOrBlank()) {
             BodyText(entry.body, Modifier.padding(top = 6.dp))
@@ -195,81 +229,76 @@ private fun JournalEntryDialog(
     var body by remember { mutableStateOf(initial.body.orEmpty()) }
     var shared by remember { mutableStateOf(initial.isShared) }
 
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(if (initial.id == 0) "New journal entry" else "Edit journal entry") },
-        text = {
-            LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                item {
-                    OutlinedTextField(
-                        value = title,
-                        onValueChange = { if (it.length <= 255) title = it },
-                        label = { Text("Title (e.g. Session 12: The Sunken Temple)") },
-                        shape = RoundedCornerShape(12.dp),
-                        colors = appFieldColors(),
-                        modifier = Modifier.fillMaxWidth()
+    LazyFormSheet(
+        title = if (initial.id == 0) "New journal entry" else "Edit journal entry",
+        onDismiss = onDismiss,
+        confirmText = "Save",
+        onConfirm = { onSave(title.trim(), date.trim(), body, shared) },
+        confirmEnabled = title.isNotBlank(),
+    ) {
+        item {
+            OutlinedTextField(
+                value = title,
+                onValueChange = { if (it.length <= 255) title = it },
+                label = { Text("Title (e.g. Session 12: The Sunken Temple)") },
+                shape = RoundedCornerShape(12.dp),
+                colors = appFieldColors(),
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
+        item {
+            OutlinedTextField(
+                value = date,
+                onValueChange = { if (it.length <= 10) date = it },
+                label = { Text("Session date (yyyy-mm-dd)") },
+                shape = RoundedCornerShape(12.dp),
+                colors = appFieldColors(),
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
+        item {
+            OutlinedTextField(
+                value = body,
+                onValueChange = { body = it },
+                label = { Text("What happened") },
+                shape = RoundedCornerShape(12.dp),
+                colors = appFieldColors(),
+                minLines = 4,
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
+        item {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(modifier = Modifier.weight(1f)) {
+                    BodyText("Share with the party")
+                    MutedText(if (shared) "Everyone in the campaign can read this." else "Only you can see this.")
+                }
+                Switch(
+                    checked = shared,
+                    onCheckedChange = { shared = it },
+                    colors = SwitchDefaults.colors(
+                        checkedThumbColor = AppColors.OnGold,
+                        checkedTrackColor = AppColors.Gold,
+                        uncheckedThumbColor = AppColors.Muted,
+                        uncheckedTrackColor = AppColors.Card,
+                        uncheckedBorderColor = AppColors.Border,
                     )
-                }
-                item {
-                    OutlinedTextField(
-                        value = date,
-                        onValueChange = { if (it.length <= 10) date = it },
-                        label = { Text("Session date (yyyy-mm-dd)") },
-                        shape = RoundedCornerShape(12.dp),
-                        colors = appFieldColors(),
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                }
-                item {
-                    OutlinedTextField(
-                        value = body,
-                        onValueChange = { body = it },
-                        label = { Text("What happened") },
-                        shape = RoundedCornerShape(12.dp),
-                        colors = appFieldColors(),
-                        minLines = 4,
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                }
-                item {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            BodyText("Share with the party")
-                            MutedText(if (shared) "Everyone in the campaign can read this." else "Only you can see this.")
-                        }
-                        Switch(
-                            checked = shared,
-                            onCheckedChange = { shared = it },
-                            colors = SwitchDefaults.colors(
-                                checkedThumbColor = AppColors.OnGold,
-                                checkedTrackColor = AppColors.Gold,
-                                uncheckedThumbColor = AppColors.Muted,
-                                uncheckedTrackColor = AppColors.Card,
-                                uncheckedBorderColor = AppColors.Border,
-                            )
-                        )
-                    }
-                }
-                if (message != null) {
-                    item { Text(message, color = AppColors.Error) }
-                }
-                if (onDelete != null) {
-                    item {
-                        TextButton(onClick = onDelete) {
-                            Text("Delete entry", color = AppColors.Error)
-                        }
-                    }
+                )
+            }
+        }
+        if (message != null) {
+            item { Text(message, color = AppColors.Error) }
+        }
+        if (onDelete != null) {
+            item {
+                TextButton(onClick = onDelete) {
+                    Text("Delete entry", color = AppColors.Error)
                 }
             }
-        },
-        confirmButton = {
-            Button(onClick = { onSave(title.trim(), date.trim(), body, shared) }, enabled = title.isNotBlank(), colors = goldButtonColors()) {
-                Text("Save")
-            }
-        },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } }
-    )
+        }
+
+    }
 }
 
 @Preview(showBackground = true, backgroundColor = 0xFF1E1220, name = "Journal")

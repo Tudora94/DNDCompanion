@@ -14,8 +14,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenuBox
@@ -48,6 +46,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
+import com.tudorEnterprises.bagofholding.ui.components.FormSheet
 import com.tudorEnterprises.bagofholding.constants.ItemType
 import com.tudorEnterprises.bagofholding.constants.UserRole
 import com.tudorEnterprises.bagofholding.dataModels.responses.ItemSectionResponse
@@ -64,9 +63,6 @@ import com.tudorEnterprises.bagofholding.ui.components.MutedText
 import com.tudorEnterprises.bagofholding.ui.components.ScreenHeader
 import com.tudorEnterprises.bagofholding.ui.components.SectionHeader
 import com.tudorEnterprises.bagofholding.ui.components.appFieldColors
-import com.tudorEnterprises.bagofholding.ui.components.goldButtonColors
-import com.tudorEnterprises.bagofholding.ui.navigation.GetAppBarTopLoggedIn
-import com.tudorEnterprises.bagofholding.ui.navigation.GetBottomAppBar
 import com.tudorEnterprises.bagofholding.ui.theme.AppColors
 import com.tudorEnterprises.bagofholding.ui.theme.DndApplicationTheme
 import com.tudorEnterprises.bagofholding.ui.theme.HeadingStyle
@@ -119,10 +115,7 @@ fun GetInventoryItemScreen(
             ))
 
 
-        Scaffold(
-            topBar = { GetAppBarTopLoggedIn(navController) },
-            bottomBar = { GetBottomAppBar() }
-        ) { innerPadding ->
+        Scaffold { innerPadding ->
             Column(
                 modifier = Modifier
                     .padding(innerPadding)
@@ -132,7 +125,8 @@ fun GetInventoryItemScreen(
                 ScreenHeader(
                     title = inventory?.itemName.orEmpty().ifBlank { "Item" },
                     subtitle = ItemType.fromValue(inventory?.itemType ?: 0).label,
-                    modifier = Modifier.padding(horizontal = 16.dp)
+                    modifier = Modifier.padding(horizontal = 16.dp),
+                    onBack = { navController.navigateUp() },
                 )
                 if (userRole == UserRole.DUNGEON_MASTER.role) //will only display if the user is a DM
                 {
@@ -332,37 +326,30 @@ internal fun ItemSectionCard(
 private fun AddSectionDialog(onDismiss: () -> Unit, onConfirm: (String, String) -> Unit) {
     var title by remember { mutableStateOf("") }
     var body by remember { mutableStateOf("") }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text("New secret section") },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                MutedText("Players won't see this until you reveal it.")
-                OutlinedTextField(
-                    value = title,
-                    onValueChange = { if (it.length <= 255) title = it },
-                    label = { Text("Title (e.g. Curse)") },
-                    colors = appFieldColors(),
-                    modifier = Modifier.fillMaxWidth()
-                )
-                OutlinedTextField(
-                    value = body,
-                    onValueChange = { body = it },
-                    label = { Text("What it reveals") },
-                    colors = appFieldColors(),
-                    modifier = Modifier.fillMaxWidth()
-                )
-            }
-        },
-        confirmButton = {
-            Button(
-                colors = goldButtonColors(),
-                onClick = { onConfirm(title, body) },
-                enabled = title.isNotBlank() || body.isNotBlank()
-            ) { Text("Add") }
-        },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } }
-    )
+    FormSheet(
+        title = "New secret section",
+        onDismiss = onDismiss,
+        confirmText = "Add",
+        onConfirm = { onConfirm(title, body) },
+        confirmEnabled = title.isNotBlank(),
+    ) {
+        MutedText("Players won't see this until you reveal it.")
+        OutlinedTextField(
+            value = title,
+            onValueChange = { if (it.length <= 255) title = it },
+            label = { Text("Title (e.g. Curse)") },
+            colors = appFieldColors(),
+            modifier = Modifier.fillMaxWidth()
+        )
+        OutlinedTextField(
+            value = body,
+            onValueChange = { body = it },
+            label = { Text("What it reveals") },
+            colors = appFieldColors(),
+            modifier = Modifier.fillMaxWidth()
+        )
+
+    }
 }
 
 private val previewSections = listOf(

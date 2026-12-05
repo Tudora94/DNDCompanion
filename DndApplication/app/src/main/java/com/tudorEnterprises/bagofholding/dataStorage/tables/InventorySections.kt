@@ -19,3 +19,15 @@ fun InventoryItemData.sections(): List<ItemSectionResponse> {
         emptyList()
     }
 }
+
+/** How many of the item's sections the players can't see yet. Only meaningful for the GM's copy. */
+fun InventoryItemData.unrevealedCount(): Int = sections().count { !it.isRevealed }
+
+/** The GM's inventory tabs. */
+enum class InventoryFilter(val label: String) { All("All"), Unassigned("Unassigned"), Held("Held") }
+
+fun List<InventoryItemData>.filteredBy(filter: InventoryFilter): List<InventoryItemData> = when (filter) {
+    InventoryFilter.All -> this
+    InventoryFilter.Unassigned -> filter { it.characterId == null }
+    InventoryFilter.Held -> filter { it.characterId != null }
+}

@@ -1,5 +1,11 @@
 package com.tudorEnterprises.bagofholding.ui.screens
 
+import com.tudorEnterprises.bagofholding.objects.PlayerTab
+import com.tudorEnterprises.bagofholding.ui.navigation.PlayerBottomNav
+import com.tudorEnterprises.bagofholding.ui.components.HeaderIconButton
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import android.content.Context
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -54,8 +60,6 @@ import com.tudorEnterprises.bagofholding.ui.components.SecondaryButton
 import com.tudorEnterprises.bagofholding.ui.components.SectionHeader
 import com.tudorEnterprises.bagofholding.ui.components.StatTile
 import com.tudorEnterprises.bagofholding.ui.components.appFieldColors
-import com.tudorEnterprises.bagofholding.ui.navigation.GetAppBarTopLoggedIn
-import com.tudorEnterprises.bagofholding.ui.navigation.GetBottomAppBar
 import com.tudorEnterprises.bagofholding.ui.theme.AppColors
 import com.tudorEnterprises.bagofholding.ui.theme.DndApplicationTheme
 import com.tudorEnterprises.bagofholding.ui.theme.HeadingStyle
@@ -121,8 +125,7 @@ fun CharacterSheetScreen(
         }
 
         Scaffold(
-            topBar = { GetAppBarTopLoggedIn(navController) },
-            bottomBar = { GetBottomAppBar() }
+            bottomBar = { if (canEdit && draft == null) PlayerBottomNav(navController, PlayerTab.Sheet, characterId = characterId) }
         ) { innerPadding ->
             val editing = draft
             Column(modifier = Modifier.padding(innerPadding).fillMaxSize()) {
@@ -133,7 +136,8 @@ fun CharacterSheetScreen(
                         canEdit = canEdit,
                         message = message,
                         onEdit = { draft = sheet; message = null },
-                        onAdjustHp = { delta -> adjustHp(delta) }
+                        onAdjustHp = { delta -> adjustHp(delta) },
+                        onBack = { navController.navigateUp() },
                     )
                 } else {
                     CharacterSheetEditor(
@@ -175,7 +179,8 @@ internal fun CharacterSheetView(
     canEdit: Boolean,
     message: String?,
     onEdit: () -> Unit,
-    onAdjustHp: (Int) -> Unit
+    onAdjustHp: (Int) -> Unit,
+    onBack: () -> Unit = {},
 ) {
     LazyColumn(
         modifier = Modifier.fillMaxWidth(),
@@ -184,6 +189,8 @@ internal fun CharacterSheetView(
     ) {
         item {
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 12.dp)) {
+                HeaderIconButton(Icons.AutoMirrored.Filled.ArrowBack, "Back", onBack)
+                Spacer(Modifier.width(12.dp))
                 Column(modifier = Modifier.weight(1f)) {
                     Text(characterName.uppercase(), style = HeadingStyle.copy(fontSize = 24.sp))
                     val summary = listOf(sheet.race, sheet.className).filter { it.isNotBlank() }.joinToString(" ")
@@ -302,7 +309,7 @@ internal fun CharacterSheetEditor(
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        item { ScreenHeader("Edit character sheet") }
+        item { ScreenHeader("Edit character sheet", onBack = onCancel) }
         item {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 AppTextField(
