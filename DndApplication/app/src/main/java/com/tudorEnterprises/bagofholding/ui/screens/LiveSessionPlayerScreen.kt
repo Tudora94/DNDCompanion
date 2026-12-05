@@ -1,5 +1,12 @@
 package com.tudorEnterprises.bagofholding.ui.screens
 
+import com.tudorEnterprises.bagofholding.objects.PlayerTab
+import com.tudorEnterprises.bagofholding.ui.navigation.PlayerBottomNav
+import com.tudorEnterprises.bagofholding.ui.components.HeaderIconButton
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.Icons
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -49,8 +56,6 @@ import com.tudorEnterprises.bagofholding.ui.components.ScreenHeader
 import com.tudorEnterprises.bagofholding.ui.components.SecondaryButton
 import com.tudorEnterprises.bagofholding.ui.components.SectionHeader
 import com.tudorEnterprises.bagofholding.ui.components.goldButtonColors
-import com.tudorEnterprises.bagofholding.ui.navigation.GetAppBarTopLoggedIn
-import com.tudorEnterprises.bagofholding.ui.navigation.GetBottomAppBar
 import com.tudorEnterprises.bagofholding.ui.theme.AppColors
 import com.tudorEnterprises.bagofholding.ui.theme.DndApplicationTheme
 import com.tudorEnterprises.bagofholding.ui.theme.HeadingStyle
@@ -95,25 +100,24 @@ fun LiveSessionPlayerScreen(navController: NavController, campaignId: Int, chara
         val others = state?.attendees.orEmpty().filter { it.characterId != characterId }
 
         Scaffold(
-            topBar = { GetAppBarTopLoggedIn(navController) },
-            bottomBar = { GetBottomAppBar() },
-            snackbarHost = { SnackbarHost(snackbar) }
+            snackbarHost = { SnackbarHost(snackbar) },
+            bottomBar = { PlayerBottomNav(navController, PlayerTab.Table, characterId = characterId) }
         ) { innerPadding ->
             Column(Modifier.padding(innerPadding).fillMaxSize()) {
-                if (session != null) {
-                    Row(
-                        Modifier.fillMaxWidth().background(AppColors.Card).padding(horizontal = 16.dp, vertical = 10.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        LivePill()
-                        Text(
-                            session.campaignName.orEmpty(),
-                            color = AppColors.Text,
-                            style = MaterialTheme.typography.labelLarge,
-                            modifier = Modifier.weight(1f).padding(start = 10.dp)
-                        )
-                        MutedText("Session ${session.sessionNumber}")
-                    }
+                Row(
+                    Modifier.fillMaxWidth().background(AppColors.Card).padding(horizontal = 12.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    HeaderIconButton(Icons.AutoMirrored.Filled.ArrowBack, "Back", { navController.navigateUp() })
+                    Spacer(Modifier.width(10.dp))
+                    if (session != null) LivePill()
+                    Text(
+                        session?.campaignName.orEmpty().ifBlank { "Live session" },
+                        color = AppColors.Text,
+                        style = MaterialTheme.typography.labelLarge,
+                        modifier = Modifier.weight(1f).padding(start = 10.dp)
+                    )
+                    if (session != null) MutedText("Session ${session.sessionNumber}")
                 }
                 LazyColumn(
                     Modifier.fillMaxSize(),

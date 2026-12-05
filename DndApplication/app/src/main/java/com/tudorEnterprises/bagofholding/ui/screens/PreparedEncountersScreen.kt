@@ -36,6 +36,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
+import com.tudorEnterprises.bagofholding.ui.components.LazyFormSheet
 import com.tudorEnterprises.bagofholding.constants.ItemType
 import com.tudorEnterprises.bagofholding.dataModels.PreparedEncounter
 import com.tudorEnterprises.bagofholding.dataModels.PreparedLoot
@@ -54,8 +55,6 @@ import com.tudorEnterprises.bagofholding.ui.components.ScreenHeader
 import com.tudorEnterprises.bagofholding.ui.components.SectionHeader
 import com.tudorEnterprises.bagofholding.ui.components.appFieldColors
 import com.tudorEnterprises.bagofholding.ui.components.goldButtonColors
-import com.tudorEnterprises.bagofholding.ui.navigation.GetAppBarTopLoggedIn
-import com.tudorEnterprises.bagofholding.ui.navigation.GetBottomAppBar
 import com.tudorEnterprises.bagofholding.ui.theme.AppColors
 import com.tudorEnterprises.bagofholding.ui.theme.DndApplicationTheme
 import com.tudorEnterprises.bagofholding.ui.theme.HeadingStyle
@@ -92,12 +91,10 @@ fun PreparedEncountersScreen(navController: NavController, campaignId: Int, camp
         LaunchedEffect(campaignId) { refresh() }
 
         Scaffold(
-            topBar = { GetAppBarTopLoggedIn(navController) },
-            bottomBar = { GetBottomAppBar() },
             snackbarHost = { SnackbarHost(snackbar) }
         ) { innerPadding ->
             Column(Modifier.padding(innerPadding).fillMaxSize()) {
-                ScreenHeader("Prepared encounters", subtitle = campaignName, modifier = Modifier.padding(horizontal = 16.dp))
+                ScreenHeader("Prepared encounters", subtitle = campaignName, modifier = Modifier.padding(horizontal = 16.dp), onBack = { navController.navigateUp() })
                 PreparedEncounterList(
                     encounters = encounters,
                     onEdit = { editing = it },
@@ -184,69 +181,61 @@ private fun PreparedEncounterDialog(
     var chosenLoot by remember { mutableStateOf(initial.loot.orEmpty().map { it.itemId }.toSet()) }
     var error by remember { mutableStateOf<String?>(null) }
 
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(if (initial.id == 0) "New encounter" else "Edit encounter") },
-        text = {
-            LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                item { OutlinedTextField(value = name, onValueChange = { name = it.take(100) }, label = { Text("Name (e.g. Drowned Crypt)") }, singleLine = true, colors = appFieldColors(), modifier = Modifier.fillMaxWidth()) }
-                item { OutlinedTextField(value = notes, onValueChange = { notes = it }, label = { Text("Notes for you") }, minLines = 2, colors = appFieldColors(), modifier = Modifier.fillMaxWidth()) }
-                item { SectionHeader("Monsters") }
-                monsterRowsEditor(rows, onRows = { rows = it }, minRows = 0)
-                item { SectionHeader("Loot to hand out afterwards") }
-                if (lootChoices.isEmpty()) item { MutedText("No unassigned items. Create items from the campaign's inventory first.") }
-                items(lootChoices, key = { "loot" + it.itemId }) { choice ->
-                    val on = choice.itemId in chosenLoot
-                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().clickable { chosenLoot = if (on) chosenLoot - choice.itemId else chosenLoot + choice.itemId }) {
-                        Checkbox(
-                            checked = on,
-                            onCheckedChange = { chosenLoot = if (it) chosenLoot + choice.itemId else chosenLoot - choice.itemId },
-                            colors = CheckboxDefaults.colors(checkedColor = AppColors.Gold, checkmarkColor = AppColors.OnGold, uncheckedColor = AppColors.Outline)
-                        )
-                        Column {
-                            BodyText(choice.name)
-                            MutedText(ItemType.fromValue(choice.itemType).label)
-                        }
-                    }
-                }
-                error?.let { item { Text(it, color = AppColors.Error) } }
+    LazyFormSheet(
+        title = if (initial.id == 0) "New encounter" else "Edit encounter",
+        onDismiss = onDismiss,
+        confirmText = "Save",
+        onConfirm = {
+            val parsed = rows.filter { it.name.isNotBlank() || it.hp.isNotBlank() }.map { LiveSessionLogic.parseMonster(it) }
+            val firstError = parsed.firstNotNullOfOrNull { it.second }
+            when {
+                name.isBlank() -> error = "Give the encounter a name"
+                firstError != null -> error = firstError
+                else -> onSave(name.trim(), notes, parsed.mapNotNull { it.first }, chosenLoot.toList())
             }
         },
-        confirmButton = {
-            Button(colors = goldButtonColors(), onClick = {
-                val parsed = rows.filter { it.name.isNotBlank() || it.hp.isNotBlank() }.map { LiveSessionLogic.parseMonster(it) }
-                val firstError = parsed.firstNotNullOfOrNull { it.second }
-                when {
-                    name.isBlank() -> error = "Give the encounter a name"
-                    firstError != null -> error = firstError
-                    else -> onSave(name.trim(), notes, parsed.mapNotNull { it.first }, chosenLoot.toList())
+    ) {
+        item { OutlinedTextField(value = name, onValueChange = { name = it.take(100) }, label = { Text("Name (e.g. Drowned Crypt)") }, singleLine = true, colors = appFieldColors(), modifier = Modifier.fillMaxWidth()) }
+        item { OutlinedTextField(value = notes, onValueChange = { notes = it }, label = { Text("Notes for you") }, minLines = 2, colors = appFieldColors(), modifier = Modifier.fillMaxWidth()) }
+        item { SectionHeader("Monsters") }
+        monsterRowsEditor(rows, onRows = { rows = it }, minRows = 0)
+        item { SectionHeader("Loot to hand out afterwards") }
+        if (lootChoices.isEmpty()) item { MutedText("No unassigned items. Create items from the campaign's inventory first.") }
+        items(lootChoices, key = { "loot" + it.itemId }) { choice ->
+            val on = choice.itemId in chosenLoot
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().clickable { chosenLoot = if (on) chosenLoot - choice.itemId else chosenLoot + choice.itemId }) {
+                Checkbox(
+                    checked = on,
+                    onCheckedChange = { chosenLoot = if (it) chosenLoot + choice.itemId else chosenLoot - choice.itemId },
+                    colors = CheckboxDefaults.colors(checkedColor = AppColors.Gold, checkmarkColor = AppColors.OnGold, uncheckedColor = AppColors.Outline)
+                )
+                Column {
+                    BodyText(choice.name)
+                    MutedText(ItemType.fromValue(choice.itemType).label)
                 }
-            }) { Text("Save") }
-        },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } }
-    )
+            }
+        }
+        error?.let { item { Text(it, color = AppColors.Error) } }
+    }
 }
 
 /** In a live session: pick a prepared encounter to start, or set up a custom fight. */
 @Composable
 internal fun StartCombatChooser(encounters: List<PreparedEncounter>, onPrepared: (PreparedEncounter) -> Unit, onCustom: () -> Unit, onDismiss: () -> Unit) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text("Start combat") },
-        text = {
-            LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                items(encounters, key = { it.id }) { e ->
-                    AppCard(Modifier.fillMaxWidth(), onClick = { onPrepared(e) }, role = Role.Button) {
-                        Text(e.name, fontWeight = FontWeight.SemiBold, color = AppColors.Text)
-                        MutedText(LiveSessionLogic.monsterSummary(e.monsters))
-                        if (!e.notes.isNullOrBlank()) MutedText(e.notes)
-                    }
-                }
+    LazyFormSheet(
+        title = "Start combat",
+        onDismiss = onDismiss,
+        confirmText = "Custom fight…",
+        onConfirm = onCustom,
+    ) {
+        items(encounters, key = { it.id }) { e ->
+            AppCard(Modifier.fillMaxWidth(), onClick = { onPrepared(e) }, role = Role.Button) {
+                Text(e.name, fontWeight = FontWeight.SemiBold, color = AppColors.Text)
+                MutedText(LiveSessionLogic.monsterSummary(e.monsters))
+                if (!e.notes.isNullOrBlank()) MutedText(e.notes)
             }
-        },
-        confirmButton = { Button(onClick = onCustom, colors = goldButtonColors()) { Text("Custom fight…") } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } }
-    )
+        }
+    }
 }
 
 @Preview(showBackground = true, backgroundColor = 0xFF1E1220, name = "Prepared encounters")

@@ -32,6 +32,8 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import androidx.navigation.compose.rememberNavController
+import com.tudorEnterprises.bagofholding.AppMetadata
+import com.tudorEnterprises.bagofholding.ui.components.SecondaryButton
 import com.tudorEnterprises.bagofholding.constants.Screen
 import com.tudorEnterprises.bagofholding.networking.AccountHttp
 import com.tudorEnterprises.bagofholding.objects.DeviceData
@@ -40,8 +42,6 @@ import com.tudorEnterprises.bagofholding.ui.components.BodyText
 import com.tudorEnterprises.bagofholding.ui.components.MutedText
 import com.tudorEnterprises.bagofholding.ui.components.ScreenHeader
 import com.tudorEnterprises.bagofholding.ui.components.SectionHeader
-import com.tudorEnterprises.bagofholding.ui.navigation.GetAppBarTopLoggedIn
-import com.tudorEnterprises.bagofholding.ui.navigation.GetBottomAppBar
 import com.tudorEnterprises.bagofholding.ui.theme.DndApplicationTheme
 import kotlinx.coroutines.launch
 
@@ -90,11 +90,7 @@ fun SettingsScreen(navController: NavController) {
     }
 
     DndApplicationTheme {
-        Scaffold(topBar = {
-            GetAppBarTopLoggedIn(navController)
-        }, bottomBar = {
-            GetBottomAppBar()
-        }) { innerPadding ->
+        Scaffold { innerPadding ->
             Column(
                 modifier = Modifier
                     .padding(innerPadding)
@@ -103,9 +99,31 @@ fun SettingsScreen(navController: NavController) {
                     .padding(horizontal = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                ScreenHeader("Settings")
+                ScreenHeader("Settings", onBack = { navController.navigateUp() })
 
                 SectionHeader("Account")
+                AppCard {
+                    SecondaryButton(
+                        "Switch between player and GM",
+                        onClick = {
+                            navController.navigate(Screen.DmOrPlayer.route) {
+                                popUpTo(Screen.DmOrPlayer.route) { inclusive = true }
+                                launchSingleTop = true
+                            }
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    SecondaryButton(
+                        "Log out",
+                        onClick = {
+                            // Remove the tokens and every cached campaign, character, item and journal entry,
+                            // so the next person to sign in on this phone starts clean (#160).
+                            DeviceData.clearAll(context)
+                            goToLogin()
+                        },
+                        modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                    )
+                }
                 AppCard {
                     BodyText("Deleting your account permanently removes it and all of your data.")
                     Button(
@@ -125,7 +143,8 @@ fun SettingsScreen(navController: NavController) {
 
                 SectionHeader("About")
                 AppCard {
-                    BodyText("Character creation is compatible with fifth edition, using the SRD 5.2.1 rules.")
+                    BodyText("Bag of Holding, version ${AppMetadata.versionName}")
+                    BodyText("Character creation is compatible with fifth edition, using the SRD 5.2.1 rules.", Modifier.padding(top = 8.dp))
                     MutedText(SRD_ATTRIBUTION, Modifier.padding(top = 8.dp))
                     MutedText(FONT_ATTRIBUTION, Modifier.padding(top = 8.dp))
                 }

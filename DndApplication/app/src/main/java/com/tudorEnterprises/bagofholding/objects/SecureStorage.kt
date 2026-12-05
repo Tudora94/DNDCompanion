@@ -92,6 +92,15 @@ object SecureStorage {
         getPreferences(context).edit().remove("userId").apply()
     }
 
+    /** The name the user signed in with, for "Welcome back". */
+    fun saveUsername(context: Context, username: String) {
+        getPreferences(context).edit().putString("username", username).apply()
+    }
+
+    fun getUsername(context: Context): String? {
+        return getPreferences(context).getString("username", null)
+    }
+
     /** Removes everything stored here: the access token, refresh token and user id. */
     fun clearAll(context: Context) {
         getPreferences(context).edit().clear().commit()

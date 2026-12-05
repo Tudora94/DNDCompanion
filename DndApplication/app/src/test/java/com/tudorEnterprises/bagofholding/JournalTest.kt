@@ -1,6 +1,8 @@
 package com.tudorEnterprises.bagofholding
 
 import com.tudorEnterprises.bagofholding.dataModels.JournalEntry
+import com.tudorEnterprises.bagofholding.dataModels.JournalTag
+import com.tudorEnterprises.bagofholding.dataModels.tag
 import com.tudorEnterprises.bagofholding.dataStorage.journalOrder
 import com.tudorEnterprises.bagofholding.dataStorage.tables.toData
 import com.tudorEnterprises.bagofholding.dataStorage.tables.toEntry
@@ -27,5 +29,13 @@ class JournalTest {
         assertEquals(7, data.entryId)
         assertEquals(3, data.campaignId)
         assertEquals(entry, data.toEntry())
+    }
+
+    @Test
+    fun tagsSayWhoCanReadAnEntry() {
+        assertEquals(JournalTag.SharedByGm, JournalEntry(authorUserId = 1, isDmEntry = true, isShared = true).tag())
+        assertEquals(JournalTag.SharedWithParty, JournalEntry(authorUserId = 3, isShared = true).tag())
+        assertEquals(JournalTag.SharedWithParty, JournalEntry(authorUserId = 2, isShared = true).tag())
+        assertEquals(JournalTag.MyNote, JournalEntry(authorUserId = 2, isShared = false).tag())
     }
 }
