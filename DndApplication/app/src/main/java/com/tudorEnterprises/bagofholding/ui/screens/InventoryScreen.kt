@@ -1,5 +1,10 @@
 package com.tudorEnterprises.bagofholding.ui.screens
 
+import com.tudorEnterprises.bagofholding.ui.components.AppChip
+import com.tudorEnterprises.bagofholding.dataStorage.tables.filteredBy
+import com.tudorEnterprises.bagofholding.dataStorage.tables.InventoryFilter
+import kotlinx.coroutines.flow.flowOf
+import androidx.compose.foundation.layout.Row
 import android.content.Context
 import android.util.Log
 import android.widget.Toast
@@ -71,6 +76,12 @@ fun GetCampaignInventoryScreen(
 
         val inventory by inventorySql.getInventoryItemsById(id, userRole, playerCampaignId)
             .collectAsStateWithLifecycle(initialValue = emptyList())
+        val isGm = userRole == UserRole.DUNGEON_MASTER.role
+        // For the GM, id is the campaign: its party gives the "Held by" names.
+        val party by (if (isGm) characterSql.getPlayersForCampaign(id) else flowOf(emptyList()))
+            .collectAsStateWithLifecycle(initialValue = emptyList())
+        var filter by remember { mutableStateOf(InventoryFilter.All) }
+        val shown = if (isGm) inventory.filteredBy(filter) else inventory
 
         if( userRole == UserRole.DUNGEON_MASTER.role) {
 
@@ -107,6 +118,14 @@ fun GetCampaignInventoryScreen(
                     .fillMaxHeight(),
             ) {
                 ScreenHeader("Inventory", subtitle = name, modifier = Modifier.padding(horizontal = 16.dp), onBack = { navController.navigateUp() })
+                if (isGm) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(horizontal = 16.dp)) {
+                        InventoryFilter.entries.forEach { f ->
+                            val count = inventory.filteredBy(f).size
+                            AppChip(label = "${f.label} ($count)", selected = f == filter, onClick = { filter = f })
+                        }
+                    }
+                }
 
                 LazyColumn(
                     modifier = Modifier
@@ -115,6 +134,9 @@ fun GetCampaignInventoryScreen(
                     contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
+                    if (inventory.isNotEmpty() && shown.isEmpty()) {
+                        item { EmptyState(if (filter == InventoryFilter.Held) "Nothing handed out yet." else "Every item has been handed out.") }
+                    }
                     if (inventory.isEmpty()) {
                         item {
                             EmptyState(
@@ -123,12 +145,13 @@ fun GetCampaignInventoryScreen(
                             )
                         }
                     }
-                    items(inventory) { item ->
+                    items(shown, key = { it.itemId }) { item ->
                         GetInventoryButton(
                             item,
                             { deleteInventoryItem(item, inventorySql, context) },
                             navController,
                             userRole, // Enable delete button for DM
+                            holderName = party.firstOrNull { it.playerId == item.characterId }?.characterName,
                         )
                     }
 

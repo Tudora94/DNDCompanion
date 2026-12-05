@@ -1,5 +1,9 @@
 package com.tudorEnterprises.bagofholding.ui.screens
 
+import com.tudorEnterprises.bagofholding.ui.components.DashedAddCard
+import com.tudorEnterprises.bagofholding.networking.SessionHttp
+import com.tudorEnterprises.bagofholding.services.GenericRefreshService
+import com.tudorEnterprises.bagofholding.dataStorage.CampaignCharacterSqlActivity
 import com.tudorEnterprises.bagofholding.objects.PlayerContext
 import com.tudorEnterprises.bagofholding.constants.Screen
 import com.tudorEnterprises.bagofholding.ui.components.SettingsButton
@@ -32,7 +36,6 @@ import com.tudorEnterprises.bagofholding.dataStorage.tables.CampaignNameData
 import com.tudorEnterprises.bagofholding.networking.CampaignHttp
 import com.tudorEnterprises.bagofholding.services.CampaignRefreshService
 import com.tudorEnterprises.bagofholding.ui.components.EmptyState
-import com.tudorEnterprises.bagofholding.ui.components.PrimaryButton
 import com.tudorEnterprises.bagofholding.ui.components.ScreenHeader
 import com.tudorEnterprises.bagofholding.ui.dialogs.CreateCampaignDialog
 import com.tudorEnterprises.bagofholding.ui.navigation.GetCampaignButtons
@@ -65,9 +68,18 @@ fun DMLandingScreen(navController: NavController) {
             }
         }
 
-        LaunchedEffect(Unit) {
-            sql.getAllCampaigns().collect { campaigns ->
-                Log.d("DMLandingScreen", "Campaign list updated: ${campaigns.size}")
+        // Each campaign's party and whether a session is running, for the cards. Checked when the list changes
+        // and then every 30 seconds, which is plenty for a list screen.
+        val partySql = remember { CampaignCharacterSqlActivity(context) }
+        var liveIds by remember { mutableStateOf(emptySet<Int>()) }
+        val campaignIds = campaigns.map { it.syncCampaignId }
+        LaunchedEffect(campaignIds) {
+            val refresh = GenericRefreshService(context)
+            val http = SessionHttp(context)
+            while (true) {
+                campaignIds.forEach { refresh.fetchAndUpdateCampaignCharacters(partySql, it) }
+                liveIds = campaignIds.filter { http.getLiveSession(it)?.session != null }.toSet()
+                delay(30_000)
             }
         }
 
@@ -82,25 +94,25 @@ fun DMLandingScreen(navController: NavController) {
                     modifier = Modifier
                         .weight(1f)
                         .fillMaxWidth(),
-                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                    contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 16.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
                     if (campaigns.isEmpty()) {
                         item { EmptyState("No campaigns yet. Start one and share its code with your players.") }
                     }
-                    items(campaigns) { campaignName ->
+                    items(campaigns, key = { it.syncCampaignId }) { campaignName ->
+                        val party by partySql.getPlayersForCampaign(campaignName.syncCampaignId)
+                            .collectAsStateWithLifecycle(initialValue = emptyList())
                         GetCampaignButtons(
                             campaignName,
                             { deleteCampaign(campaignName, sql, context) },
-                            navController
+                            navController,
+                            partyNames = party.mapNotNull { it.characterName },
+                            live = campaignName.syncCampaignId in liveIds,
                         )
                     }
+                    item { DashedAddCard("Create new campaign", onClick = { showDialog = true }) }
                 }
-                PrimaryButton(
-                    "New campaign",
-                    onClick = { showDialog = true },
-                    modifier = Modifier.padding(16.dp),
-                )
             }
         }
 

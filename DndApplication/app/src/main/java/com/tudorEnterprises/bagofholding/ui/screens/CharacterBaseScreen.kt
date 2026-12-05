@@ -179,7 +179,8 @@ fun GetCharacterBaseScreen(navController: NavController, characterId: Int) {
     }
 }
 
-private fun launchJoinCampaign(
+/** Puts a character into the campaign with this room code, and caches the result. */
+internal fun launchJoinCampaign(
     roomCode: String,
     context: Context,
     sql: CharacterSqlActivity,

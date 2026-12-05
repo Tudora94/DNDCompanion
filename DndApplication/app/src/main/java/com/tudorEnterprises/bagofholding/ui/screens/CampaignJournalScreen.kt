@@ -1,5 +1,13 @@
 package com.tudorEnterprises.bagofholding.ui.screens
 
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.AlertDialog
+import com.tudorEnterprises.bagofholding.ui.components.TagStyle
+import com.tudorEnterprises.bagofholding.ui.components.Tag
+import com.tudorEnterprises.bagofholding.ui.components.AddButton
+import com.tudorEnterprises.bagofholding.dataModels.tag
+import com.tudorEnterprises.bagofholding.dataModels.JournalTag
 import com.tudorEnterprises.bagofholding.ui.components.LazyFormSheet
 import com.tudorEnterprises.bagofholding.objects.PlayerTab
 import com.tudorEnterprises.bagofholding.ui.navigation.PlayerBottomNav
@@ -41,9 +49,7 @@ import com.tudorEnterprises.bagofholding.objects.SecureStorage
 import com.tudorEnterprises.bagofholding.ui.components.AppCard
 import com.tudorEnterprises.bagofholding.ui.components.BodyText
 import com.tudorEnterprises.bagofholding.ui.components.EmptyState
-import com.tudorEnterprises.bagofholding.ui.components.InfoChip
 import com.tudorEnterprises.bagofholding.ui.components.MutedText
-import com.tudorEnterprises.bagofholding.ui.components.PrimaryButton
 import com.tudorEnterprises.bagofholding.ui.components.ScreenHeader
 import com.tudorEnterprises.bagofholding.ui.components.appFieldColors
 import com.tudorEnterprises.bagofholding.ui.theme.AppColors
@@ -71,6 +77,8 @@ fun CampaignJournalScreen(navController: NavController, campaignId: Int, campaig
         // null: no dialog. An entry with id 0: a new entry. Otherwise: editing that entry.
         var editing by remember { mutableStateOf<JournalEntry?>(null) }
         var message by remember { mutableStateOf<String?>(null) }
+        var confirmDelete by remember { mutableStateOf<JournalEntry?>(null) }
+        val snackbar = remember { SnackbarHostState() }
 
         suspend fun refresh() {
             JournalHttp(context).getJournal(campaignId)?.let { journalSql.replaceEntries(campaignId, it) }
@@ -97,22 +105,48 @@ fun CampaignJournalScreen(navController: NavController, campaignId: Int, campaig
         }
 
         Scaffold(
+            snackbarHost = { SnackbarHost(snackbar) },
             bottomBar = { PlayerBottomNav(navController, PlayerTab.Journal, campaignId = campaignId) }
         ) { innerPadding ->
             Column(modifier = Modifier.padding(innerPadding).fillMaxSize()) {
-                ScreenHeader("Journal", campaignName, Modifier.padding(horizontal = 16.dp), onBack = { navController.navigateUp() })
+                ScreenHeader(
+                    "Journal",
+                    campaignName,
+                    Modifier.padding(horizontal = 16.dp),
+                    onBack = { navController.navigateUp() },
+                    actions = {
+                        AddButton(
+                            "New entry",
+                            onClick = { editing = JournalEntry(campaignId = campaignId, sessionDate = LocalDate.now().toString()); message = null },
+                        )
+                    },
+                )
                 JournalEntryList(
                     entries = entries,
                     myUserId = myUserId,
                     onEdit = { editing = it; message = null },
+                    onDelete = { confirmDelete = it },
                     modifier = Modifier.weight(1f)
                 )
-                PrimaryButton(
-                    "New entry",
-                    onClick = { editing = JournalEntry(campaignId = campaignId, sessionDate = LocalDate.now().toString()); message = null },
-                    modifier = Modifier.padding(16.dp)
-                )
             }
+        }
+
+        confirmDelete?.let { entry ->
+            AlertDialog(
+                onDismissRequest = { confirmDelete = null },
+                title = { Text("Delete \"${entry.title}\"?") },
+                text = { Text("This removes the entry for everyone who could read it.") },
+                confirmButton = {
+                    TextButton(onClick = {
+                        confirmDelete = null
+                        scope.launch {
+                            JournalHttp(context).deleteEntry(entry.id)?.let { snackbar.showSnackbar(it) }
+                            refresh()
+                        }
+                    }) { Text("Delete", color = AppColors.DangerText) }
+                },
+                dismissButton = { TextButton(onClick = { confirmDelete = null }) { Text("Cancel") } },
+            )
         }
 
         editing?.let { entry ->
@@ -138,7 +172,8 @@ internal fun JournalEntryList(
     entries: List<JournalEntry>,
     myUserId: Int,
     onEdit: (JournalEntry) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onDelete: (JournalEntry) -> Unit = {},
 ) {
     LazyColumn(
         modifier = modifier.fillMaxWidth(),
@@ -151,18 +186,19 @@ internal fun JournalEntryList(
             }
         }
         items(entries, key = { it.id }) { entry ->
-            JournalEntryCard(entry, isMine = entry.authorUserId == myUserId, onEdit = { onEdit(entry) })
+            JournalEntryCard(entry, isMine = entry.authorUserId == myUserId, onEdit = { onEdit(entry) }, onDelete = { onDelete(entry) })
         }
     }
 }
 
 @Composable
-private fun JournalEntryCard(entry: JournalEntry, isMine: Boolean, onEdit: () -> Unit) {
+private fun JournalEntryCard(entry: JournalEntry, isMine: Boolean, onEdit: () -> Unit, onDelete: () -> Unit) {
     AppCard(modifier = Modifier.fillMaxWidth()) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(entry.title, style = HeadingStyle.copy(fontSize = 17.sp), modifier = Modifier.weight(1f))
             if (isMine) {
                 TextButton(onClick = onEdit) { Text("Edit", color = AppColors.Gold) }
+                TextButton(onClick = onDelete) { Text("Delete", color = AppColors.DangerText) }
             }
         }
         val byline = buildList {
@@ -171,7 +207,8 @@ private fun JournalEntryCard(entry: JournalEntry, isMine: Boolean, onEdit: () ->
         }.filter { it.isNotBlank() }.joinToString(" · ")
         Row(verticalAlignment = Alignment.CenterVertically) {
             MutedText(byline, Modifier.weight(1f))
-            if (!entry.isShared) InfoChip("Private", color = AppColors.Muted)
+            val tag = entry.tag()
+            Tag(tag.label, if (tag == JournalTag.MyNote) TagStyle.Muted else TagStyle.Info)
         }
         if (!entry.body.isNullOrBlank()) {
             BodyText(entry.body, Modifier.padding(top = 6.dp))

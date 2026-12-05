@@ -1,5 +1,6 @@
 package com.tudorEnterprises.bagofholding.ui.components
 
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -301,6 +302,20 @@ fun HeaderIconButton(icon: ImageVector, contentDescription: String, onClick: () 
     }
 }
 
+/** A gold round "+" for screen headers: add an entry, an item and so on. */
+@Composable
+fun AddButton(contentDescription: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    IconButton(
+        onClick = onClick,
+        modifier = modifier
+            .size(44.dp)
+            .clip(CircleShape)
+            .background(AppColors.Gold),
+    ) {
+        Icon(Icons.Filled.Add, contentDescription = contentDescription, tint = AppColors.OnGold)
+    }
+}
+
 /** The gear in a screen header that opens Settings. */
 @Composable
 fun SettingsButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
@@ -407,11 +422,32 @@ fun AppTextField(
     password: Boolean = false,
     keyboardType: KeyboardType = KeyboardType.Text,
     singleLine: Boolean = true,
+    labelAbove: Boolean = false,
+) {
+    if (labelAbove) {
+        Column(modifier.fillMaxWidth()) {
+            Text(label.uppercase(), style = LabelStyle, modifier = Modifier.padding(bottom = 6.dp))
+            AppTextFieldBox(value, onValueChange, null, Modifier, password, keyboardType, singleLine)
+        }
+    } else {
+        AppTextFieldBox(value, onValueChange, label, modifier, password, keyboardType, singleLine)
+    }
+}
+
+@Composable
+private fun AppTextFieldBox(
+    value: String,
+    onValueChange: (String) -> Unit,
+    label: String?,
+    modifier: Modifier,
+    password: Boolean,
+    keyboardType: KeyboardType,
+    singleLine: Boolean,
 ) {
     OutlinedTextField(
         value = value,
         onValueChange = onValueChange,
-        label = { Text(label) },
+        label = label?.let { { Text(it) } },
         singleLine = singleLine,
         shape = ButtonShape,
         colors = appFieldColors(),

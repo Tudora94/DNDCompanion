@@ -1,5 +1,14 @@
 package com.tudorEnterprises.bagofholding.ui.screens
 
+import com.tudorEnterprises.bagofholding.ui.theme.LabelStyle
+import com.tudorEnterprises.bagofholding.ui.components.SecondaryButton
+import com.tudorEnterprises.bagofholding.ui.components.ShortcutTile
+import com.tudorEnterprises.bagofholding.ui.components.InitialTile
+import com.tudorEnterprises.bagofholding.ui.components.LiveCard
+import com.tudorEnterprises.bagofholding.ui.components.InfoCard
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.IntrinsicSize
+import android.content.Intent
 import android.content.Context
 import android.util.Log
 import androidx.compose.foundation.clickable
@@ -22,7 +31,6 @@ import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -60,7 +68,6 @@ import com.tudorEnterprises.bagofholding.ui.components.AppCard
 import com.tudorEnterprises.bagofholding.ui.components.BodyText
 import com.tudorEnterprises.bagofholding.ui.components.EmptyState
 import com.tudorEnterprises.bagofholding.ui.components.MutedText
-import com.tudorEnterprises.bagofholding.ui.components.NavCard
 import com.tudorEnterprises.bagofholding.ui.components.PrimaryButton
 import com.tudorEnterprises.bagofholding.ui.components.ScreenHeader
 import com.tudorEnterprises.bagofholding.ui.components.SectionHeader
@@ -119,76 +126,101 @@ fun GetCampaignBaseScreen(navController: NavController, campaignId: Int) {
             ) {
                 ScreenHeader(campaign.campaignName, onBack = { navController.navigateUp() })
 
-                AppCard(selected = liveSessionId != null, modifier = Modifier.fillMaxWidth()) {
-                    if (liveSessionId != null) {
+                if (liveSessionId != null) {
+                    LiveCard {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             LivePill()
-                            BodyText("A session is running.", Modifier.padding(start = 10.dp))
+                            Text("A session is running.", color = AppColors.LiveText, fontSize = 15.sp, modifier = Modifier.padding(start = 10.dp))
                         }
-                    } else {
+                        PrimaryButton(
+                            "Resume live session",
+                            onClick = { navController.navigate(liveSessionDmRoute(campaignId)) },
+                            modifier = Modifier.padding(top = 10.dp),
+                        )
+                    }
+                } else {
+                    AppCard(modifier = Modifier.fillMaxWidth()) {
                         BodyText("Ready to play? Pick who's at the table and start the session.")
-                    }
-                    PrimaryButton(
-                        if (liveSessionId != null) "Resume live session" else "Start session",
-                        onClick = {
-                            if (liveSessionId != null) navController.navigate(liveSessionDmRoute(campaignId))
-                            else { startError = null; showStartSession = true }
-                        },
-                        modifier = Modifier.padding(top = 8.dp),
-                    )
-                }
-
-                AppCard(modifier = Modifier.fillMaxWidth()) {
-                    Text("ROOM CODE", style = HeadingStyle.copy(fontSize = 13.sp, color = AppColors.Muted))
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        if (roomCode.isNotBlank()) {
-                            Text(
-                                roomCode,
-                                style = HeadingStyle.copy(fontSize = 26.sp, letterSpacing = 4.sp, color = AppColors.Gold),
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.weight(1f),
-                            )
-                        } else {
-                            MutedText("Generate a code for players to join with.", Modifier.weight(1f))
-                        }
-                        TextButton(onClick = { setRoomCode() }) {
-                            Text("Generate", color = AppColors.Gold)
-                        }
-                    }
-                }
-
-                SectionHeader("Players", if (characters.isEmpty()) "" else characters.size.toString())
-                if (characters.isEmpty()) {
-                    EmptyState("No characters have joined yet. Share a room code with your players.")
-                }
-                characters.forEach { character ->
-                    PartyMemberRow(character) {
-                        navController.navigate(
-                            characterSheetRoute(character.playerId ?: 0, character.characterName ?: "", canEdit = false)
+                        PrimaryButton(
+                            "Start session",
+                            onClick = { startError = null; showStartSession = true },
+                            modifier = Modifier.padding(top = 8.dp),
                         )
                     }
                 }
 
+                InfoCard {
+                    Text("INVITE CODE", style = LabelStyle.copy(color = AppColors.InfoText))
+                    if (roomCode.isNotBlank()) {
+                        Text(
+                            roomCode,
+                            style = HeadingStyle.copy(fontSize = 28.sp, letterSpacing = 4.sp, color = AppColors.InfoText),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.padding(top = 4.dp),
+                        )
+                    } else {
+                        Text(
+                            "Make a code and share it with your players so they can join.",
+                            color = AppColors.InfoText,
+                            fontSize = 14.sp,
+                            modifier = Modifier.padding(top = 4.dp),
+                        )
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.padding(top = 10.dp)) {
+                        if (roomCode.isNotBlank()) {
+                            PrimaryButton(
+                                "Share",
+                                onClick = { shareRoomCode(context, campaign.campaignName, roomCode) },
+                                modifier = Modifier.weight(1f),
+                            )
+                        }
+                        SecondaryButton(
+                            if (roomCode.isNotBlank()) "New code" else "Make a code",
+                            onClick = { setRoomCode() },
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
+                }
+
+                SectionHeader("Party", if (characters.isEmpty()) "" else characters.size.toString())
+                if (characters.isEmpty()) {
+                    EmptyState("No characters have joined yet. Share the invite code with your players.")
+                }
+                characters.chunked(2).forEach { pair ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.height(IntrinsicSize.Min)) {
+                        pair.forEach { character ->
+                            PartyMemberTile(character, Modifier.weight(1f).fillMaxHeight()) {
+                                navController.navigate(
+                                    characterSheetRoute(character.playerId ?: 0, character.characterName ?: "", canEdit = false)
+                                )
+                            }
+                        }
+                        if (pair.size == 1) Spacer(Modifier.weight(1f))
+                    }
+                }
+
                 SectionHeader("Campaign")
-                NavCard(
-                    title = "Inventory",
-                    description = "Items, their secret sections, and who holds them.",
-                    icon = Icons.Filled.ShoppingCart,
-                    onClick = { navController.navigate(Screen.CampaignInventory.route + "/${campaignId}/${campaign.campaignName}/${UserRole.DUNGEON_MASTER.role}") },
-                )
-                NavCard(
-                    title = "Journal",
-                    description = "Session recaps and notes, yours and the party's.",
-                    icon = Icons.Filled.DateRange,
-                    onClick = { navController.navigate(campaignJournalRoute(campaignId, campaign.campaignName)) },
-                )
-                NavCard(
-                    title = "Prepared encounters",
-                    description = "Monsters and loot ready to drop into a session.",
-                    icon = Icons.Filled.Build,
-                    onClick = { navController.navigate(preparedEncountersRoute(campaignId, campaign.campaignName)) },
-                )
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    ShortcutTile(
+                        "Inventory",
+                        Icons.Filled.ShoppingCart,
+                        onClick = { navController.navigate(Screen.CampaignInventory.route + "/${campaignId}/${campaign.campaignName}/${UserRole.DUNGEON_MASTER.role}") },
+                        modifier = Modifier.weight(1f),
+                    )
+                    ShortcutTile(
+                        "Journal",
+                        Icons.Filled.DateRange,
+                        onClick = { navController.navigate(campaignJournalRoute(campaignId, campaign.campaignName)) },
+                        modifier = Modifier.weight(1f),
+                    )
+                    ShortcutTile(
+                        "Encounters",
+                        Icons.Filled.Build,
+                        onClick = { navController.navigate(preparedEncountersRoute(campaignId, campaign.campaignName)) },
+                        modifier = Modifier.weight(1f),
+                    )
+                }
                 Spacer(Modifier.height(16.dp))
             }
         }
@@ -250,34 +282,33 @@ private fun StartSessionDialog(
 
 /** One party member: name, level and class, an HP bar, HP and AC, and any conditions. Tapping opens their sheet. */
 @Composable
-internal fun PartyMemberRow(character: CampaignCharactersData, onClick: () -> Unit) {
-    AppCard(modifier = Modifier.fillMaxWidth(), onClick = onClick, role = Role.Button) {
+internal fun PartyMemberTile(character: CampaignCharactersData, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    AppCard(modifier = modifier, onClick = onClick, role = Role.Button) {
         Row(verticalAlignment = Alignment.CenterVertically) {
+            InitialTile(character.characterName.orEmpty(), size = 40.dp)
             Text(
                 text = character.characterName.orEmpty(),
                 color = AppColors.Text,
-                fontSize = 17.sp,
+                fontSize = 16.sp,
                 fontWeight = FontWeight.SemiBold,
-                maxLines = 1,
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f),
+                modifier = Modifier.padding(start = 10.dp),
             )
-            if (character.hasSheet) {
-                MutedText(listOf("Lvl ${character.level}", character.className.orEmpty()).filter { it.isNotBlank() }.joinToString(" "))
-            }
         }
         if (character.hasSheet) {
+            MutedText(
+                listOf("Lvl ${character.level}", character.className.orEmpty()).filter { it.isNotBlank() }.joinToString(" · "),
+                Modifier.padding(top = 6.dp),
+            )
             HpBar(character.currentHp, character.maxHp, Modifier.padding(vertical = 4.dp))
-            Row {
-                val hp = "HP ${character.currentHp}/${character.maxHp}" + if (character.tempHp > 0) " (+${character.tempHp})" else ""
-                BodyText(hp, Modifier.weight(1f))
-                BodyText("AC ${character.armorClass}")
-            }
+            val hp = "HP ${character.currentHp}/${character.maxHp}" + if (character.tempHp > 0) " (+${character.tempHp})" else ""
+            BodyText("$hp · AC ${character.armorClass}")
             if (!character.conditions.isNullOrBlank()) {
                 Text(text = character.conditions, fontSize = 13.sp, color = AppColors.Warning)
             }
         } else {
-            MutedText("No character sheet yet")
+            MutedText("No character sheet yet", Modifier.padding(top = 6.dp))
         }
     }
 }
@@ -287,10 +318,19 @@ internal fun PartyMemberRow(character: CampaignCharactersData, onClick: () -> Un
 internal fun PartyMemberRowPreview() {
     DndApplicationTheme {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            PartyMemberRow(CampaignCharactersData(1, "1", 1, 1, "Svalbard the Mighty", 0, true, "Bard", 3, 12, 20, 3, 14, "Poisoned")) {}
-            PartyMemberRow(CampaignCharactersData(2, "1", 1, 2, "Newcomer", 0)) {}
+            PartyMemberTile(CampaignCharactersData(1, "1", 1, 1, "Svalbard the Mighty", 0, true, "Bard", 3, 12, 20, 3, 14, "Poisoned")) {}
+            PartyMemberTile(CampaignCharactersData(2, "1", 1, 2, "Newcomer", 0)) {}
         }
     }
+}
+
+/** Opens Android's share sheet with the campaign's invite code. */
+private fun shareRoomCode(context: Context, campaignName: String, roomCode: String) {
+    val send = Intent(Intent.ACTION_SEND).apply {
+        type = "text/plain"
+        putExtra(Intent.EXTRA_TEXT, "Join my campaign \"$campaignName\" in Bag of Holding with the room code $roomCode")
+    }
+    context.startActivity(Intent.createChooser(send, "Share invite code"))
 }
 
 private suspend fun getRoomCode(context: Context, campaignId: Int) : String {

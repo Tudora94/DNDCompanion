@@ -30,7 +30,6 @@ import com.tudorEnterprises.bagofholding.objects.RetroFitHttpAuthClient
 import com.tudorEnterprises.bagofholding.ui.components.AppTextField
 import com.tudorEnterprises.bagofholding.ui.components.PrimaryButton
 import com.tudorEnterprises.bagofholding.ui.components.ScreenHeader
-import com.tudorEnterprises.bagofholding.ui.components.SecondaryButton
 import com.tudorEnterprises.bagofholding.ui.theme.DndApplicationTheme
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -114,13 +113,12 @@ fun CreateUserScreen(navController: NavController) {
                 verticalArrangement = Arrangement.spacedBy(14.dp),
             ) {
                 ScreenHeader("Create an account", onBack = { navController.navigateUp() })
-                AppTextField(value = username, onValueChange = { username = it }, label = "Username")
-                AppTextField(value = email, onValueChange = { email = it }, label = "Email", keyboardType = KeyboardType.Email)
-                AppTextField(value = password, onValueChange = { password = it }, label = "Password", password = true)
-                AppTextField(value = confirmPassword, onValueChange = { confirmPassword = it }, label = "Confirm password", password = true)
+                AppTextField(value = username, onValueChange = { username = it }, label = "Username", labelAbove = true)
+                AppTextField(value = email, onValueChange = { email = it }, label = "Email", keyboardType = KeyboardType.Email, labelAbove = true)
+                AppTextField(value = password, onValueChange = { password = it }, label = "Password", password = true, labelAbove = true)
+                AppTextField(value = confirmPassword, onValueChange = { confirmPassword = it }, label = "Confirm password", password = true, labelAbove = true)
                 Spacer(modifier = Modifier.height(4.dp))
                 PrimaryButton("Create account", onClick = { registerUserRequest() })
-                SecondaryButton("Back", onClick = { navController.popBackStack() })
                 Spacer(modifier = Modifier.height(24.dp))
             }
         }

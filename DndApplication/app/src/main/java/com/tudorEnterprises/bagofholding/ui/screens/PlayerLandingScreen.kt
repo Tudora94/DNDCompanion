@@ -1,5 +1,21 @@
 package com.tudorEnterprises.bagofholding.ui.screens
 
+import com.tudorEnterprises.bagofholding.ui.theme.HeadingStyle
+import com.tudorEnterprises.bagofholding.ui.theme.AppColors
+import com.tudorEnterprises.bagofholding.ui.dialogs.JoinCampaignWithCharacterSheet
+import com.tudorEnterprises.bagofholding.ui.components.LiveCard
+import com.tudorEnterprises.bagofholding.ui.components.InfoCard
+import com.tudorEnterprises.bagofholding.ui.components.DashedAddCard
+import com.tudorEnterprises.bagofholding.objects.PlayerSeat
+import com.tudorEnterprises.bagofholding.networking.SessionHttp
+import com.tudorEnterprises.bagofholding.constants.liveSessionPlayerRoute
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.Alignment
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.material3.Text
+import androidx.compose.foundation.layout.Row
 import com.tudorEnterprises.bagofholding.objects.PlayerContext
 import com.tudorEnterprises.bagofholding.ui.components.SettingsButton
 import android.content.Context
@@ -60,6 +76,23 @@ fun PlayerLandingScreen(navController: NavController) {
             }
         }
 
+        // The first of your characters that's at a live session's table, for the green "Session live" card.
+        var live by remember { mutableStateOf<CharacterNameData?>(null) }
+        val campaignIds = characters.mapNotNull { it.campaignId }.distinct()
+        LaunchedEffect(campaignIds) {
+            val http = SessionHttp(context)
+            while (true) {
+                live = campaignIds.firstNotNullOfOrNull { campaignId ->
+                    val attendees = http.getLiveSession(campaignId)?.takeIf { it.session != null }?.attendees.orEmpty()
+                    characters.firstOrNull { c -> c.campaignId == campaignId && attendees.any { it.characterId == c.syncCharacterId } }
+                }
+                delay(5000)
+            }
+        }
+
+        var showJoin by remember { mutableStateOf(false) }
+        val withoutCampaign = characters.filter { it.campaignId == null }
+
         Scaffold { innerPadding ->
             Column(
                 modifier = Modifier
@@ -71,29 +104,76 @@ fun PlayerLandingScreen(navController: NavController) {
                     modifier = Modifier
                         .weight(1f)
                         .fillMaxWidth(),
-                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                    contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 16.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
+                    live?.let { c ->
+                        item {
+                            LiveCard {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    LivePill()
+                                    Text(
+                                        "${c.characterName} is at the table in ${c.campaignName.orEmpty()}.",
+                                        color = AppColors.LiveText,
+                                        fontSize = 15.sp,
+                                        modifier = Modifier.padding(start = 10.dp),
+                                    )
+                                }
+                                PrimaryButton(
+                                    "Session live: join",
+                                    onClick = {
+                                        val campaignId = c.campaignId ?: return@PrimaryButton
+                                        PlayerContext.open(PlayerSeat(c.syncCharacterId, c.characterName, campaignId, c.campaignName))
+                                        navController.navigate(liveSessionPlayerRoute(campaignId, c.syncCharacterId))
+                                    },
+                                    modifier = Modifier.padding(top = 10.dp),
+                                )
+                            }
+                        }
+                    }
                     if (characters.isEmpty()) {
                         item { EmptyState("No characters yet. Create one to get started.") }
                     }
-                    items(characters) { characterName ->
+                    items(characters, key = { it.syncCharacterId }) { characterName ->
+                        val sheet by sql.getSheetFlow(characterName.syncCharacterId).collectAsStateWithLifecycle(initialValue = null)
                         GetCharacterButtons(
                             characterName,
                             {
                                 deleteCharacter(characterName, sql, context)
                             },
-                            navController
+                            navController,
+                            level = sheet?.takeIf { it.exists }?.level,
+                            className = sheet?.className,
                         )
                     }
+                    // The creation wizard; it has a "Skip, just a name" option for the old quick path.
+                    item { DashedAddCard("Create new character", onClick = { navController.navigate(Screen.CharacterWizard.route) }) }
+                    if (withoutCampaign.isNotEmpty()) {
+                        item {
+                            InfoCard(onClick = { showJoin = true }) {
+                                Text("Join a campaign", style = HeadingStyle.copy(fontSize = 17.sp, color = AppColors.InfoText))
+                                Text(
+                                    "Got a room code from your GM? Bring one of your characters to their table.",
+                                    color = AppColors.InfoText,
+                                    fontSize = 14.sp,
+                                    modifier = Modifier.padding(top = 4.dp),
+                                )
+                            }
+                        }
+                    }
                 }
-                // The creation wizard; it has a "Skip, just a name" option for the old quick path.
-                PrimaryButton(
-                    "Create a character",
-                    onClick = { navController.navigate(Screen.CharacterWizard.route) },
-                    modifier = Modifier.padding(16.dp),
-                )
             }
+        }
+
+        if (showJoin) {
+            JoinCampaignWithCharacterSheet(
+                characters = withoutCampaign,
+                onDismiss = { showJoin = false },
+                onConfirm = { code, c ->
+                    showJoin = false
+                    launchJoinCampaign(code, context, sql, c.syncCharacterId, c.characterName)
+                },
+            )
         }
     }
 }

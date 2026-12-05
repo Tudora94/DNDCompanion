@@ -16,3 +16,12 @@ data class JournalEntry(
     val createdTime: Long = 0,
     val updateTime: Long = 0
 )
+
+/** The tag shown on a journal entry: who can read it. */
+enum class JournalTag(val label: String) { SharedByGm("Shared by GM"), SharedWithParty("Shared with party"), MyNote("My note") }
+
+fun JournalEntry.tag(): JournalTag = when {
+    !isShared -> JournalTag.MyNote // other people's private entries never reach this phone
+    isDmEntry -> JournalTag.SharedByGm
+    else -> JournalTag.SharedWithParty
+}

@@ -1,5 +1,7 @@
 package com.tudorEnterprises.bagofholding.ui.screens
 
+import androidx.compose.material3.TextButton
+import androidx.compose.foundation.layout.Row
 import androidx.compose.ui.res.painterResource
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.Image
@@ -39,7 +41,6 @@ import com.tudorEnterprises.bagofholding.objects.SecureStorage
 import com.tudorEnterprises.bagofholding.ui.components.AppTextField
 import com.tudorEnterprises.bagofholding.ui.components.MutedText
 import com.tudorEnterprises.bagofholding.ui.components.PrimaryButton
-import com.tudorEnterprises.bagofholding.ui.components.SecondaryButton
 import com.tudorEnterprises.bagofholding.ui.dialogs.LoadingDialog
 import com.tudorEnterprises.bagofholding.ui.theme.AppColors
 import com.tudorEnterprises.bagofholding.ui.theme.DndApplicationTheme
@@ -86,6 +87,7 @@ private fun MainLoginWindow(navController: NavController, context: Context) {
                     body?.user?.let {
                         SecureStorage.saveUserId(context, it.toString())
                     }
+                    SecureStorage.saveUsername(context, username.trim())
                     showDialog(false, response.body()?.message)
 
                     navController.navigate(Screen.DmOrPlayer.route)
@@ -139,8 +141,8 @@ private fun MainLoginWindow(navController: NavController, context: Context) {
                 MutedText("Your table, in your pocket.")
                 Spacer(modifier = Modifier.height(16.dp))
 
-                AppTextField(value = username, onValueChange = { username = it }, label = "Username")
-                AppTextField(value = password, onValueChange = { password = it }, label = "Password", password = true)
+                AppTextField(value = username, onValueChange = { username = it }, label = "Username", labelAbove = true)
+                AppTextField(value = password, onValueChange = { password = it }, label = "Password", password = true, labelAbove = true)
                 Spacer(modifier = Modifier.height(4.dp))
 
                 if (showDialog) {
@@ -148,7 +150,12 @@ private fun MainLoginWindow(navController: NavController, context: Context) {
                 }
 
                 PrimaryButton("Log in", onClick = { loginRequest(context, ::showLoginDialog) })
-                SecondaryButton("Register", onClick = { navController.navigate(Screen.CreateUser.route) })
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    MutedText("New adventurer?")
+                    TextButton(onClick = { navController.navigate(Screen.CreateUser.route) }) {
+                        Text("Create an account", color = AppColors.GoldLight)
+                    }
+                }
                 Spacer(modifier = Modifier.height(24.dp))
             }
         }
