@@ -47,6 +47,9 @@ import androidx.compose.ui.unit.sp
 import com.tudorEnterprises.bagofholding.dataModels.CombatAttack
 import com.tudorEnterprises.bagofholding.dataModels.CombatantState
 import com.tudorEnterprises.bagofholding.dataModels.EncounterState
+import com.tudorEnterprises.bagofholding.dataModels.Monster
+import com.tudorEnterprises.bagofholding.dataModels.Npc
+import com.tudorEnterprises.bagofholding.dataModels.statLine
 import com.tudorEnterprises.bagofholding.dataModels.requests.NewMonster
 import com.tudorEnterprises.bagofholding.objects.LiveSessionLogic
 import com.tudorEnterprises.bagofholding.objects.LiveSessionLogic.MonsterDraft
@@ -397,29 +400,99 @@ internal fun EndCombatSheet(encounter: EncounterState, lootCount: Int, onEndToLo
     }
 }
 
-/** Add-monsters form: one or more rows of name, HP, AC, initiative bonus and how many. */
+/**
+ * Start or add to a fight: find the campaign's NPCs and the GM's own monsters (when [npcs] and [library] are given),
+ * and type custom monsters in rows of name, HP, AC, initiative bonus and how many. NPCs already in the fight
+ * ([inFight]) can't be added again.
+ */
 @Composable
-internal fun MonsterFormDialog(title: String, confirmLabel: String, allowEmpty: Boolean, onDismiss: () -> Unit, onConfirm: (List<NewMonster>) -> Unit) {
-    var rows by remember { mutableStateOf(listOf(MonsterDraft())) }
+internal fun MonsterFormDialog(
+    title: String,
+    confirmLabel: String,
+    allowEmpty: Boolean,
+    onDismiss: () -> Unit,
+    onConfirm: (List<NewMonster>) -> Unit,
+    npcs: List<Npc>? = null,
+    library: List<Monster>? = null,
+    inFight: Set<Int> = emptySet(),
+) {
+    val canFind = npcs != null || library != null
+    var rows by remember { mutableStateOf(if (canFind) emptyList() else listOf(MonsterDraft())) }
+    var picked by remember { mutableStateOf(listOf<NewMonster>()) }
+    var query by remember { mutableStateOf("") }
     var error by remember { mutableStateOf<String?>(null) }
     LazyFormSheet(
         title = title,
         onDismiss = onDismiss,
         confirmText = confirmLabel,
         onConfirm = {
-            val filled = rows.filter { !(allowEmpty && it.name.isBlank() && it.hp.isBlank()) }
+            val filled = rows.filter { !(it.name.isBlank() && it.hp.isBlank()) }
             val parsed = filled.map { LiveSessionLogic.parseMonster(it) }
             val firstError = parsed.firstNotNullOfOrNull { it.second }
+            val all = picked + parsed.mapNotNull { it.first }
             when {
                 firstError != null -> error = firstError
-                parsed.isEmpty() && !allowEmpty -> error = "Add at least one monster"
-                else -> onConfirm(parsed.mapNotNull { it.first })
+                all.isEmpty() && !allowEmpty -> error = "Add at least one monster"
+                else -> onConfirm(all)
             }
         },
     ) {
-        monsterRowsEditor(rows, onRows = { rows = it })
-        if (allowEmpty) item { MutedText("Leave the name blank to start with just the party.") }
+        if (canFind) {
+            item { SectionHeader("Find") }
+            item {
+                OutlinedTextField(
+                    value = query, onValueChange = { query = it.take(60) }, label = { Text("Your NPCs and monsters") },
+                    singleLine = true, colors = appFieldColors(), modifier = Modifier.fillMaxWidth()
+                )
+            }
+            itemsIndexed(picked) { i, m ->
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        BodyText(m.name)
+                        MutedText(if (m.npcId != null) "NPC · joins once" else "Initiative is rolled for each one")
+                    }
+                    if (m.npcId == null) {
+                        TextButton(onClick = { picked = LiveSessionLogic.changeCount(picked, i, -1) }) { Text("−", color = AppColors.Gold, fontSize = 18.sp) }
+                        Text("${m.count}", color = AppColors.Text)
+                        TextButton(onClick = { picked = LiveSessionLogic.changeCount(picked, i, 1) }, enabled = m.count < 20) { Text("+", color = AppColors.Gold, fontSize = 18.sp) }
+                    } else {
+                        TextButton(onClick = { picked = LiveSessionLogic.changeCount(picked, i, -1) }) { Text("Remove", color = AppColors.Gold) }
+                    }
+                }
+            }
+            val q = query.trim()
+            val npcMatches = LiveSessionLogic.searchNpcs(npcs.orEmpty(), q)
+            val monsterMatches = library.orEmpty().filter { q.isEmpty() || it.name.contains(q, ignoreCase = true) || it.shownName.orEmpty().contains(q, ignoreCase = true) }
+            items(npcMatches, key = { "fnpc" + it.id }) { n ->
+                val there = n.id in inFight || picked.any { it.npcId == n.id }
+                FindRow(n.name, "NPC · " + n.statLine(), if (n.id in inFight) "In the fight" else if (there) "Added" else "Add", enabled = !there) {
+                    picked = LiveSessionLogic.addPicked(picked, NewMonster(n.name, n.currentHp.coerceAtLeast(1), n.armorClass, n.initiativeBonus, 1, npcId = n.id))
+                }
+            }
+            items(monsterMatches, key = { "fmon" + it.id }) { m ->
+                FindRow(m.name, m.statLine(), "Add") {
+                    picked = LiveSessionLogic.addPicked(picked, NewMonster(m.name, m.hp, m.armorClass, m.initiativeBonus, 1, shownName = m.shownName, monsterId = m.id))
+                }
+            }
+            if (npcMatches.isEmpty() && monsterMatches.isEmpty()) {
+                item { MutedText(if (q.isEmpty()) "No NPCs or saved monsters yet. Add them in GM tools, or make a custom monster below." else "No match. Use Custom monster to make one.") }
+            }
+            item { SectionHeader("Custom monster") }
+        }
+        monsterRowsEditor(rows, onRows = { rows = it }, minRows = if (canFind) 0 else 1)
+        if (allowEmpty) item { MutedText("Add no one to start with just the party.") }
         error?.let { item { Text(it, color = AppColors.Error) } }
+    }
+}
+
+@Composable
+private fun FindRow(title: String, detail: String, action: String, enabled: Boolean = true, onClick: () -> Unit) {
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+        Column(Modifier.weight(1f)) {
+            BodyText(title)
+            MutedText(detail)
+        }
+        TextButton(onClick = onClick, enabled = enabled) { Text(action, color = if (enabled) AppColors.Gold else AppColors.Muted) }
     }
 }
 

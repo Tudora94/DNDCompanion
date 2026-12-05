@@ -124,16 +124,9 @@ fun LiveSessionDmScreen(navController: NavController, campaignId: Int) {
         var askRoll by remember { mutableStateOf<Int?>(null) } // a character id, or ASK_EVERYONE
         var npcsOpen by remember { mutableStateOf(false) }
         var npcs by remember { mutableStateOf<List<Npc>?>(null) }
+        var library by remember { mutableStateOf<List<com.tudorEnterprises.bagofholding.dataModels.Monster>?>(null) }
         var rollHp by remember { mutableStateOf(false) }
         var fateLater by remember { mutableStateOf(setOf<Int>()) }
-
-        /** Offer prepared encounters if there are any, otherwise go straight to the custom fight form. */
-        fun startCombat() {
-            scope.launch {
-                val prepared = PrepHttp(context).getEncounters(campaignId).orEmpty()
-                if (prepared.isEmpty()) monsterForm = "start" else preparedChoices = prepared
-            }
-        }
 
         suspend fun refresh() {
             val live = http.getLiveSession(campaignId)
@@ -141,6 +134,23 @@ fun LiveSessionDmScreen(navController: NavController, campaignId: Int) {
         }
 
         suspend fun loadNpcs() { npcs = GmHttp(context).getNpcs()?.filter { it.campaignId == campaignId } ?: npcs }
+
+        /** Opens the start or add form, with the campaign's NPCs and the GM's monsters to pick from. */
+        fun openMonsterForm(mode: String) {
+            monsterForm = mode
+            scope.launch {
+                loadNpcs()
+                library = GmHttp(context).getMonsters() ?: library
+            }
+        }
+
+        /** Offer prepared encounters if there are any, otherwise go straight to the custom fight form. */
+        fun startCombat() {
+            scope.launch {
+                val prepared = PrepHttp(context).getEncounters(campaignId).orEmpty()
+                if (prepared.isEmpty()) openMonsterForm("start") else preparedChoices = prepared
+            }
+        }
 
         LaunchedEffect(campaignId) {
             while (true) {
@@ -277,7 +287,7 @@ fun LiveSessionDmScreen(navController: NavController, campaignId: Int) {
                                 rollHp = rollHp,
                                 onRollHp = { rollHp = it },
                                 onStart = { startCombat() },
-                                onAddMonsters = { monsterForm = "add" },
+                                onAddMonsters = { openMonsterForm("add") },
                                 onSetInitiative = { c, value -> run { http.setInitiative(it, c.id, value) } },
                                 onRollForMonsters = { run { http.rollForMonsters(it) } },
                                 onBegin = { run { http.beginCombat(it, rollHp) } },
@@ -413,7 +423,7 @@ fun LiveSessionDmScreen(navController: NavController, campaignId: Int) {
             StartCombatChooser(
                 encounters = choices,
                 onPrepared = { e -> preparedChoices = null; tab = 1; run { http.startEncounter(it, emptyList(), e.id) } },
-                onCustom = { preparedChoices = null; monsterForm = "start" },
+                onCustom = { preparedChoices = null; openMonsterForm("start") },
                 onDismiss = { preparedChoices = null }
             )
         }
@@ -423,6 +433,9 @@ fun LiveSessionDmScreen(navController: NavController, campaignId: Int) {
                 title = if (mode == "start") "Start combat" else "Add to combat",
                 confirmLabel = if (mode == "start") "Start combat" else "Add",
                 allowEmpty = mode == "start",
+                npcs = npcs.orEmpty(),
+                library = library.orEmpty(),
+                inFight = encounter?.combatants.orEmpty().mapNotNull { it.npcId }.toSet(),
                 onDismiss = { monsterForm = null },
                 onConfirm = { monsters ->
                     monsterForm = null
