@@ -8,6 +8,7 @@ import com.tudorEnterprises.bagofholding.interfaces.InventoryService
 import com.tudorEnterprises.bagofholding.interfaces.JournalService
 import com.tudorEnterprises.bagofholding.interfaces.LoginService
 import com.tudorEnterprises.bagofholding.interfaces.PrepService
+import com.tudorEnterprises.bagofholding.interfaces.GmService
 import com.tudorEnterprises.bagofholding.interfaces.RulesService
 import com.tudorEnterprises.bagofholding.interfaces.SessionService
 import com.tudorEnterprises.bagofholding.networking.JwtHandler
@@ -143,5 +144,20 @@ object RetroFitHttpRulesClient {
             .client(client)
             .build()
             .create(RulesService::class.java)
+    }
+}
+
+object RetroFitHttpGmClient {
+    fun create(context: Context): GmService {
+        val client = OkHttpClient.Builder()
+            .addInterceptor(JwtHandler(context))
+            .build()
+
+        return Retrofit.Builder()
+            .baseUrl(baseUrl)
+            .addConverterFactory(GsonConverterFactory.create())
+            .client(client)
+            .build()
+            .create(GmService::class.java)
     }
 }
