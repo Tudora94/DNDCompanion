@@ -96,4 +96,26 @@ class ScreenshotTest {
         answers["GetLiveSession"] = "live-player.json"
         screen("player", "Wisdom") { LiveSessionPlayerScreen(rememberNavController(), 1, 11) }
     }
+
+    @Test
+    fun gmLoot() {
+        answers["GetLiveSession"] = "live-gm-loot.json"
+        screen("gm-loot", "Thalia", before = {
+            compose.onAllNodesWithText("Loot")[0].performClick()
+        }) { LiveSessionDmScreen(rememberNavController(), 1) }
+    }
+
+    @Test
+    fun gmInitiative() {
+        answers["GetLiveSession"] = "live-gm-rolling.json"
+        screen("gm-initiative", "Thalia", before = {
+            compose.onAllNodesWithText("Combat")[0].performClick()
+        }) { LiveSessionDmScreen(rememberNavController(), 1) }
+    }
+
+    @Test
+    fun playerCombat() {
+        answers["GetLiveSession"] = "live-player-combat.json"
+        screen("player-combat", "Hooded") { LiveSessionPlayerScreen(rememberNavController(), 1, 11) }
+    }
 }

@@ -431,6 +431,96 @@ object LiveSessionLogic {
         listOf(listOf(className.orEmpty(), level.toString()).filter { it.isNotBlank() }.joinToString(" "), "AC $armorClass")
             .filter { it.isNotBlank() }.joinToString(" · ")
 
+    // ---------- loot, initiative and the player's turn order ----------
+
+    /** The kind of item on the right of a loot card: "Consumable", "Wondrous", ... or "Item". */
+    fun categoryLabel(category: Int?): String = when (category) {
+        1 -> "Weapon"
+        2 -> "Armour"
+        3 -> "Wondrous"
+        4 -> "Consumable"
+        5 -> "Gear"
+        else -> "Item"
+    }
+
+    /** "Potion of Healing ×2" */
+    fun lootTitle(item: SessionItem): String = if (item.quantity > 1) "${item.name} ×${item.quantity}" else item.name
+
+    /** A loot card's second line: what it does, secrets, charges and what it was set aside for. */
+    fun lootMeta(item: SessionItem): String {
+        val dice = parseDice(item.useRoll)
+        val effect = when {
+            item.useEffect == 1 && dice != null -> "Regain $dice HP"
+            item.useEffect == 2 && dice != null -> "Deals $dice damage"
+            else -> ""
+        }
+        val secrets = when {
+            item.sectionCount == 1 -> "1 secret section"
+            item.sectionCount > 1 -> "${item.sectionCount} secret sections"
+            else -> ""
+        }
+        val charges = if (item.charges != null) itemBadge(item) else ""
+        val from = item.preparedFor?.takeIf { it.isNotBlank() }?.let { "From $it" } ?: ""
+        return listOf(effect, secrets, charges, from).filter { it.isNotEmpty() }.joinToString(" · ")
+    }
+
+    /** Who a loot item is going to before the GM hands it out: one character, or everyone. */
+    const val EVERYONE = -1
+
+    /** "Hand out loot (1 of 3 items given)" */
+    fun handOutLabel(assigned: Int, total: Int): String = "Hand out loot ($assigned of $total ${if (total == 1) "item" else "items"} given)"
+
+    /** A monster's line while rolling initiative: "HP 4 / 9 · hurt in the last fight", "HP 22 · average", "HP 22 · rolled". */
+    fun initiativeHpLine(c: CombatantState, rollHp: Boolean): String = when {
+        c.maxHp > 0 && c.hp in 1 until c.maxHp -> "HP ${c.hp} / ${c.maxHp} · hurt in the last fight"
+        rollHp -> "HP ${c.maxHp} · rolled when you start"
+        else -> "HP ${c.maxHp} · average"
+    }
+
+    /** "Init +2", "Init −1" */
+    fun initBonusText(bonus: Int): String = "Init " + if (bonus >= 0) "+$bonus" else "−${-bonus}"
+
+    /**
+     * The player's banner in a fight: "Your turn", "You're next · after Ghoul", or whose turn it is. Null while
+     * rolling initiative or with no fight.
+     */
+    fun playerTurnBanner(encounter: EncounterState?, characterId: Int): Pair<String, String>? {
+        if (encounter == null || !encounter.isFighting) return null
+        val order = encounter.combatants.orEmpty()
+        val current = order.firstOrNull { it.id == encounter.currentCombatantId }
+        val mine = order.firstOrNull { it.characterId == characterId }
+        val currentName = current?.name ?: "Someone"
+        return when {
+            mine != null && current?.id == mine.id -> "Your turn" to "Round ${encounter.round}"
+            mine != null && nextUp(encounter)?.id == mine.id -> "Get ready" to "You're next · after $currentName"
+            else -> "Round ${encounter.round}" to "$currentName's turn"
+        }
+    }
+
+    /** A turn-order row's line for players: conditions with rounds ("Blessed · 3 rounds"), or "No conditions". */
+    fun playerRowStatus(c: CombatantState): String {
+        Fate.fromValue(c.fate)?.let { return it.label }
+        if (!c.isMonster && c.maxHp > 0 && c.hp <= 0) return "Down"
+        val conditions = c.conditions.orEmpty()
+        if (conditions.isEmpty()) return "No conditions"
+        return conditions.joinToString(", ") { name ->
+            val left = c.conditionRounds.orEmpty().entries.firstOrNull { it.key.equals(name, ignoreCase = true) }?.value ?: 0
+            when {
+                left == 1 -> "$name · 1 round"
+                left > 1 -> "$name · $left rounds"
+                else -> name
+            }
+        }
+    }
+
+    /** The right of a player's turn-order row: party HP as "38 / 52", a monster's look ("Bloodied"), or its fate. */
+    fun playerRowRight(c: CombatantState): String = when {
+        c.isMonster -> Fate.fromValue(c.fate)?.label ?: c.hpStatus.orEmpty()
+        c.maxHp > 0 && c.hp <= 0 -> "Down"
+        c.maxHp > 0 -> "${c.hp} / ${c.maxHp}"
+        else -> ""
+    }
+
     // ---------- recap ----------
 
     /** "3h 10m", "45m" */

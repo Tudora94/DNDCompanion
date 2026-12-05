@@ -245,40 +245,6 @@ private fun NpcCard(n: Npc, fighting: Boolean, onIntroduce: (Npc) -> Unit, onRev
 
 // ---------- coins ----------
 
-/** Coins for the party: an amount in gp, then any of the characters and the party fund. Several share it evenly. */
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-internal fun CoinsCard(attendees: List<Attendee>, partyGold: Int, onGive: (gold: Int, characterIds: List<Int>, toPartyFund: Boolean) -> Unit) {
-    var text by remember { mutableStateOf("") }
-    var chosen by remember { mutableStateOf(setOf<Int>()) }
-    var toFund by remember { mutableStateOf(true) }
-    val gold = text.toIntOrNull() ?: 0
-    val names = attendees.filter { it.characterId in chosen }.map { it.name }
-    AppCard(Modifier.fillMaxWidth()) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("Coins", color = AppColors.Text, fontWeight = FontWeight.SemiBold, fontSize = 16.sp, modifier = Modifier.weight(1f))
-            MutedText("Party fund: $partyGold gp")
-        }
-        OutlinedTextField(
-            value = text, onValueChange = { v -> text = v.filter { it.isDigit() }.take(7) }, label = { Text("Gold pieces") },
-            singleLine = true, colors = appFieldColors(), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), modifier = Modifier.fillMaxWidth()
-        )
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(vertical = 4.dp)) {
-            attendees.forEach { a ->
-                val on = a.characterId in chosen
-                AppChip(a.name, selected = on, onClick = { chosen = if (on) chosen - a.characterId else chosen + a.characterId })
-            }
-            AppChip("Party fund", selected = toFund, onClick = { toFund = !toFund })
-        }
-        MutedText(LiveSessionLogic.coinSplitText(gold, names, toFund))
-        PrimaryButton(
-            "Give $gold gp",
-            onClick = { onGive(gold, attendees.filter { it.characterId in chosen }.map { it.characterId }, toFund); text = "" },
-            enabled = gold in 1..1_000_000 && (chosen.isNotEmpty() || toFund),
-            modifier = Modifier.padding(top = 4.dp)
-        )
-    }
-}
 
 // ---------- session recap ----------
 

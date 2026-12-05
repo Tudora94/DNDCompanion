@@ -348,44 +348,46 @@ fun LiveSessionDmScreen(navController: NavController, campaignId: Int) {
                                 } else Spacer(Modifier.weight(1f))
                                 TurnBar(onPrevious = { run { http.previousTurn(it) } }, onNext = { run { http.nextTurn(it) } })
                             }
+                        } else if (fight != null) {
+                            GmInitiativePane(
+                                fight = fight,
+                                rollHp = rollHp,
+                                subtitle = "${session.campaignName.orEmpty()} · players roll on their phones",
+                                onRollHp = { rollHp = it },
+                                onSetInitiative = { c, value -> run { http.setInitiative(it, c.id, value) } },
+                                onRollForMonsters = { run { http.rollForMonsters(it) } },
+                                onBegin = { run { http.beginCombat(it, rollHp) } },
+                                onAdd = { openMonsterForm("add") },
+                                modifier = modifier,
+                            )
                         } else {
-                            // No fight yet, or rolling initiative.
-                            Column(modifier) {
-                                Column(Modifier.padding(start = 20.dp, end = 20.dp, top = 18.dp)) {
-                                    GmSessionHeader(
-                                        if (fight == null) "Combat" else "Roll initiative",
-                                        if (fight == null) "No fight under way" else "${session.campaignName.orEmpty()} · players roll on their phones",
-                                        dot = null
-                                    )
-                                }
-                                LiveColumn(Modifier.weight(1f)) {
-                                    dmCombatSection(
-                                        encounter = fight,
-                                        rollHp = rollHp,
-                                        onRollHp = { rollHp = it },
-                                        onStart = { startCombat() },
-                                        onAddMonsters = { openMonsterForm("add") },
-                                        onSetInitiative = { c, value -> run { http.setInitiative(it, c.id, value) } },
-                                        onRollForMonsters = { run { http.rollForMonsters(it) } },
-                                        onBegin = { run { http.beginCombat(it, rollHp) } },
-                                        onSelect = { c -> selectedCombatantId = c.id },
-                                    )
-                                }
+                            Column(modifier.padding(start = 20.dp, end = 20.dp, top = 18.dp, bottom = 14.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                                GmSessionHeader("Combat", "No fight under way", dot = null)
+                                EmptyState("Start a fight from a prepared encounter, or add monsters and NPCs as you go.")
+                                Spacer(Modifier.weight(1f))
+                                GoldAction("Start combat", { startCombat() }, icon = CanvasIcons.Sword)
                             }
                         }
                     }
                     val lootPane: @Composable (Modifier) -> Unit = { modifier ->
-                        Column(modifier) {
-                            Column(Modifier.padding(start = 20.dp, end = 20.dp, top = 16.dp)) {
-                                GmSessionHeader("Loot", "Give items and coins to the party", dot = null)
-                            }
-                            LiveColumn(Modifier.weight(1f)) {
-                                lootSection(loot, attendees, state?.partyGold ?: 0,
-                                    onGive = { item, who -> run { http.giveItem(it, item.id, who.characterId) } },
-                                    onGiveAll = { item -> run { http.giveItemToAll(it, item.id) } },
-                                    onCoins = { gold, ids, fund -> run { http.giveCoins(it, gold, ids, fund) } })
-                            }
-                        }
+                        GmLootPane(
+                            title = "Loot",
+                            loot = loot,
+                            attendees = attendees,
+                            partyGold = state?.partyGold ?: 0,
+                            onCoins = { gold, ids, fund -> run { http.giveCoins(it, gold, ids, fund) } },
+                            onHandOut = { choices ->
+                                run { sessionId ->
+                                    var result = SessionResult()
+                                    for ((itemId, who) in choices) {
+                                        result = if (who == LiveSessionLogic.EVERYONE) http.giveItemToAll(sessionId, itemId) else http.giveItem(sessionId, itemId, who)
+                                        if (result.error != null) break
+                                    }
+                                    result
+                                }
+                            },
+                            modifier = modifier,
+                        )
                     }
                     BoxWithConstraints(Modifier.fillMaxSize()) {
                         if (maxWidth >= 600.dp) {
@@ -605,42 +607,3 @@ internal fun GmOfflineNote() {
     }
 }
 
-private fun LazyListScope.lootSection(
-    loot: List<SessionItem>,
-    attendees: List<Attendee>,
-    partyGold: Int,
-    onGive: (SessionItem, Attendee) -> Unit,
-    onGiveAll: (SessionItem) -> Unit,
-    onCoins: (Int, List<Int>, Boolean) -> Unit,
-) {
-    sectionTitle("Loot")
-    item { CoinsCard(attendees, partyGold, onCoins) }
-    if (loot.isEmpty()) {
-        item { EmptyState("No unassigned items. Create items from the campaign's inventory.") }
-    }
-    items(loot, key = { "loot" + it.id }) { item -> LootRow(item, attendees, onGive, onGiveAll) }
-    if (loot.isNotEmpty()) {
-        item { MutedText("Give to everyone hands each player at the table their own copy. Players see new items on their phone straight away, and they go in tonight's recap.") }
-    }
-}
-
-@Composable
-private fun LootRow(item: SessionItem, attendees: List<Attendee>, onGive: (SessionItem, Attendee) -> Unit, onGiveAll: (SessionItem) -> Unit) {
-    var picking by remember { mutableStateOf(false) }
-    AppCard(Modifier.fillMaxWidth()) {
-        Text(item.name, color = AppColors.Text, fontWeight = FontWeight.SemiBold, fontSize = 16.sp)
-        MutedText(listOf(LiveSessionLogic.lootLabel(item.itemType, item.sectionCount), LiveSessionLogic.itemBadge(item)).filter { it.isNotBlank() }.joinToString(" · "))
-        if (!item.preparedFor.isNullOrBlank()) Text("From: ${item.preparedFor}", fontSize = 13.sp, color = AppColors.Gold)
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 8.dp)) {
-            Box(Modifier.weight(1f)) {
-                SecondaryButton("Give to…", onClick = { picking = true })
-                DropdownMenu(expanded = picking, onDismissRequest = { picking = false }, containerColor = AppColors.CardRaised) {
-                    attendees.forEach { who ->
-                        DropdownMenuItem(text = { Text(who.name) }, onClick = { picking = false; onGive(item, who) })
-                    }
-                }
-            }
-            PrimaryButton("Give to everyone", onClick = { onGiveAll(item) }, modifier = Modifier.weight(1f))
-        }
-    }
-}

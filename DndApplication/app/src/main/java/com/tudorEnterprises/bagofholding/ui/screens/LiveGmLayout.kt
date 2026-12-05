@@ -141,7 +141,11 @@ internal fun GoldAction(text: String, onClick: () -> Unit, modifier: Modifier = 
         enabled = enabled,
         shape = TileShape,
         border = BorderStroke(1.dp, if (enabled) AppColors.GoldLight else AppColors.Border),
-        colors = com.tudorEnterprises.bagofholding.ui.components.goldButtonColors(),
+        // Disabled, it turns into a plain dark card as the canvas draws it, not a dimmed gold one.
+        colors = ButtonDefaults.buttonColors(
+            containerColor = AppColors.Gold, contentColor = AppColors.OnGold,
+            disabledContainerColor = AppColors.Card, disabledContentColor = AppColors.Dim,
+        ),
         modifier = modifier.fillMaxWidth().height(56.dp),
     ) {
         if (icon != null) {
@@ -607,11 +611,11 @@ internal fun TurnBar(onPrevious: () -> Unit, onNext: () -> Unit) {
 
 /** "+" and "End" beside the combat title. */
 @Composable
-internal fun RowScope.CombatHeaderActions(onAdd: () -> Unit, onEnd: () -> Unit) {
+internal fun RowScope.CombatHeaderActions(onAdd: () -> Unit, onEnd: (() -> Unit)?) {
     Box(
         Modifier.size(44.dp).clip(RoundedCornerShape(12.dp)).background(AppColors.Card).border(1.dp, AppColors.Border, RoundedCornerShape(12.dp))
             .clickable(role = Role.Button, onClick = onAdd).semantics { contentDescription = "Add to combat" },
         contentAlignment = Alignment.Center,
     ) { Icon(CanvasIcons.Plus, contentDescription = null, tint = AppColors.GoldLight, modifier = Modifier.size(20.dp)) }
-    OutlineAction("End", onEnd, color = AppColors.Warning, border = AppColors.Warning, fontSize = 14)
+    if (onEnd != null) OutlineAction("End", onEnd, color = AppColors.Warning, border = AppColors.Warning, fontSize = 14)
 }

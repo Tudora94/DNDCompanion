@@ -64,3 +64,42 @@ class GmLayoutLogicTest {
         assertEquals("7 · AC 13", LiveSessionLogic.tileMeta(null, 7, 13))
     }
 }
+
+/** Loot, initiative and the player's turn order (#176 sections 5-7). */
+class LootAndInitiativeLogicTest {
+    @Test
+    fun lootCardText() {
+        val potion = com.tudorEnterprises.bagofholding.dataModels.SessionItem(3, "Potion of Healing", category = 4, quantity = 2, useEffect = 1, useRoll = "2d4+2")
+        assertEquals("Potion of Healing ×2", LiveSessionLogic.lootTitle(potion))
+        assertEquals("Regain 2d4 + 2 HP", LiveSessionLogic.lootMeta(potion))
+        assertEquals("Consumable", LiveSessionLogic.categoryLabel(potion.category))
+        val key = com.tudorEnterprises.bagofholding.dataModels.SessionItem(5, "Key", sectionCount = 1, preparedFor = "Drowned crypt")
+        assertEquals("1 secret section · From Drowned crypt", LiveSessionLogic.lootMeta(key))
+        assertEquals("Item", LiveSessionLogic.categoryLabel(null))
+        assertEquals("Hand out loot (1 of 3 items given)", LiveSessionLogic.handOutLabel(1, 3))
+    }
+
+    @Test
+    fun initiativeMonsterLine() {
+        val ghoul = CombatantState(id = 1, kind = 1, name = "Ghoul", hp = 22, maxHp = 22, initiativeBonus = 2)
+        assertEquals("HP 22 · average", LiveSessionLogic.initiativeHpLine(ghoul, rollHp = false))
+        assertEquals("HP 22 · rolled when you start", LiveSessionLogic.initiativeHpLine(ghoul, rollHp = true))
+        assertEquals("HP 4 / 9 · hurt in the last fight", LiveSessionLogic.initiativeHpLine(ghoul.copy(hp = 4, maxHp = 9), rollHp = false))
+        assertEquals("Init +2", LiveSessionLogic.initBonusText(2))
+        assertEquals("Init −1", LiveSessionLogic.initBonusText(-1))
+    }
+
+    @Test
+    fun playerBannerAndRows() {
+        val me = CombatantState(id = 1, kind = 0, characterId = 11, name = "Thalia", initiative = 21, hp = 38, maxHp = 52, conditions = listOf("Blessed"), conditionRounds = mapOf("Blessed" to 3))
+        val ghoul = CombatantState(id = 2, kind = 1, name = "Ghoul", initiative = 4, hpStatus = "Unhurt")
+        val fight = com.tudorEnterprises.bagofholding.dataModels.EncounterState(9, 2, round = 2, currentCombatantId = 2, combatants = listOf(me, ghoul))
+        assertEquals("Get ready" to "You're next · after Ghoul", LiveSessionLogic.playerTurnBanner(fight, 11))
+        assertEquals("Your turn" to "Round 2", LiveSessionLogic.playerTurnBanner(fight.copy(currentCombatantId = 1), 11))
+        assertEquals(null, LiveSessionLogic.playerTurnBanner(fight.copy(status = 1), 11))
+        assertEquals("Blessed · 3 rounds", LiveSessionLogic.playerRowStatus(me))
+        assertEquals("38 / 52", LiveSessionLogic.playerRowRight(me))
+        assertEquals("Unhurt", LiveSessionLogic.playerRowRight(ghoul))
+        assertEquals("No conditions", LiveSessionLogic.playerRowStatus(ghoul))
+    }
+}
