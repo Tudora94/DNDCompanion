@@ -171,6 +171,9 @@ UPDATE DndDb.dbo.PlayerCharacterName SET CampaignId = NULL WHERE CampaignId IN (
 DELETE FROM DndDb.dbo.CampaignRoomCode WHERE CampaignId IN (SELECT Id FROM @camps);
 DELETE FROM DndDb.dbo.CampaignJournalEntry WHERE CampaignId IN (SELECT Id FROM @camps);
 DELETE N FROM DndDb.dbo.SessionNotice AS N JOIN DndDb.dbo.CampaignSession AS S ON N.SessionId = S.Id WHERE S.CampaignId IN (SELECT Id FROM @camps);
+DELETE R FROM DndDb.dbo.RollResult AS R JOIN DndDb.dbo.RollRequest AS Q ON R.RequestId = Q.Id JOIN DndDb.dbo.CampaignSession AS S ON Q.SessionId = S.Id WHERE S.CampaignId IN (SELECT Id FROM @camps);
+DELETE Q FROM DndDb.dbo.RollRequest AS Q JOIN DndDb.dbo.CampaignSession AS S ON Q.SessionId = S.Id WHERE S.CampaignId IN (SELECT Id FROM @camps);
+DELETE X FROM DndDb.dbo.CombatCondition AS X JOIN DndDb.dbo.Combatant AS C ON X.CombatantId = C.Id JOIN DndDb.dbo.Encounter AS E ON C.EncounterId = E.Id JOIN DndDb.dbo.CampaignSession AS S ON E.SessionId = S.Id WHERE S.CampaignId IN (SELECT Id FROM @camps);
 DELETE E FROM DndDb.dbo.SessionEvent AS E JOIN DndDb.dbo.CampaignSession AS S ON E.SessionId = S.Id WHERE S.CampaignId IN (SELECT Id FROM @camps);
 DELETE A FROM DndDb.dbo.SessionAttendee AS A JOIN DndDb.dbo.CampaignSession AS S ON A.SessionId = S.Id WHERE S.CampaignId IN (SELECT Id FROM @camps);
 DELETE C FROM DndDb.dbo.Combatant AS C JOIN DndDb.dbo.Encounter AS E ON C.EncounterId = E.Id JOIN DndDb.dbo.CampaignSession AS S ON E.SessionId = S.Id WHERE S.CampaignId IN (SELECT Id FROM @camps);
@@ -180,6 +183,9 @@ DELETE X FROM DndDb.dbo.InventoryItemSection AS X JOIN DndDb.dbo.Inventory AS I 
 DELETE FROM DndDb.dbo.Inventory WHERE CampaignId IN (SELECT Id FROM @camps);
 DELETE M FROM DndDb.dbo.PreparedMonster AS M JOIN DndDb.dbo.PreparedEncounter AS P ON M.PreparedEncounterId = P.Id WHERE P.CampaignId IN (SELECT Id FROM @camps);
 DELETE FROM DndDb.dbo.PreparedEncounter WHERE CampaignId IN (SELECT Id FROM @camps);
+DELETE X FROM DndDb.dbo.NpcSection AS X JOIN DndDb.dbo.Npc AS N ON X.NpcId = N.Id WHERE N.CampaignId IN (SELECT Id FROM @camps);
+DELETE FROM DndDb.dbo.Npc WHERE CampaignId IN (SELECT Id FROM @camps);
+DELETE FROM DndDb.dbo.PartyFund WHERE CampaignId IN (SELECT Id FROM @camps);
 DELETE FROM DndDb.dbo.CampaignName WHERE Id IN (SELECT Id FROM @camps);
 
 -- The user's characters (including those in other people's campaigns), as DeleteCharacter does.
@@ -187,6 +193,9 @@ UPDATE DndDb.dbo.Inventory SET PlayerId = NULL WHERE PlayerId IN (SELECT Id FROM
 DELETE FROM DndDb.dbo.CharacterBuild WHERE CharacterId IN (SELECT Id FROM @chars);
 DELETE FROM DndDb.dbo.CharacterSheet WHERE CharacterId IN (SELECT Id FROM @chars);
 DELETE FROM DndDb.dbo.SessionNotice WHERE CharacterId IN (SELECT Id FROM @chars);
+DELETE FROM DndDb.dbo.RollResult WHERE CharacterId IN (SELECT Id FROM @chars);
+UPDATE DndDb.dbo.RollRequest SET CharacterId = NULL, Closed = 1 WHERE CharacterId IN (SELECT Id FROM @chars);
+DELETE X FROM DndDb.dbo.CombatCondition AS X JOIN DndDb.dbo.Combatant AS C ON X.CombatantId = C.Id WHERE C.CharacterId IN (SELECT Id FROM @chars);
 DELETE FROM DndDb.dbo.SessionAttendee WHERE CharacterId IN (SELECT Id FROM @chars);
 DELETE FROM DndDb.dbo.Combatant WHERE CharacterId IN (SELECT Id FROM @chars);
 DELETE FROM DndDb.dbo.PlayerCharacterName WHERE Id IN (SELECT Id FROM @chars);
@@ -198,6 +207,11 @@ DELETE FROM DndDb.dbo.CampaignJournalEntry WHERE AuthorUserId = @u;
 UPDATE I SET UserId = C.UserId FROM DndDb.dbo.Inventory AS I JOIN DndDb.dbo.CampaignName AS C ON I.CampaignId = C.Id WHERE I.UserId = @u;
 DELETE X FROM DndDb.dbo.InventoryItemSection AS X JOIN DndDb.dbo.Inventory AS I ON X.ItemId = I.Id WHERE I.UserId = @u;
 DELETE FROM DndDb.dbo.Inventory WHERE UserId = @u;
+-- Their monster library.
+DELETE A FROM DndDb.dbo.MonsterAttack AS A JOIN DndDb.dbo.Monster AS M ON A.MonsterId = M.Id WHERE M.UserId = @u;
+UPDATE DndDb.dbo.PreparedMonster SET MonsterId = NULL WHERE MonsterId IN (SELECT Id FROM DndDb.dbo.Monster WHERE UserId = @u);
+UPDATE DndDb.dbo.Npc SET StatMonsterId = NULL WHERE StatMonsterId IN (SELECT Id FROM DndDb.dbo.Monster WHERE UserId = @u);
+DELETE FROM DndDb.dbo.Monster WHERE UserId = @u;
 
 -- The account itself.
 DELETE FROM DndDb.dbo.UserEmail WHERE userId = @u;

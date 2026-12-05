@@ -369,12 +369,15 @@ namespace DndServer.Controllers
                 response.Message = "Invalid user";
                 return BadRequest(response);
             }
+            var giver = sessionSql.HolderName(request.ItemId);
             response.Success = inventoryService.GiveToCharacter(request);
             if (!response.Success)
             {
                 response.Message = "You can only give items your character holds, to someone in the same campaign";
                 return StatusCode(StatusCodes.Status403Forbidden, response);
             }
+            // At a live session the receiver gets a pop-up and the GM sees it in the log.
+            if (giver != null) sessionSql.NotifyGift(request.ItemId, giver, request.UserId);
             response.Message = "item given";
             return Ok(response);
         }

@@ -253,6 +253,9 @@ WHERE CampaignId = @campaignId";
   DELETE FROM DndDb.dbo.CampaignRoomCode WHERE CampaignId = @CampaignID;
   DELETE FROM DndDb.dbo.CampaignJournalEntry WHERE CampaignId = @CampaignId;
   DELETE N FROM DndDb.dbo.SessionNotice AS N JOIN DndDb.dbo.CampaignSession AS S ON N.SessionId = S.Id WHERE S.CampaignId = @CampaignId;
+  DELETE R FROM DndDb.dbo.RollResult AS R JOIN DndDb.dbo.RollRequest AS Q ON R.RequestId = Q.Id JOIN DndDb.dbo.CampaignSession AS S ON Q.SessionId = S.Id WHERE S.CampaignId = @CampaignId;
+  DELETE Q FROM DndDb.dbo.RollRequest AS Q JOIN DndDb.dbo.CampaignSession AS S ON Q.SessionId = S.Id WHERE S.CampaignId = @CampaignId;
+  DELETE X FROM DndDb.dbo.CombatCondition AS X JOIN DndDb.dbo.Combatant AS C ON X.CombatantId = C.Id JOIN DndDb.dbo.Encounter AS E ON C.EncounterId = E.Id JOIN DndDb.dbo.CampaignSession AS S ON E.SessionId = S.Id WHERE S.CampaignId = @CampaignId;
   DELETE E FROM DndDb.dbo.SessionEvent AS E JOIN DndDb.dbo.CampaignSession AS S ON E.SessionId = S.Id WHERE S.CampaignId = @CampaignId;
   DELETE A FROM DndDb.dbo.SessionAttendee AS A JOIN DndDb.dbo.CampaignSession AS S ON A.SessionId = S.Id WHERE S.CampaignId = @CampaignId;
   DELETE C FROM DndDb.dbo.Combatant AS C JOIN DndDb.dbo.Encounter AS E ON C.EncounterId = E.Id JOIN DndDb.dbo.CampaignSession AS S ON E.SessionId = S.Id WHERE S.CampaignId = @CampaignId;
@@ -264,6 +267,7 @@ WHERE CampaignId = @campaignId";
   DELETE FROM DndDb.dbo.PreparedEncounter WHERE CampaignId = @CampaignId;
   DELETE X FROM DndDb.dbo.NpcSection AS X JOIN DndDb.dbo.Npc AS N ON X.NpcId = N.Id WHERE N.CampaignId = @CampaignId;
   DELETE FROM DndDb.dbo.Npc WHERE CampaignId = @CampaignId;
+  DELETE FROM DndDb.dbo.PartyFund WHERE CampaignId = @CampaignId;
   DELETE FROM DndDb.dbo.CampaignName WHERE Id = @CampaignId;
   COMMIT;";
 

@@ -78,9 +78,10 @@ WHERE S.Id = @sessionId";
             try
             {
                 using var conn = Open();
+                var seenSince = NowMs() - OnlineWindowMs;
                 using (var cmd = new SqlCommand(@"SELECT P.Id, P.UserId, P.CharacterName,
     ISNULL(CS.ClassName, ''), ISNULL(CS.Level, 1), ISNULL(CS.CurrentHp, 0), ISNULL(CS.MaxHp, 0), ISNULL(CS.TempHp, 0),
-    ISNULL(CS.ArmorClass, 10), ISNULL(CS.Conditions, '')
+    ISNULL(CS.ArmorClass, 10), ISNULL(CS.Conditions, ''), CASE WHEN A.LastSeenTime >= @since THEN 1 ELSE 0 END, A.DeathSuccesses, A.DeathFailures
 FROM DndDb.dbo.SessionAttendee AS A
 JOIN DndDb.dbo.PlayerCharacterName AS P ON A.CharacterId = P.Id
 LEFT JOIN DndDb.dbo.CharacterSheet AS CS ON CS.CharacterId = P.Id
@@ -88,6 +89,7 @@ WHERE A.SessionId = @sessionId
 ORDER BY P.CharacterName", conn))
                 {
                     cmd.Parameters.Add("@sessionId", SqlDbType.Int).Value = session.Id;
+                    cmd.Parameters.Add("@since", SqlDbType.BigInt).Value = seenSince;
                     using var r = cmd.ExecuteReader();
                     while (r.Read())
                     {
@@ -95,7 +97,8 @@ ORDER BY P.CharacterName", conn))
                         {
                             CharacterId = r.GetInt32(0), OwnerUserId = r.GetInt32(1), Name = r.GetString(2), ClassName = r.GetString(3),
                             Level = r.GetInt32(4), CurrentHp = r.GetInt32(5), MaxHp = r.GetInt32(6), TempHp = r.GetInt32(7),
-                            ArmorClass = r.GetInt32(8), Conditions = CharacterSheetSql.SplitConditions(r.GetString(9))
+                            ArmorClass = r.GetInt32(8), Conditions = CharacterSheetSql.SplitConditions(r.GetString(9)),
+                            Online = r.GetInt32(10) == 1, DeathSuccesses = r.GetByte(11), DeathFailures = r.GetByte(12)
                         });
                     }
                 }
@@ -108,7 +111,8 @@ ORDER BY P.CharacterName", conn))
                 {
                     // Players see an unidentified item by its shown name (#176); the GM sees the real one.
                     using var cmd = new SqlCommand($@"SELECT I.Id, I.PlayerId, {(response.IsDm ? "I.ItemName" : PlayerItemName)}, I.ItemType,
-    (SELECT COUNT(*) FROM DndDb.dbo.InventoryItemSection AS X WHERE X.ItemId = I.Id AND X.IsRevealed = 0)
+    (SELECT COUNT(*) FROM DndDb.dbo.InventoryItemSection AS X WHERE X.ItemId = I.Id AND X.IsRevealed = 0),
+    I.Category, I.Quantity, I.Charges, I.MaxCharges, I.UseEffect, I.UseRoll
 FROM DndDb.dbo.Inventory AS I
 WHERE I.CampaignId = @campaignId AND I.PlayerId IN ({string.Join(",", holders.Keys)}) ORDER BY I.ItemName", conn);
                     cmd.Parameters.Add("@campaignId", SqlDbType.Int).Value = session.CampaignId;
@@ -118,21 +122,25 @@ WHERE I.CampaignId = @campaignId AND I.PlayerId IN ({string.Join(",", holders.Ke
                         holders[r.GetInt32(1)].Items.Add(new SessionItem
                         {
                             Id = r.GetInt32(0), Name = r.GetString(2), ItemType = r.GetByte(3),
-                            SectionCount = response.IsDm ? r.GetInt32(4) : 0
+                            SectionCount = response.IsDm ? r.GetInt32(4) : 0,
+                            Category = r.IsDBNull(5) ? null : r.GetByte(5), Quantity = r.GetInt32(6),
+                            Charges = r.IsDBNull(7) ? null : r.GetInt32(7), MaxCharges = r.IsDBNull(8) ? null : r.GetInt32(8),
+                            UseEffect = r.GetByte(9), UseRoll = r.IsDBNull(10) ? null : r.GetString(10)
                         });
                     }
                 }
 
                 if (response.IsDm)
                 {
-                    using (var cmd = new SqlCommand(@"SELECT TOP (200) Id, Kind, Text, CreatedTime, Round FROM DndDb.dbo.SessionEvent
-WHERE SessionId = @sessionId ORDER BY Id DESC", conn))
+                    using (var cmd = new SqlCommand(@"SELECT TOP (200) Id, Kind, Text, CreatedTime, Round,
+    CASE WHEN Id = (SELECT MAX(Id) FROM DndDb.dbo.SessionEvent WHERE SessionId = @sessionId AND UndoJson IS NOT NULL) THEN 1 ELSE 0 END
+FROM DndDb.dbo.SessionEvent WHERE SessionId = @sessionId ORDER BY Id DESC", conn))
                     {
                         cmd.Parameters.Add("@sessionId", SqlDbType.Int).Value = session.Id;
                         using var r = cmd.ExecuteReader();
                         while (r.Read())
                         {
-                            response.Events.Add(new SessionEvent { Id = r.GetInt32(0), Kind = r.GetByte(1), Text = r.GetString(2), CreatedTime = r.GetInt64(3), Round = r.IsDBNull(4) ? null : r.GetInt32(4) });
+                            response.Events.Add(new SessionEvent { Id = r.GetInt32(0), Kind = r.GetByte(1), Text = r.GetString(2), CreatedTime = r.GetInt64(3), Round = r.IsDBNull(4) ? null : r.GetInt32(4), CanUndo = r.GetInt32(5) == 1 });
                         }
                     }
                     using (var cmd = new SqlCommand(@"SELECT I.Id, I.ItemName, I.ItemType,
@@ -154,7 +162,7 @@ ORDER BY CASE WHEN P.Name IS NULL THEN 1 ELSE 0 END, P.Name, I.ItemName", conn))
 
                 response.Encounter = ReadEncounter(conn, session.Id, response.IsDm);
 
-                using (var cmd = new SqlCommand(@"SELECT N.Id, N.CharacterId, N.Title, N.Body FROM DndDb.dbo.SessionNotice AS N
+                using (var cmd = new SqlCommand(@"SELECT N.Id, N.CharacterId, N.Title, N.Body, N.Kind FROM DndDb.dbo.SessionNotice AS N
 JOIN DndDb.dbo.PlayerCharacterName AS P ON N.CharacterId = P.Id
 WHERE N.SessionId = @sessionId AND N.Seen = 0 AND P.UserId = @userId ORDER BY N.Id", conn))
                 {
@@ -163,8 +171,14 @@ WHERE N.SessionId = @sessionId AND N.Seen = 0 AND P.UserId = @userId ORDER BY N.
                     using var r = cmd.ExecuteReader();
                     while (r.Read())
                     {
-                        response.Notices.Add(new SessionNotice { Id = r.GetInt32(0), CharacterId = r.GetInt32(1), Title = r.GetString(2), Body = r.GetString(3) });
+                        response.Notices.Add(new SessionNotice { Id = r.GetInt32(0), CharacterId = r.GetInt32(1), Title = r.GetString(2), Body = r.GetString(3), Kind = r.GetByte(4) });
                     }
+                }
+                response.RollRequest = ReadRollRequest(conn, session.Id, response.IsDm, userId);
+                using (var cmd = new SqlCommand("SELECT ISNULL((SELECT Gold FROM DndDb.dbo.PartyFund WHERE CampaignId = @c), 0)", conn))
+                {
+                    cmd.Parameters.Add("@c", SqlDbType.Int).Value = session.CampaignId;
+                    response.PartyGold = Convert.ToInt32(cmd.ExecuteScalar() ?? 0);
                 }
                 return true;
             }
@@ -254,6 +268,7 @@ WHERE A.SessionId = @s AND A.CharacterId = @c AND S.Status = 1", conn);
                 using var tx = conn.BeginTransaction();
                 if (!AttendingLive(conn, tx, req.SessionId, req.CharacterId)) return "That character isn't in this live session";
                 EnsureSheet(conn, tx, req.CharacterId);
+                var before = SnapSheet(conn, tx, req.SessionId, req.CharacterId);
 
                 string name; int hp, max, temp;
                 using (var cmd = new SqlCommand(@"SELECT P.CharacterName, S.CurrentHp, S.MaxHp, S.TempHp
@@ -270,11 +285,14 @@ WHERE S.CharacterId = @c", conn, tx))
                 if (left < 0 && temp > 0) { var absorbed = Math.Min(temp, -left); temp -= absorbed; left += absorbed; }
                 hp = Math.Max(0, max > 0 ? Math.Min(max, hp + left) : hp + left);
                 SaveHp(conn, tx, req.CharacterId, hp, temp);
+                // Death saves start again whenever they drop to 0, and stop when they're back up.
+                if (hp > 0 || wasUp) ResetDeathSaves(conn, tx, req.SessionId, req.CharacterId);
 
                 var now = NowMs();
-                LogHpChange(conn, tx, req.SessionId, req.CharacterId, null, req.UserId, req.Delta, now, wasUp, hp,
-                    net => $"{name} {(net < 0 ? $"took {-net} damage" : $"healed {net}")}{(byDm ? "" : " (on their phone)")} → {hp}/{max}",
-                    $"{name} dropped to 0 HP.");
+                string Line(int net) => $"{name} {(net < 0 ? $"took {-net} damage" : $"healed {net}")}{(byDm ? "" : " (on their phone)")} → {hp}/{max}";
+                var eventId = LogHpChange(conn, tx, req.SessionId, req.CharacterId, null, req.UserId, req.Delta, now, wasUp, hp,
+                    Line, $"{name} dropped to 0 HP.", ToJson(new List<Snap> { before }));
+                if (eventId != null) Offer(eventId.Value, wasUp && hp == 0 ? $"{name} is down" : Line(MergedAmount(conn, tx, eventId.Value)));
                 Touch(conn, tx, req.SessionId, now);
                 tx.Commit();
                 return null;
@@ -293,6 +311,7 @@ WHERE S.CharacterId = @c", conn, tx))
                 using var tx = conn.BeginTransaction();
                 if (!AttendingLive(conn, tx, req.SessionId, req.CharacterId)) return "That character isn't in this live session";
                 EnsureSheet(conn, tx, req.CharacterId);
+                var before = SnapSheet(conn, tx, req.SessionId, req.CharacterId);
                 string name, stored;
                 using (var cmd = new SqlCommand(@"SELECT P.CharacterName, S.Conditions FROM DndDb.dbo.CharacterSheet AS S WITH (UPDLOCK, HOLDLOCK)
 JOIN DndDb.dbo.PlayerCharacterName AS P ON S.CharacterId = P.Id WHERE S.CharacterId = @c", conn, tx))
@@ -304,8 +323,13 @@ JOIN DndDb.dbo.PlayerCharacterName AS P ON S.CharacterId = P.Id WHERE S.Characte
                 var conditions = CharacterSheetSql.SplitConditions(stored);
                 var condition = req.Condition.Trim();
                 var has = conditions.Contains(condition, StringComparer.OrdinalIgnoreCase);
-                if (has == req.On) return null; // nothing to change
-                conditions = req.On ? conditions.Append(condition).ToList() : conditions.Where(c => !c.Equals(condition, StringComparison.OrdinalIgnoreCase)).ToList();
+                var combatantId = before.Combatant;
+                if (has == req.On)
+                {
+                    // Already on: only the number of rounds can change.
+                    if (!req.On || combatantId == null) return null;
+                }
+                if (has != req.On) conditions = req.On ? conditions.Append(condition).ToList() : conditions.Where(c => !c.Equals(condition, StringComparison.OrdinalIgnoreCase)).ToList();
                 var joined = CharacterSheetSql.JoinConditions(conditions);
                 if (joined.Length > 500) return "Too many conditions";
                 using (var cmd = new SqlCommand(@"UPDATE DndDb.dbo.CharacterSheet SET Conditions = @v, UpdateTime = @t WHERE CharacterId = @c;
@@ -316,9 +340,15 @@ UPDATE DndDb.dbo.PlayerCharacterName SET UpdateTime = @t WHERE Id = @c;", conn, 
                     cmd.Parameters.Add("@c", SqlDbType.Int).Value = req.CharacterId;
                     cmd.ExecuteNonQuery();
                 }
+                if (combatantId != null)
+                {
+                    if (req.On && req.Rounds > 0) SetTimer(conn, tx, combatantId.Value, condition, req.Rounds);
+                    else ClearTimer(conn, tx, combatantId.Value, condition);
+                }
                 var now = NowMs();
-                AddEvent(conn, tx, req.SessionId, SessionEventKind.Condition, req.CharacterId, req.UserId, null,
-                    req.On ? $"{name} is now {condition.ToLowerInvariant()}." : $"{name} is no longer {condition.ToLowerInvariant()}.", req.On, now);
+                var text = req.On ? $"{name} is now {condition.ToLowerInvariant()}{RoundsText(combatantId != null ? req.Rounds : 0)}." : $"{name} is no longer {condition.ToLowerInvariant()}.";
+                var eventId = AddEvent(conn, tx, req.SessionId, SessionEventKind.Condition, req.CharacterId, req.UserId, null, text, req.On, now, null, ToJson(new List<Snap> { before }));
+                Offer(eventId, text.TrimEnd('.'));
                 Touch(conn, tx, req.SessionId, now);
                 tx.Commit();
                 return null;
@@ -342,7 +372,7 @@ UPDATE DndDb.dbo.PlayerCharacterName SET UpdateTime = @t WHERE Id = @c;", conn, 
                 var now = NowMs();
                 Assign(conn, tx, req.ItemId, req.CharacterId);
                 var name = CharacterName(conn, tx, req.CharacterId);
-                Notify(conn, tx, req.SessionId, req.CharacterId, "You received: " + item.Value.name, item.Value.type, now);
+                Notify(conn, tx, req.SessionId, req.CharacterId, "You received: " + item.Value.name, item.Value.type, now, NoticeKind.ItemReceived);
                 AddEvent(conn, tx, req.SessionId, SessionEventKind.Item, req.CharacterId, req.UserId, null, $"{name} received the {item.Value.name}.", true, now);
                 Touch(conn, tx, req.SessionId, now);
                 tx.Commit();
@@ -377,7 +407,7 @@ JOIN DndDb.dbo.PlayerCharacterName AS P ON A.CharacterId = P.Id WHERE A.SessionI
                 {
                     var itemId = i == 0 ? req.ItemId : CopyItem(conn, tx, req.ItemId);
                     Assign(conn, tx, itemId, attendees[i].id);
-                    Notify(conn, tx, req.SessionId, attendees[i].id, "You received: " + item.Value.name, item.Value.type, now);
+                    Notify(conn, tx, req.SessionId, attendees[i].id, "You received: " + item.Value.name, item.Value.type, now, NoticeKind.ItemReceived);
                 }
                 AddEvent(conn, tx, req.SessionId, SessionEventKind.Item, null, req.UserId, null,
                     $"Everyone received a {item.Value.name} ({string.Join(", ", attendees.Select(a => a.name))}).", true, now);
@@ -411,6 +441,7 @@ WHERE A.SessionId = @s AND S.Status = 1", conn, tx))
                 foreach (var id in ids)
                 {
                     EnsureSheet(conn, tx, id);
+                    ResetDeathSaves(conn, tx, req.SessionId, id);
                     using var cmd = new SqlCommand(@"UPDATE DndDb.dbo.CharacterSheet SET CurrentHp = MaxHp, TempHp = 0, UpdateTime = @t WHERE CharacterId = @c AND MaxHp > 0;
 UPDATE DndDb.dbo.PlayerCharacterName SET UpdateTime = @t WHERE Id = @c;", conn, tx);
                     cmd.Parameters.Add("@t", SqlDbType.BigInt).Value = NextSheetTime(conn, tx, id);
@@ -487,7 +518,7 @@ WHERE X.Id = @x AND X.IsRevealed = 1", conn, tx))
                     itemName = r.GetString(3); sectionTitle = r.GetString(4); characterName = r.GetString(5);
                 }
                 var now = NowMs();
-                Notify(conn, tx, sessionId, characterId, $"Something new about {itemName}", sectionTitle, now);
+                Notify(conn, tx, sessionId, characterId, $"Something new about {itemName}", sectionTitle, now, NoticeKind.SecretRevealed);
                 AddEvent(conn, tx, sessionId, SessionEventKind.Item, characterId, dmUserId, null,
                     $"Revealed to {characterName}: {itemName}" + (sectionTitle.Length > 0 ? $" ({sectionTitle})." : "."), true, now);
                 Touch(conn, tx, sessionId, now);
@@ -543,7 +574,7 @@ LEFT JOIN DndDb.dbo.SessionAttendee AS A ON A.SessionId = S.Id WHERE S.CampaignI
                     var copyId = i == 0 ? itemId : CopyItem(conn, tx, itemId);
                     Assign(conn, tx, copyId, characters[i].id);
                     if (liveSessionId != null && attending.Contains(characters[i].id))
-                        Notify(conn, tx, liveSessionId.Value, characters[i].id, "You received: " + name, ItemTypeName(type), now);
+                        Notify(conn, tx, liveSessionId.Value, characters[i].id, "You received: " + name, ItemTypeName(type), now, NoticeKind.ItemReceived);
                 }
                 if (liveSessionId != null)
                 {
@@ -691,15 +722,16 @@ SELECT Id FROM @new;", conn, tx);
         }
 
         /// <summary>A player pop-up. For items it says only the item and its type, never that it has secret sections.</summary>
-        static void Notify(SqlConnection conn, SqlTransaction tx, int sessionId, int characterId, string title, string body, long now)
+        static int Notify(SqlConnection conn, SqlTransaction tx, int sessionId, int characterId, string title, string body, long now, int kind = NoticeKind.General)
         {
-            using var cmd = new SqlCommand(@"INSERT INTO DndDb.dbo.SessionNotice (SessionId, CharacterId, Title, Body, CreatedTime) VALUES (@s, @c, @title, @body, @now)", conn, tx);
+            using var cmd = new SqlCommand(@"INSERT INTO DndDb.dbo.SessionNotice (SessionId, CharacterId, Title, Body, CreatedTime, Kind) OUTPUT INSERTED.Id VALUES (@s, @c, @title, @body, @now, @kind)", conn, tx);
+            cmd.Parameters.Add("@kind", SqlDbType.TinyInt).Value = kind;
             cmd.Parameters.Add("@s", SqlDbType.Int).Value = sessionId;
             cmd.Parameters.Add("@c", SqlDbType.Int).Value = characterId;
             cmd.Parameters.Add("@title", SqlDbType.NVarChar).Value = title.Length > 255 ? title[..255] : title;
-            cmd.Parameters.Add("@body", SqlDbType.NVarChar).Value = body;
+            cmd.Parameters.Add("@body", SqlDbType.NVarChar).Value = body.Length > 500 ? body[..500] : body;
             cmd.Parameters.Add("@now", SqlDbType.BigInt).Value = now;
-            cmd.ExecuteNonQuery();
+            return Convert.ToInt32(cmd.ExecuteScalar());
         }
 
         /// <summary>
@@ -708,9 +740,10 @@ SELECT Id FROM @new;", conn, tx);
         /// tap is the knockout line it produced, so a quick correction after a knockout still joins the hit (and removes the
         /// knockout line if the target is back above 0).
         /// </summary>
-        static void LogHpChange(SqlConnection conn, SqlTransaction tx, int sessionId, int? characterId, int? combatantId, int actorUserId,
-            int delta, long now, bool wasUp, int hpAfter, Func<int, string> line, string downText)
+        static int? LogHpChange(SqlConnection conn, SqlTransaction tx, int sessionId, int? characterId, int? combatantId, int actorUserId,
+            int delta, long now, bool wasUp, int hpAfter, Func<int, string> line, string downText, string? undo = null)
         {
+            int? eventId;
             int? mergeId = null, mergeAmount = null;
             var downIds = new List<int>();
             using (var cmd = new SqlCommand(@"SELECT Id, Kind, TargetId, TargetCombatantId, ActorUserId, Amount, LastTapTime, Round
@@ -749,6 +782,7 @@ ORDER BY Id", conn, tx))
                 upd.Parameters.Add("@t", SqlDbType.NVarChar).Value = net == 0 ? "" : line(net);
                 upd.Parameters.Add("@now", SqlDbType.BigInt).Value = now;
                 upd.ExecuteNonQuery();
+                eventId = net == 0 ? null : mergeId;
                 if (hpAfter > 0 && downIds.Count > 0)
                 {
                     using var del = new SqlCommand($"DELETE FROM DndDb.dbo.SessionEvent WHERE Id IN ({string.Join(",", downIds)})", conn, tx);
@@ -757,10 +791,19 @@ ORDER BY Id", conn, tx))
             }
             else
             {
-                AddEvent(conn, tx, sessionId, SessionEventKind.Hp, characterId, actorUserId, delta, line(delta), false, now, combatantId);
+                eventId = AddEvent(conn, tx, sessionId, SessionEventKind.Hp, characterId, actorUserId, delta, line(delta), false, now, combatantId, undo);
             }
             if (wasUp && hpAfter == 0 && (mergeId == null || downIds.Count == 0))
                 AddEvent(conn, tx, sessionId, SessionEventKind.Down, characterId, actorUserId, null, downText, true, now, combatantId);
+            return eventId;
+        }
+
+        /// <summary>The net HP change an entry records (taps merged).</summary>
+        static int MergedAmount(SqlConnection conn, SqlTransaction tx, int eventId)
+        {
+            using var cmd = new SqlCommand("SELECT ISNULL(Amount, 0) FROM DndDb.dbo.SessionEvent WHERE Id = @id", conn, tx);
+            cmd.Parameters.Add("@id", SqlDbType.Int).Value = eventId;
+            return Convert.ToInt32(cmd.ExecuteScalar() ?? 0);
         }
 
         /// <summary>The active fight's round (0 while rolling initiative), or null outside combat.</summary>
@@ -772,12 +815,14 @@ ORDER BY Id", conn, tx))
             return v == null || v == DBNull.Value ? null : Convert.ToInt32(v);
         }
 
-        static void AddEvent(SqlConnection conn, SqlTransaction tx, int sessionId, int kind, int? targetId, int actorUserId, int? amount, string text, bool inRecap, long now, int? combatantId = null)
+        static int AddEvent(SqlConnection conn, SqlTransaction tx, int sessionId, int kind, int? targetId, int actorUserId, int? amount, string text, bool inRecap, long now, int? combatantId = null, string? undo = null)
         {
             // Every entry records the combat round it happened in (null outside combat), for the combat log.
-            using var cmd = new SqlCommand(@"INSERT INTO DndDb.dbo.SessionEvent (SessionId, Kind, TargetId, ActorUserId, Amount, Text, InRecap, CreatedTime, LastTapTime, TargetCombatantId, Round)
+            using var cmd = new SqlCommand(@"INSERT INTO DndDb.dbo.SessionEvent (SessionId, Kind, TargetId, ActorUserId, Amount, Text, InRecap, CreatedTime, LastTapTime, TargetCombatantId, Round, UndoJson)
+OUTPUT INSERTED.Id
 VALUES (@s, @k, @target, @actor, @amount, @text, @recap, @now, @now, @combatant,
-    (SELECT CASE Status WHEN 2 THEN Round ELSE 0 END FROM DndDb.dbo.Encounter WHERE SessionId = @s AND Status IN (1, 2)))", conn, tx);
+    (SELECT CASE Status WHEN 2 THEN Round ELSE 0 END FROM DndDb.dbo.Encounter WHERE SessionId = @s AND Status IN (1, 2)), @undo)", conn, tx);
+            cmd.Parameters.Add("@undo", SqlDbType.NVarChar).Value = (object?)undo ?? DBNull.Value;
             cmd.Parameters.Add("@combatant", SqlDbType.Int).Value = (object?)combatantId ?? DBNull.Value;
             cmd.Parameters.Add("@s", SqlDbType.Int).Value = sessionId;
             cmd.Parameters.Add("@k", SqlDbType.TinyInt).Value = kind;
@@ -787,7 +832,7 @@ VALUES (@s, @k, @target, @actor, @amount, @text, @recap, @now, @now, @combatant,
             cmd.Parameters.Add("@text", SqlDbType.NVarChar).Value = text.Length > 500 ? text[..500] : text;
             cmd.Parameters.Add("@recap", SqlDbType.Bit).Value = inRecap;
             cmd.Parameters.Add("@now", SqlDbType.BigInt).Value = now;
-            cmd.ExecuteNonQuery();
+            return Convert.ToInt32(cmd.ExecuteScalar());
         }
 
         static void Touch(SqlConnection conn, SqlTransaction tx, int sessionId, long now)
