@@ -52,7 +52,9 @@ class ScreenshotTest {
         fakeServerForTests = Interceptor { chain ->
             val path = chain.request().url().encodedPath()
             val file = answers.entries.firstOrNull { path.contains(it.key) }?.value
+            // A session start time of 0 in a fixture means "42 minutes ago", so the header's clock reads 0:42.
             val body = file?.let { javaClass.getResource("/screenshots/$it")!!.readText() }
+                ?.replace("\"startedTime\": 0", "\"startedTime\": ${System.currentTimeMillis() - 42 * 60_000}")
             Response.Builder().request(chain.request()).protocol(Protocol.HTTP_1_1)
                 .code(if (body == null) 404 else 200).message("")
                 .body(ResponseBody.create(MediaType.parse("application/json"), body ?: "{}")).build()

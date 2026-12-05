@@ -1,5 +1,16 @@
 package com.tudorEnterprises.bagofholding.ui.screens
 
+import androidx.compose.runtime.produceState
+import androidx.compose.material3.Snackbar
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.border
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.shape.RoundedCornerShape
+import com.tudorEnterprises.bagofholding.constants.characterSheetRoute
+import com.tudorEnterprises.bagofholding.ui.components.CanvasIcons
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -108,8 +119,10 @@ fun LiveSessionDmScreen(navController: NavController, campaignId: Int) {
         var state by remember { mutableStateOf<LiveSessionState?>(null) }
         var failures by remember { mutableIntStateOf(0) }
         var selectedId by remember { mutableStateOf<Int?>(null) }
-        var amount by remember { mutableIntStateOf(5) }
-        var tab by remember { mutableIntStateOf(0) }
+        var tab by remember { mutableStateOf(GmTab.Table) }
+        var hpTarget by remember { mutableStateOf<HpTarget?>(null) }
+        var conditionTarget by remember { mutableStateOf<HpTarget?>(null) }
+        var logOpen by remember { mutableStateOf(false) }
         var confirmEnd by remember { mutableStateOf(false) }
         var confirmRest by remember { mutableStateOf(false) }
         var recap by remember { mutableStateOf<EndSessionResponse?>(null) }
@@ -117,7 +130,7 @@ fun LiveSessionDmScreen(navController: NavController, campaignId: Int) {
         var recapBody by remember { mutableStateOf("") }
         var recapNotes by remember { mutableStateOf("") }
         var endedNumber by remember { mutableStateOf<Int?>(null) }
-        var selectedMonsterId by remember { mutableStateOf<Int?>(null) }
+        var selectedCombatantId by remember { mutableStateOf<Int?>(null) }
         var monsterForm by remember { mutableStateOf<String?>(null) } // "start" or "add"
         var endCombatOpen by remember { mutableStateOf(false) }
         var preparedChoices by remember { mutableStateOf<List<PreparedEncounter>?>(null) }
@@ -194,44 +207,39 @@ fun LiveSessionDmScreen(navController: NavController, campaignId: Int) {
         val loot = state?.loot.orEmpty()
         val encounter = state?.encounter
         val offline = failures >= 2
+        val fighting = encounter?.isFighting == true
+        val selected = attendees.firstOrNull { it.characterId == selectedId } ?: attendees.firstOrNull()
+        val combatants = encounter?.combatants.orEmpty()
+        val selectedCombatant = combatants.firstOrNull { it.id == selectedCombatantId }
+            ?: combatants.firstOrNull { it.id == encounter?.currentCombatantId } ?: combatants.firstOrNull()
+
+        // The header's clock ticks over each minute between refreshes.
+        val now by produceState(System.currentTimeMillis()) {
+            while (true) { delay(15_000); value = System.currentTimeMillis() }
+        }
 
         Scaffold(
-            snackbarHost = { SnackbarHost(snackbar) }
-        ) { innerPadding ->
-            Column(Modifier.padding(innerPadding).fillMaxSize()) {
-                Row(
-                    Modifier.fillMaxWidth().background(AppColors.Card).padding(horizontal = 12.dp, vertical = 10.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    HeaderIconButton(Icons.AutoMirrored.Filled.ArrowBack, "Back", { navController.navigateUp() })
-                    Spacer(Modifier.width(10.dp))
-                    if (session != null) ConnectionPill(offline, Modifier.padding(end = 10.dp))
-                    Column(Modifier.weight(1f)) {
-                        Text(
-                            (if (recap != null) "Session recap" else session?.campaignName ?: "Live session").uppercase(),
-                            style = HeadingStyle.copy(fontSize = 18.sp)
-                        )
-                        MutedText(
-                            when {
-                                recap != null -> "Save it to the journal for the party"
-                                session != null -> "Session ${session.sessionNumber}"
-                                state == null -> "Connecting…"
-                                else -> "No live session"
-                            }
-                        )
-                    }
-                    if (session != null) {
-                        OutlinedButton(
-                            onClick = { confirmEnd = true },
-                            border = BorderStroke(1.dp, AppColors.Outline),
-                            colors = ButtonDefaults.outlinedButtonColors(contentColor = AppColors.Text)
-                        ) { Text("End session") }
+            containerColor = AppColors.Background,
+            snackbarHost = {
+                SnackbarHost(snackbar) { data ->
+                    // The canvas's light toast, with Undo in dark red.
+                    Snackbar(data, containerColor = AppColors.Parchment, contentColor = AppColors.Background, actionColor = AppColors.InkRed, dismissActionContentColor = AppColors.InkMuted)
+                }
+            },
+            bottomBar = {
+                if (session != null && recap == null) {
+                    GmSessionBar(tab, fighting = encounter != null) { t ->
+                        if (t == GmTab.Tools) navController.navigate(gmToolsRoute("items", campaignId)) else tab = t
                     }
                 }
-                if (offline && session != null) OfflineBanner("Reconnecting…", "What you see may be out of date. Changes you make now won't reach the players until you're back online.")
-
+            }
+        ) { innerPadding ->
+            Column(Modifier.padding(innerPadding).fillMaxSize()) {
                 val draft = recap
                 if (draft != null) {
+                    Column(Modifier.padding(start = 20.dp, end = 20.dp, top = 16.dp)) {
+                        GmSessionHeader("Session recap", "Save it to the journal for the party", dot = null)
+                    }
                     LiveColumn(Modifier.fillMaxSize()) {
                         recapContent(
                             draft = draft,
@@ -244,10 +252,10 @@ fun LiveSessionDmScreen(navController: NavController, campaignId: Int) {
                                 scope.launch {
                                     val journal = JournalHttp(context)
                                     val date = LocalDate.now().toString()
-                                    val now = Instant.now().epochSecond
-                                    val error = journal.createEntry(campaignId, recapTitle.trim(), recapBody, date, true, now)
+                                    val nowSeconds = Instant.now().epochSecond
+                                    val error = journal.createEntry(campaignId, recapTitle.trim(), recapBody, date, true, nowSeconds)
                                         ?: recapNotes.takeIf { it.isNotBlank() }?.let {
-                                            journal.createEntry(campaignId, "${recapTitle.trim()} · GM notes".take(255), it, date, false, now)
+                                            journal.createEntry(campaignId, "${recapTitle.trim()} · GM notes".take(255), it, date, false, nowSeconds)
                                         }
                                     if (error == null) { recap = null; navController.popBackStack() } else snackbar.showSnackbar(error)
                                 }
@@ -255,131 +263,191 @@ fun LiveSessionDmScreen(navController: NavController, campaignId: Int) {
                         )
                     }
                 } else if (session == null) {
-                    if (state != null) {
-                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        GmSessionHeader("Live session", if (state == null) "Connecting…" else "No live session", dot = null)
+                        if (state != null) {
                             EmptyState("This campaign has no live session. Start one from the campaign screen.")
                             SecondaryButton("Back to the campaign", onClick = { navController.popBackStack() })
                         }
                     }
                 } else {
-                    BoxWithConstraints(Modifier.fillMaxSize()) {
-                        val wide = maxWidth >= 600.dp
-                        val table: LazyListScope.() -> Unit = {
-                            tableSection(
-                                state = state,
-                                onSelect = { selectedId = it.characterId },
-                                onAskRoll = { askRoll = ASK_EVERYONE },
-                                onCloseRoll = { run { http.closeRoll(it) } },
-                                onNpcs = { npcsOpen = true; scope.launch { loadNpcs() } },
-                                onLongRest = { confirmRest = true }
-                            )
+                    val tablePane: @Composable (Modifier) -> Unit = { modifier ->
+                        Column(modifier) {
+                            Column(
+                                Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 10.dp),
+                                verticalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                val clock = LiveSessionLogic.clockText(session.startedTime, now)
+                                GmSessionHeader(
+                                    "Session ${session.sessionNumber}",
+                                    LiveSessionLogic.sessionStatusText(clock, attendees.count { it.online }, attendees.size, offline),
+                                    dot = if (offline) AppColors.GoldLight else AppColors.LiveBright,
+                                ) {
+                                    OutlineAction("End session", { confirmEnd = true }, color = AppColors.Warning, border = AppColors.Outline)
+                                }
+                                if (offline) GmOfflineNote()
+                                PartyGrid(attendees, selected?.characterId) { selectedId = it.characterId }
+                                TableActions(
+                                    onLog = { logOpen = true },
+                                    onRest = { confirmRest = true },
+                                    onNpcs = { npcsOpen = true; scope.launch { loadNpcs() } },
+                                )
+                                if (selected != null) {
+                                    SelectedCharacterPanel(
+                                        a = selected,
+                                        roll = state?.rollRequest,
+                                        onOpenSheet = { navController.navigate(characterSheetRoute(selected.characterId, selected.name, canEdit = false)) },
+                                        onDamage = { hpTarget = HpTarget(characterId = selected.characterId, heal = false) },
+                                        onHeal = { hpTarget = HpTarget(characterId = selected.characterId, heal = true) },
+                                        onCondition = { conditionTarget = HpTarget(characterId = selected.characterId) },
+                                        onAskRoll = { askRoll = selected.characterId },
+                                        onCloseRoll = { run { http.closeRoll(it) } },
+                                        onOpenItem = { item ->
+                                            // The item screen has the reveal switches; Back returns here and the session keeps running.
+                                            navController.navigate(inventoryItemRoute(item.id, UserRole.DUNGEON_MASTER.role, campaignId, selected.characterId))
+                                        },
+                                    )
+                                } else {
+                                    EmptyState("Nobody at the table yet.")
+                                }
+                            }
+                            Box(Modifier.padding(start = 20.dp, end = 20.dp, bottom = 14.dp)) {
+                                when {
+                                    encounter == null -> GoldAction("Start combat", { startCombat() }, icon = CanvasIcons.Sword)
+                                    else -> GoldAction(
+                                        if (encounter.isRolling) "Back to initiative" else "Back to combat · round ${encounter.round}",
+                                        { tab = GmTab.Combat }, icon = CanvasIcons.Sword
+                                    )
+                                }
+                            }
                         }
-                        val lootList: LazyListScope.() -> Unit = {
-                            lootSection(loot, attendees, state?.partyGold ?: 0,
-                                onGive = { item, who -> run { http.giveItem(it, item.id, who.characterId) } },
-                                onGiveAll = { item -> run { http.giveItemToAll(it, item.id) } },
-                                onCoins = { gold, ids, fund -> run { http.giveCoins(it, gold, ids, fund) } })
-                        }
-                        // Combat, with the log underneath it so a paused fight can be picked back up.
-                        val combatAndLog: LazyListScope.() -> Unit = {
-                            dmCombatSection(
-                                encounter = encounter,
-                                rollHp = rollHp,
-                                onRollHp = { rollHp = it },
-                                onStart = { startCombat() },
-                                onAddMonsters = { openMonsterForm("add") },
-                                onSetInitiative = { c, value -> run { http.setInitiative(it, c.id, value) } },
-                                onRollForMonsters = { run { http.rollForMonsters(it) } },
-                                onBegin = { run { http.beginCombat(it, rollHp) } },
-                                onNextTurn = { run { http.nextTurn(it) } },
-                                onPreviousTurn = { run { http.previousTurn(it) } },
-                                onEndCombat = { endCombatOpen = true },
-                                onQuickHp = { c, d ->
-                                    if (c.isMonster) run { http.adjustMonsterHp(it, c.id, d) }
-                                    else c.characterId?.let { id -> run { http.adjustHp(it, id, d) } }
-                                },
-                                onSelect = { c -> if (c.isMonster) selectedMonsterId = c.id else selectedId = c.characterId },
-                            )
-                            logSection(state, onUndo = { e -> run { http.undo(it, e.id) } })
-                        }
-                        if (wide) {
-                            Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                                LiveColumn(Modifier.weight(1.1f)) { table(); lootList() }
-                                LiveColumn(Modifier.weight(1f)) { combatAndLog() }
+                    }
+                    val combatPane: @Composable (Modifier) -> Unit = { modifier ->
+                        val fight = encounter
+                        if (fight != null && fight.isFighting) {
+                            Column(modifier.padding(start = 20.dp, end = 20.dp, top = 18.dp, bottom = 14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                GmSessionHeader("Combat · Round ${fight.round}", session.campaignName.orEmpty(), dot = null) {
+                                    CombatHeaderActions(onAdd = { openMonsterForm("add") }, onEnd = { endCombatOpen = true })
+                                }
+                                if (offline) GmOfflineNote()
+                                LazyColumn(Modifier.fillMaxWidth().heightIn(max = 262.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    items(combatants, key = { "c" + it.id }) { c ->
+                                        CombatRow(c, isTurn = c.id == fight.currentCombatantId, isSelected = c.id == selectedCombatant?.id) { selectedCombatantId = c.id }
+                                    }
+                                }
+                                if (selectedCombatant != null) {
+                                    CombatantPanel(
+                                        c = selectedCombatant,
+                                        onHp = { hpTarget = HpTarget(characterId = selectedCombatant.characterId.takeIf { !selectedCombatant.isMonster }, combatantId = selectedCombatant.id, heal = null) },
+                                        onCondition = { conditionTarget = HpTarget(characterId = selectedCombatant.characterId.takeIf { !selectedCombatant.isMonster }, combatantId = selectedCombatant.id) },
+                                        onRemove = { selectedCombatantId = null; run { http.removeCombatant(it, selectedCombatant.id) } },
+                                        onRevealName = { run { http.revealCombatantName(it, selectedCombatant.id) } },
+                                        onDecideFate = { fateLater = fateLater - selectedCombatant.id },
+                                        modifier = Modifier.weight(1f),
+                                    )
+                                } else Spacer(Modifier.weight(1f))
+                                TurnBar(onPrevious = { run { http.previousTurn(it) } }, onNext = { run { http.nextTurn(it) } })
                             }
                         } else {
-                            Column(Modifier.fillMaxSize()) {
-                                TabRow(
-                                    selectedTabIndex = tab,
-                                    containerColor = AppColors.Background,
-                                    contentColor = AppColors.Gold,
-                                    indicator = { positions ->
-                                        if (tab < positions.size) TabRowDefaults.SecondaryIndicator(Modifier.tabIndicatorOffset(positions[tab]), color = AppColors.Gold)
-                                    },
-                                    divider = { HorizontalDivider(color = AppColors.Border) }
-                                ) {
-                                    listOf("Table", "Combat", "Loot").forEachIndexed { i, label ->
-                                        val fighting = i == 1 && encounter != null
-                                        Tab(
-                                            selected = tab == i,
-                                            onClick = { tab = i },
-                                            selectedContentColor = AppColors.Gold,
-                                            unselectedContentColor = AppColors.Muted,
-                                            text = { Text(if (fighting) "$label •" else label, fontWeight = FontWeight.SemiBold) }
-                                        )
-                                    }
+                            // No fight yet, or rolling initiative.
+                            Column(modifier) {
+                                Column(Modifier.padding(start = 20.dp, end = 20.dp, top = 18.dp)) {
+                                    GmSessionHeader(
+                                        if (fight == null) "Combat" else "Roll initiative",
+                                        if (fight == null) "No fight under way" else "${session.campaignName.orEmpty()} · players roll on their phones",
+                                        dot = null
+                                    )
                                 }
                                 LiveColumn(Modifier.weight(1f)) {
-                                    when (tab) {
-                                        0 -> table()
-                                        1 -> combatAndLog()
-                                        else -> lootList()
-                                    }
+                                    dmCombatSection(
+                                        encounter = fight,
+                                        rollHp = rollHp,
+                                        onRollHp = { rollHp = it },
+                                        onStart = { startCombat() },
+                                        onAddMonsters = { openMonsterForm("add") },
+                                        onSetInitiative = { c, value -> run { http.setInitiative(it, c.id, value) } },
+                                        onRollForMonsters = { run { http.rollForMonsters(it) } },
+                                        onBegin = { run { http.beginCombat(it, rollHp) } },
+                                        onSelect = { c -> selectedCombatantId = c.id },
+                                    )
                                 }
                             }
+                        }
+                    }
+                    val lootPane: @Composable (Modifier) -> Unit = { modifier ->
+                        Column(modifier) {
+                            Column(Modifier.padding(start = 20.dp, end = 20.dp, top = 16.dp)) {
+                                GmSessionHeader("Loot", "Give items and coins to the party", dot = null)
+                            }
+                            LiveColumn(Modifier.weight(1f)) {
+                                lootSection(loot, attendees, state?.partyGold ?: 0,
+                                    onGive = { item, who -> run { http.giveItem(it, item.id, who.characterId) } },
+                                    onGiveAll = { item -> run { http.giveItemToAll(it, item.id) } },
+                                    onCoins = { gold, ids, fund -> run { http.giveCoins(it, gold, ids, fund) } })
+                            }
+                        }
+                    }
+                    BoxWithConstraints(Modifier.fillMaxSize()) {
+                        if (maxWidth >= 600.dp) {
+                            // Tablet: the table (or loot) beside the fight.
+                            Row(Modifier.fillMaxSize()) {
+                                if (tab == GmTab.Loot) lootPane(Modifier.weight(1f).fillMaxHeight()) else tablePane(Modifier.weight(1f).fillMaxHeight())
+                                Box(Modifier.width(1.dp).fillMaxHeight().background(AppColors.Border))
+                                combatPane(Modifier.weight(1f).fillMaxHeight())
+                            }
+                        } else when (tab) {
+                            GmTab.Combat -> combatPane(Modifier.fillMaxSize())
+                            GmTab.Loot -> lootPane(Modifier.fillMaxSize())
+                            else -> tablePane(Modifier.fillMaxSize())
                         }
                     }
                 }
             }
         }
 
-        val selected = attendees.firstOrNull { it.characterId == selectedId }
-        if (selected != null && session != null) {
-            ModalBottomSheet(onDismissRequest = { selectedId = null }, containerColor = AppColors.Card) {
-                AttendeeActions(
-                    attendee = selected,
-                    loot = loot,
-                    amount = amount,
-                    inCombat = encounter?.isFighting == true,
-                    conditionRounds = encounter?.combatants.orEmpty().firstOrNull { it.characterId == selected.characterId }?.conditionRounds,
-                    onAmount = { amount = it },
-                    onHp = { delta -> run { http.adjustHp(it, selected.characterId, delta) } },
-                    onCondition = { condition, on, rounds -> run { http.setCondition(it, selected.characterId, condition, on, rounds) } },
-                    onAskRoll = { selectedId = null; askRoll = selected.characterId },
-                    onGive = { item -> run { http.giveItem(it, item.id, selected.characterId) } },
-                    onOpenItem = { item ->
-                        // The item screen has the reveal switches; Back returns here and the session keeps running.
-                        selectedId = null
-                        navController.navigate(inventoryItemRoute(item.id, UserRole.DUNGEON_MASTER.role, campaignId, selected.characterId))
-                    }
+        hpTarget?.let { t ->
+            val who = attendees.firstOrNull { it.characterId == t.characterId }
+            val c = combatants.firstOrNull { it.id == t.combatantId }
+            val name = who?.name ?: c?.let { it.realName ?: it.name }
+            if (name != null && session != null) {
+                HpSheet(
+                    name = name,
+                    current = who?.currentHp ?: c?.hp ?: 0,
+                    max = who?.maxHp ?: c?.maxHp ?: 0,
+                    heal = t.heal,
+                    onApply = { delta ->
+                        hpTarget = null
+                        when {
+                            t.characterId != null -> run { http.adjustHp(it, t.characterId, delta) }
+                            c != null -> run { http.adjustMonsterHp(it, c.id, delta) }
+                        }
+                    },
+                    onDismiss = { hpTarget = null },
                 )
-            }
+            } else hpTarget = null
         }
 
-        val monster = encounter?.combatants.orEmpty().firstOrNull { it.id == selectedMonsterId && it.isMonster }
-        if (monster != null && session != null) {
-            ModalBottomSheet(onDismissRequest = { selectedMonsterId = null }, containerColor = AppColors.Card) {
-                CombatantActions(
-                    c = monster,
-                    amount = amount,
-                    onAmount = { amount = it },
-                    onHp = { delta -> run { http.adjustMonsterHp(it, monster.id, delta) } },
-                    onCondition = { condition, on, rounds -> run { http.setMonsterCondition(it, monster.id, condition, on, rounds) } },
-                    onRevealName = { run { http.revealCombatantName(it, monster.id) } },
-                    onRemove = { selectedMonsterId = null; run { http.removeCombatant(it, monster.id) } },
-                    onDecideFate = { fateLater = fateLater - monster.id }
+        conditionTarget?.let { t ->
+            val who = attendees.firstOrNull { it.characterId == t.characterId }
+            val c = combatants.firstOrNull { it.id == t.combatantId } ?: combatants.firstOrNull { t.characterId != null && it.characterId == t.characterId }
+            val name = who?.name ?: c?.let { it.realName ?: it.name }
+            if (name != null && session != null) {
+                ConditionsSheet(
+                    name = name,
+                    conditions = who?.conditions ?: c?.conditions,
+                    rounds = c?.conditionRounds,
+                    inCombat = fighting,
+                    onCondition = { condition, on, rounds ->
+                        if (t.characterId != null) run { http.setCondition(it, t.characterId, condition, on, rounds) }
+                        else if (c != null) run { http.setMonsterCondition(it, c.id, condition, on, rounds) }
+                    },
+                    onDismiss = { conditionTarget = null },
                 )
-            }
+            } else conditionTarget = null
+        }
+
+        if (logOpen && session != null) {
+            SessionLogSheet(state?.events.orEmpty(), onUndo = { e -> run { http.undo(it, e.id) } }, onDismiss = { logOpen = false })
         }
 
         // An NPC at 0 HP: ask what happened, unless the GM chose to decide later.
@@ -397,7 +465,7 @@ fun LiveSessionDmScreen(navController: NavController, campaignId: Int) {
                 attendees = attendees,
                 preselected = who.takeIf { it != ASK_EVERYONE },
                 onDismiss = { askRoll = null },
-                onSend = { characterId, kind, ability, dc -> askRoll = null; tab = 0; run { http.requestRoll(it, characterId, kind, ability, dc) } }
+                onSend = { characterId, kind, ability, dc -> askRoll = null; tab = GmTab.Table; run { http.requestRoll(it, characterId, kind, ability, dc) } }
             )
         }
 
@@ -411,7 +479,7 @@ fun LiveSessionDmScreen(navController: NavController, campaignId: Int) {
                 onRevealSection = { n, sectionId -> npcAction(n, 3, sectionId) },
                 onAddToCombat = { n ->
                     npcsOpen = false
-                    tab = 1
+                    tab = GmTab.Combat
                     val m = NewMonster(n.name, n.currentHp.coerceAtLeast(1), n.armorClass, n.initiativeBonus, 1, npcId = n.id)
                     if (encounter != null) run { http.addMonsters(it, listOf(m)) } else run { http.startEncounter(it, listOf(m)) }
                 },
@@ -422,7 +490,7 @@ fun LiveSessionDmScreen(navController: NavController, campaignId: Int) {
         preparedChoices?.let { choices ->
             StartCombatChooser(
                 encounters = choices,
-                onPrepared = { e -> preparedChoices = null; tab = 1; run { http.startEncounter(it, emptyList(), e.id) } },
+                onPrepared = { e -> preparedChoices = null; tab = GmTab.Combat; run { http.startEncounter(it, emptyList(), e.id) } },
                 onCustom = { preparedChoices = null; openMonsterForm("start") },
                 onDismiss = { preparedChoices = null }
             )
@@ -439,7 +507,7 @@ fun LiveSessionDmScreen(navController: NavController, campaignId: Int) {
                 onDismiss = { monsterForm = null },
                 onConfirm = { monsters ->
                     monsterForm = null
-                    if (mode == "start") { tab = 1; run { http.startEncounter(it, monsters) } }
+                    if (mode == "start") { tab = GmTab.Combat; run { http.startEncounter(it, monsters) } }
                     else run { http.addMonsters(it, monsters) }
                 }
             )
@@ -449,8 +517,8 @@ fun LiveSessionDmScreen(navController: NavController, campaignId: Int) {
             EndCombatSheet(
                 encounter = encounter,
                 lootCount = loot.size,
-                onEndToLoot = { endCombatOpen = false; tab = 2; run { http.endCombat(it) } },
-                onEnd = { endCombatOpen = false; tab = 0; run { http.endCombat(it) } },
+                onEndToLoot = { endCombatOpen = false; tab = GmTab.Loot; run { http.endCombat(it) } },
+                onEnd = { endCombatOpen = false; tab = GmTab.Table; run { http.endCombat(it) } },
                 onDismiss = { endCombatOpen = false }
             )
         }
@@ -522,26 +590,18 @@ private fun LazyListScope.sectionTitle(text: String) {
     item { SectionHeader(text) }
 }
 
-/** The table: any open roll, the party, and the GM's table actions. */
-@OptIn(ExperimentalLayoutApi::class)
-private fun LazyListScope.tableSection(
-    state: LiveSessionState?,
-    onSelect: (Attendee) -> Unit,
-    onAskRoll: () -> Unit,
-    onCloseRoll: () -> Unit,
-    onNpcs: () -> Unit,
-    onLongRest: () -> Unit,
-) {
-    state?.rollRequest?.let { r -> item { RollResultsCard(r, onDone = onCloseRoll) } }
-    sectionTitle("Party")
-    item { MutedText("Tap a character for damage, healing, conditions and items.") }
-    items(state?.attendees.orEmpty(), key = { "pc" + it.characterId }) { AttendeeCard(it, onClick = { onSelect(it) }) }
-    item {
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 4.dp)) {
-            SecondaryButton("Ask for a roll", onClick = onAskRoll)
-            SecondaryButton("NPCs", onClick = onNpcs)
-            SecondaryButton("Long rest", onClick = onLongRest)
-        }
+/** Who an HP or conditions sheet is for: a character at the table, a combatant in the fight, or both. [heal] null asks. */
+internal data class HpTarget(val characterId: Int? = null, val combatantId: Int? = null, val heal: Boolean? = null)
+
+/** The canvas's reconnecting note, inside the page rather than a strip across it. */
+@Composable
+internal fun GmOfflineNote() {
+    Column(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(AppColors.GoldDim).border(1.dp, AppColors.GoldLight, RoundedCornerShape(10.dp)).padding(horizontal = 12.dp, vertical = 10.dp),
+        verticalArrangement = Arrangement.spacedBy(2.dp)
+    ) {
+        Text("Reconnecting…", fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = AppColors.Text)
+        Text("Keep going. Changes you make here are saved and reach the players when you're back online.", fontSize = 13.sp, color = AppColors.Muted)
     }
 }
 
@@ -582,82 +642,5 @@ private fun LootRow(item: SessionItem, attendees: List<Attendee>, onGive: (Sessi
             }
             PrimaryButton("Give to everyone", onClick = { onGiveAll(item) }, modifier = Modifier.weight(1f))
         }
-    }
-}
-
-private fun LazyListScope.logSection(state: LiveSessionState?, onUndo: (com.tudorEnterprises.bagofholding.dataModels.SessionLogEntry) -> Unit) {
-    sectionTitle("Session log · newest first")
-    item { MutedText("Combat and session events. Only you see this.") }
-    val events = state?.events.orEmpty()
-    if (events.isEmpty()) item { EmptyState("Nothing yet.") }
-    items(events, key = { "ev" + it.id }) { e ->
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            val tag = LiveSessionLogic.roundTag(e.round)
-            if (tag.isNotEmpty()) Text(tag, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = AppColors.Gold, modifier = Modifier.width(48.dp).padding(top = 2.dp))
-            BodyText(e.text, Modifier.weight(1f))
-            if (e.canUndo) TextButton(onClick = { onUndo(e) }) { Text("Undo", color = AppColors.GoldLight) }
-        }
-    }
-    item { Box(Modifier.padding(bottom = 16.dp)) }
-}
-
-/** Quick actions for one character: damage/heal, conditions (timed in a fight), asking them to roll, and items. */
-@Composable
-internal fun AttendeeActions(
-    attendee: Attendee,
-    loot: List<SessionItem>,
-    amount: Int,
-    inCombat: Boolean,
-    conditionRounds: Map<String, Int>?,
-    onAmount: (Int) -> Unit,
-    onHp: (Int) -> Unit,
-    onCondition: (String, Boolean, Int) -> Unit,
-    onAskRoll: () -> Unit,
-    onGive: (SessionItem) -> Unit,
-    onOpenItem: (SessionItem) -> Unit = {}
-) {
-    LazyColumn(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        item {
-            Column {
-                Text(attendee.name.uppercase(), style = HeadingStyle.copy(fontSize = 20.sp))
-                MutedText(
-                    "Lvl ${attendee.level} ${attendee.className.orEmpty()} · AC ${attendee.armorClass} · " +
-                        LiveSessionLogic.hpText(attendee.currentHp, attendee.maxHp, attendee.tempHp)
-                )
-                HpBar(attendee.currentHp, attendee.maxHp, Modifier.padding(vertical = 6.dp))
-                if (attendee.isDown) {
-                    Text("Down · rolling death saves", color = AppColors.Warning, fontWeight = FontWeight.SemiBold)
-                    MutedText(LiveSessionLogic.savesText(attendee.deathSuccesses, attendee.deathFailures) + " · Any healing brings them back up.")
-                }
-                if (!attendee.online) MutedText("Offline · their phone catches up when it's back")
-            }
-        }
-        item { AmountPad(amount, onAmount, onHp) }
-        item { ConditionPicker(attendee.conditions, conditionRounds, inCombat, onCondition) }
-        item { SecondaryButton("Ask ${attendee.name} for a roll", onClick = onAskRoll) }
-        item { SectionHeader("Items they hold") }
-        val held = attendee.items.orEmpty()
-        if (held.isEmpty()) item { EmptyState("Nothing yet. Give items from the Loot tab.") }
-        items(held, key = { "held" + it.id }) { item ->
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    BodyText(item.name)
-                    MutedText(listOf(LiveSessionLogic.heldItemLabel(item.itemType, item.sectionCount), LiveSessionLogic.itemBadge(item)).filter { it.isNotBlank() }.joinToString(" · "))
-                }
-                TextButton(onClick = { onOpenItem(item) }) { Text(if (item.sectionCount > 0) "Open to reveal" else "Open") }
-            }
-        }
-        item { SectionHeader("Give an item") }
-        if (loot.isEmpty()) item { EmptyState("No unassigned items.") }
-        items(loot, key = { "give" + it.id }) { item ->
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    BodyText(item.name)
-                    MutedText(LiveSessionLogic.lootLabel(item.itemType, item.sectionCount))
-                }
-                TextButton(onClick = { onGive(item) }) { Text("Give") }
-            }
-        }
-        item { Box(Modifier.padding(bottom = 24.dp)) }
     }
 }

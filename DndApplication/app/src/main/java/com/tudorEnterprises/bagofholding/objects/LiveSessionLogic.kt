@@ -361,6 +361,76 @@ object LiveSessionLogic {
         return npcs.filter { n -> listOf(n.name, n.shownName, n.role, n.location).any { it.orEmpty().contains(q, ignoreCase = true) } }
     }
 
+    // ---------- GM table and combat layout ----------
+
+    /** How long the session has run, as the GM's header shows it: "0:42", "2:05". Empty before it has a start time. */
+    fun clockText(startMs: Long, nowMs: Long): String {
+        if (startMs <= 0) return ""
+        val minutes = ((nowMs - startMs).coerceAtLeast(0)) / 60_000
+        return "${minutes / 60}:" + (minutes % 60).toString().padStart(2, '0')
+    }
+
+    /** "Live · 0:42 · 4 of 4 connected", or "Offline · 0:42" while the GM's own app can't reach the server. */
+    fun sessionStatusText(clock: String, online: Int, total: Int, selfOffline: Boolean): String {
+        val parts = mutableListOf(if (selfOffline) "Offline" else "Live")
+        if (clock.isNotEmpty()) parts += clock
+        if (!selfOffline && total > 0) parts += "$online of $total connected"
+        return parts.joinToString(" · ")
+    }
+
+    /** Conditions that help the creature, shown in blue rather than the warning colour. */
+    val GOOD_CONDITIONS = setOf("blessed", "inspired", "invisible")
+
+    enum class ConditionTone { NONE, GOOD, BAD }
+
+    /** NONE with no conditions, BAD if any of them hinders, otherwise GOOD. */
+    fun conditionTone(conditions: List<String>?): ConditionTone = when {
+        conditions.isNullOrEmpty() -> ConditionTone.NONE
+        conditions.any { it.lowercase() !in GOOD_CONDITIONS } -> ConditionTone.BAD
+        else -> ConditionTone.GOOD
+    }
+
+    /** A party tile's condition line: "Blessed", "Poisoned · Prone", or "No conditions". */
+    fun tileConditions(conditions: List<String>?): String =
+        conditions.orEmpty().joinToString(" · ").ifEmpty { "No conditions" }
+
+    /**
+     * The line under a name in the initiative list: their fate once out, death saves while down, else the first
+     * condition with its rounds ("Blessed · 3 rounds left") and how many more, or "No conditions".
+     */
+    fun combatRowStatus(c: CombatantState): String {
+        Fate.fromValue(c.fate)?.let { return it.label }
+        if (!c.isMonster && c.maxHp > 0 && c.hp <= 0) return "Death saves ✓${c.deathSuccesses} ✗${c.deathFailures}"
+        val conditions = c.conditions.orEmpty()
+        val first = conditions.firstOrNull() ?: return "No conditions"
+        val left = c.conditionRounds.orEmpty().entries.firstOrNull { it.key.equals(first, ignoreCase = true) }?.value ?: 0
+        val timed = when {
+            left == 1 -> "$first · 1 round left"
+            left > 1 -> "$first · $left rounds left"
+            else -> first
+        }
+        return if (conditions.size > 1) "$timed · +${conditions.size - 1}" else timed
+    }
+
+    /** The HP on the right of an initiative row: "38/52", "Down", or "—" once out of the fight. */
+    fun combatRowHp(c: CombatantState): String = when {
+        c.fate != null -> "—"
+        c.maxHp > 0 && c.hp <= 0 -> "Down"
+        c.maxHp <= 0 -> c.hpStatus.orEmpty()
+        else -> "${c.hp}/${c.maxHp}"
+    }
+
+    /** "HP 38 → 33 of 52": what applying [delta] would leave them on. */
+    fun hpPreview(current: Int, max: Int, delta: Int): String {
+        val after = (current + delta).coerceIn(0, if (max > 0) max else Int.MAX_VALUE)
+        return "HP $current → $after of $max"
+    }
+
+    /** "Wizard 7 · AC 13": a party tile's second line. */
+    fun tileMeta(className: String?, level: Int, armorClass: Int): String =
+        listOf(listOf(className.orEmpty(), level.toString()).filter { it.isNotBlank() }.joinToString(" "), "AC $armorClass")
+            .filter { it.isNotBlank() }.joinToString(" · ")
+
     // ---------- recap ----------
 
     /** "3h 10m", "45m" */

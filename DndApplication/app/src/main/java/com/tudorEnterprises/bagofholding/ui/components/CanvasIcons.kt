@@ -1,0 +1,56 @@
+package com.tudorEnterprises.bagofholding.ui.components
+
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.vector.addPathNodes
+import androidx.compose.ui.unit.dp
+
+/**
+ * Line icons drawn as the design canvas draws them (24-unit grid, round 1.8-2 strokes), for the places where the
+ * Material set has nothing close: the GM's session bar and table actions. Tint them like any icon.
+ */
+object CanvasIcons {
+    /** A circle as path data, since vector paths have no circle element. */
+    private fun circle(cx: Float, cy: Float, r: Float) = "M${cx - r},$cy a$r,$r 0 1,0 ${2 * r},0 a$r,$r 0 1,0 ${-2 * r},0"
+
+    private fun icon(name: String, stroke: Float, vararg paths: String): ImageVector =
+        ImageVector.Builder(name, 24.dp, 24.dp, 24f, 24f).apply {
+            paths.forEach { d ->
+                addPath(
+                    pathData = addPathNodes(d),
+                    fill = null,
+                    stroke = SolidColor(Color.Black),
+                    strokeLineWidth = stroke,
+                    strokeLineCap = StrokeCap.Round,
+                    strokeLineJoin = StrokeJoin.Round,
+                )
+            }
+        }.build()
+
+    /** The table: one big circle with four seats around it. */
+    val Table = icon("Table", 1.8f, circle(12f, 12f, 5f), circle(12f, 3.5f, 1.5f), circle(20.5f, 12f, 1.5f), circle(12f, 20.5f, 1.5f), circle(3.5f, 12f, 1.5f))
+
+    /** A sword, for combat. */
+    val Sword = icon("Sword", 1.8f, "M14.5 3.5 20 9l-9 9-3-3 9-9 M4 20l4-4")
+
+    /** A chest, for loot. */
+    val Chest = icon("Chest", 1.8f, "M4 10h16v10H4z M4 10l2-5h12l2 5 M10 14h4")
+
+    /** Sliders, for GM tools. */
+    val Sliders = icon("Sliders", 1.8f, "M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1", circle(15f, 6f, 2f), circle(9f, 12f, 2f), circle(17f, 18f, 2f))
+
+    /** A bulleted list, for the session log. */
+    val Log = icon("Log", 2f, "M8 6h12 M8 12h12 M8 18h12 M4 6h.01 M4 12h.01 M4 18h.01")
+
+    /** A crescent moon, for a long rest. */
+    val Moon = icon("Moon", 2f, "M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z")
+
+    /** Two people, for NPCs. */
+    val People = icon("People", 2f, circle(9f, 8f, 3.5f), "M3 20c0-3.5 2.7-6 6-6s6 2.5 6 6 M16 4.5a3.5 3.5 0 0 1 0 7 M18 14c2 .8 3 2.8 3 6")
+
+    /** A plus, for adding to the fight. */
+    val Plus = icon("Plus", 2f, "M12 5v14 M5 12h14")
+}

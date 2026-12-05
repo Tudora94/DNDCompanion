@@ -20,7 +20,7 @@ Product and technical decisions made so far, with the reason, so they don't get 
 - **The damage pad has quick 1/5/10 steps plus a typed amount.** To be settled by playtesting (#132).
 - **Quick taps merge in the log:** taps on the same target by the same person within 3s (same round) are one entry; opposite taps correct it. *(#112, #113)*
 - **The end-of-session recap is the story, not the arithmetic:** session start, items, conditions, knockouts, reveals, fights, rests; not each HP change. *(#112)*
-- **The DM can use a tablet or a phone.** Tablet: party and loot beside combat and the log. Phone: tabs, with the log at the bottom of the Combat tab. *(Mockup feedback, #112/#113)*
+- **The GM can use a tablet or a phone.** Phone: a bar along the bottom for Table, Combat, Loot and Tools, as the design canvas lays it out. Tablet: the table (or loot) beside the fight. The session log opens from the table as a sheet. *(Mockup feedback, #112/#113; canvas layout, #176)*
 - **Live session mockup:** https://claude.ai/artifact/WNqrXwoiq5zD4dNk9i7LwM
 - **The app's look follows the TTRPG Companion UI Workshop canvas** (its Foundations board): plum surfaces, gold for the main action and what's selected, steel blue for allies and shared things, green for a live session, dark red for deleting; Cinzel headings and Inter body text. **Dark only:** no light theme and no Android wallpaper colours. Colours live in `ui/theme` (`AppColors`, mapped onto the Material colour scheme) and shared pieces in `ui/components`; screens use those rather than their own colours. *(Alex, #170; palette and Inter from the canvas, #176)*
 
