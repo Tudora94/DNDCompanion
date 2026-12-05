@@ -10,7 +10,7 @@ import androidx.compose.ui.unit.dp
 
 /**
  * Line icons drawn as the design canvas draws them (24-unit grid, round 1.8-2 strokes), for the places where the
- * Material set has nothing close: the GM's session bar and table actions. Tint them like any icon.
+ * Material set has nothing close: the GM's session bar and table actions, and the player's bottom bar. Tint them like any icon.
  */
 object CanvasIcons {
     /** A circle as path data, since vector paths have no circle element. */
@@ -53,4 +53,18 @@ object CanvasIcons {
 
     /** A plus, for adding to the fight. */
     val Plus = icon("Plus", 2f, "M12 5v14 M5 12h14")
+
+    // The player's bottom bar.
+
+    /** A page with lines, for the character sheet. */
+    val Sheet = icon("Sheet", 1.8f, "M5 3h11l3 3v15H5z M9 8h6 M9 12h6 M9 16h4")
+
+    /** A d20, for the dice tray. */
+    val Dice = icon("Dice", 1.8f, "M12 2 21 7v10l-9 5-9-5V7z M12 2 7.5 14h9z")
+
+    /** An open book, for the journal. */
+    val Journal = icon("Journal", 1.8f, "M4 5c3-1 5-1 8 1v14c-3-2-5-2-8-1z M20 5c-3-1-5-1-8 1v14c3-2 5-2 8-1z")
+
+    /** A table seen from the side, for the player's live session. */
+    val TableTop = icon("TableTop", 1.8f, "M4 10h16v4H4z M6 14v6 M18 14v6")
 }
