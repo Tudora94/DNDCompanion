@@ -33,6 +33,10 @@ import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -254,13 +258,53 @@ fun SecondaryButton(text: String, onClick: () -> Unit, modifier: Modifier = Modi
 
 /** A screen's title in gold Cinzel, with an optional muted line under it. */
 @Composable
-fun ScreenHeader(title: String, subtitle: String? = null, modifier: Modifier = Modifier) {
-    Column(modifier.fillMaxWidth().padding(top = 20.dp, bottom = 12.dp)) {
-        Text(title, style = HeadingStyle.copy(fontSize = 24.sp, letterSpacing = 0.5.sp, color = AppColors.Gold))
-        if (!subtitle.isNullOrBlank()) {
-            MutedText(subtitle, Modifier.padding(top = 4.dp))
+fun ScreenHeader(
+    title: String,
+    subtitle: String? = null,
+    modifier: Modifier = Modifier,
+    onBack: (() -> Unit)? = null,
+    actions: @Composable RowScope.() -> Unit = {},
+) {
+    Row(
+        modifier.fillMaxWidth().padding(top = 20.dp, bottom = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (onBack != null) {
+            HeaderIconButton(Icons.AutoMirrored.Filled.ArrowBack, "Back", onBack)
+            Spacer(Modifier.width(12.dp))
         }
+        Column(Modifier.weight(1f)) {
+            Text(
+                title,
+                style = HeadingStyle.copy(fontSize = 24.sp, letterSpacing = 0.5.sp, color = AppColors.Gold),
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+            if (!subtitle.isNullOrBlank()) {
+                MutedText(subtitle, Modifier.padding(top = 4.dp))
+            }
+        }
+        actions()
     }
+}
+
+/** A round outlined icon button for screen headers: Back, Settings and the like. */
+@Composable
+fun HeaderIconButton(icon: ImageVector, contentDescription: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    IconButton(
+        onClick = onClick,
+        modifier = modifier
+            .size(44.dp)
+            .border(1.dp, AppColors.Border, CircleShape),
+    ) {
+        Icon(icon, contentDescription = contentDescription, tint = AppColors.Text)
+    }
+}
+
+/** The gear in a screen header that opens Settings. */
+@Composable
+fun SettingsButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
+    HeaderIconButton(Icons.Filled.Settings, "Settings", onClick, modifier)
 }
 
 /** A big tappable card that leads somewhere: an icon, a title, a line of description and a chevron. */

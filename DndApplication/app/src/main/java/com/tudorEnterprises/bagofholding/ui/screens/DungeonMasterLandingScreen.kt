@@ -1,5 +1,8 @@
 package com.tudorEnterprises.bagofholding.ui.screens
 
+import com.tudorEnterprises.bagofholding.objects.PlayerContext
+import com.tudorEnterprises.bagofholding.constants.Screen
+import com.tudorEnterprises.bagofholding.ui.components.SettingsButton
 import android.content.Context
 import android.util.Log
 import androidx.compose.foundation.layout.Arrangement
@@ -32,8 +35,6 @@ import com.tudorEnterprises.bagofholding.ui.components.EmptyState
 import com.tudorEnterprises.bagofholding.ui.components.PrimaryButton
 import com.tudorEnterprises.bagofholding.ui.components.ScreenHeader
 import com.tudorEnterprises.bagofholding.ui.dialogs.CreateCampaignDialog
-import com.tudorEnterprises.bagofholding.ui.navigation.GetAppBarTopLoggedIn
-import com.tudorEnterprises.bagofholding.ui.navigation.GetBottomAppBar
 import com.tudorEnterprises.bagofholding.ui.navigation.GetCampaignButtons
 import com.tudorEnterprises.bagofholding.ui.theme.DndApplicationTheme
 import java.time.Instant
@@ -46,6 +47,9 @@ import kotlinx.coroutines.launch
 fun DMLandingScreen(navController: NavController) {
     val context = LocalContext.current
     val sql = CampaignSqlActivity(context)
+
+    // Leaving a character behind: the player nav belongs to the character that was open.
+    LaunchedEffect(Unit) { PlayerContext.clear() }
 
     DndApplicationTheme {
         var showDialog by remember { mutableStateOf(false) }
@@ -67,17 +71,13 @@ fun DMLandingScreen(navController: NavController) {
             }
         }
 
-        Scaffold(topBar = {
-            GetAppBarTopLoggedIn(navController)
-        }, bottomBar = {
-            GetBottomAppBar()
-        }) { innerPadding ->
+        Scaffold { innerPadding ->
             Column(
                 modifier = Modifier
                     .padding(innerPadding)
                     .fillMaxSize(),
             ) {
-                ScreenHeader("Your campaigns", modifier = Modifier.padding(horizontal = 16.dp))
+                ScreenHeader("Your campaigns", modifier = Modifier.padding(horizontal = 16.dp), actions = { SettingsButton(onClick = { navController.navigate(Screen.Settings.route) }) })
                 LazyColumn(
                     modifier = Modifier
                         .weight(1f)

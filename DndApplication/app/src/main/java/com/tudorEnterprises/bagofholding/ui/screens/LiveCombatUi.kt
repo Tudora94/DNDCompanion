@@ -19,7 +19,6 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -43,6 +42,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.tudorEnterprises.bagofholding.ui.components.LazyFormSheet
 import com.tudorEnterprises.bagofholding.constants.STANDARD_CONDITIONS
 import com.tudorEnterprises.bagofholding.dataModels.CombatantState
 import com.tudorEnterprises.bagofholding.dataModels.EncounterState
@@ -258,30 +258,25 @@ private fun TrackerRow(
 internal fun MonsterFormDialog(title: String, confirmLabel: String, allowEmpty: Boolean, onDismiss: () -> Unit, onConfirm: (List<NewMonster>) -> Unit) {
     var rows by remember { mutableStateOf(listOf(MonsterDraft())) }
     var error by remember { mutableStateOf<String?>(null) }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(title) },
-        text = {
-            LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                monsterRowsEditor(rows, onRows = { rows = it })
-                if (allowEmpty) item { MutedText("Leave the name blank to start with just the party.") }
-                error?.let { item { Text(it, color = AppColors.Error) } }
+    LazyFormSheet(
+        title = title,
+        onDismiss = onDismiss,
+        confirmText = confirmLabel,
+        onConfirm = {
+            val filled = rows.filter { !(allowEmpty && it.name.isBlank() && it.hp.isBlank()) }
+            val parsed = filled.map { LiveSessionLogic.parseMonster(it) }
+            val firstError = parsed.firstNotNullOfOrNull { it.second }
+            when {
+                firstError != null -> error = firstError
+                parsed.isEmpty() && !allowEmpty -> error = "Add at least one monster"
+                else -> onConfirm(parsed.mapNotNull { it.first })
             }
         },
-        confirmButton = {
-            Button(colors = goldButtonColors(), onClick = {
-                val filled = rows.filter { !(allowEmpty && it.name.isBlank() && it.hp.isBlank()) }
-                val parsed = filled.map { LiveSessionLogic.parseMonster(it) }
-                val firstError = parsed.firstNotNullOfOrNull { it.second }
-                when {
-                    firstError != null -> error = firstError
-                    parsed.isEmpty() && !allowEmpty -> error = "Add at least one monster"
-                    else -> onConfirm(parsed.mapNotNull { it.first })
-                }
-            }) { Text(confirmLabel) }
-        },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } }
-    )
+    ) {
+        monsterRowsEditor(rows, onRows = { rows = it })
+        if (allowEmpty) item { MutedText("Leave the name blank to start with just the party.") }
+        error?.let { item { Text(it, color = AppColors.Error) } }
+    }
 }
 
 /** Editable monster rows (name, HP, AC, initiative bonus, how many), shared by the combat form and encounter prep. */

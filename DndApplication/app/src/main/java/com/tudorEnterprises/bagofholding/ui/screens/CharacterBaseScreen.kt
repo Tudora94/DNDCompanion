@@ -1,5 +1,7 @@
 package com.tudorEnterprises.bagofholding.ui.screens
 
+import com.tudorEnterprises.bagofholding.objects.PlayerSeat
+import com.tudorEnterprises.bagofholding.objects.PlayerContext
 import android.content.Context
 import android.util.Log
 import androidx.compose.foundation.layout.Arrangement
@@ -50,8 +52,6 @@ import com.tudorEnterprises.bagofholding.ui.components.NavCard
 import com.tudorEnterprises.bagofholding.ui.components.PrimaryButton
 import com.tudorEnterprises.bagofholding.ui.components.ScreenHeader
 import com.tudorEnterprises.bagofholding.ui.dialogs.JoinCampaignDialog
-import com.tudorEnterprises.bagofholding.ui.navigation.GetAppBarTopLoggedIn
-import com.tudorEnterprises.bagofholding.ui.navigation.GetBottomAppBar
 import com.tudorEnterprises.bagofholding.ui.theme.AppColors
 import com.tudorEnterprises.bagofholding.ui.theme.DndApplicationTheme
 import com.tudorEnterprises.bagofholding.ui.theme.HeadingStyle
@@ -75,10 +75,14 @@ fun GetCharacterBaseScreen(navController: NavController, characterId: Int) {
     val character by characterSql.getCharacterByIdFlow(characterId)
         .collectAsStateWithLifecycle(initialValue = CharacterNameData(characterName = "", syncCharacterId = 0, userId = 0, updateTime = 0, campaignId = null))
 
-    Scaffold(
-        topBar = { GetAppBarTopLoggedIn(navController) },
-        bottomBar = { GetBottomAppBar() }
-    ) { innerPadding ->
+    // Remember which character is open, for the Sheet / Table / Journal nav on the screens below this one.
+    LaunchedEffect(character) {
+        if (character.syncCharacterId == characterId) {
+            PlayerContext.open(PlayerSeat(characterId, character.characterName, character.campaignId, character.campaignName))
+        }
+    }
+
+    Scaffold { innerPadding ->
         val campaignId = character.campaignId
         if (campaignId != null) {
             // Check every few seconds whether the GM has started a session with this character at the table.
@@ -98,7 +102,7 @@ fun GetCharacterBaseScreen(navController: NavController, characterId: Int) {
                 .padding(horizontal = 16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            ScreenHeader(character.characterName)
+            ScreenHeader(character.characterName, onBack = { navController.navigateUp() })
 
             if (campaignId != null && liveInCampaign) {
                 AppCard(selected = true, modifier = Modifier.fillMaxWidth()) {

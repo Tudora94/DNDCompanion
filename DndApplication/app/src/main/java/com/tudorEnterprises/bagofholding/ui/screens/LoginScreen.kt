@@ -41,7 +41,6 @@ import com.tudorEnterprises.bagofholding.ui.components.MutedText
 import com.tudorEnterprises.bagofholding.ui.components.PrimaryButton
 import com.tudorEnterprises.bagofholding.ui.components.SecondaryButton
 import com.tudorEnterprises.bagofholding.ui.dialogs.LoadingDialog
-import com.tudorEnterprises.bagofholding.ui.navigation.GetBottomAppBar
 import com.tudorEnterprises.bagofholding.ui.theme.AppColors
 import com.tudorEnterprises.bagofholding.ui.theme.DndApplicationTheme
 import com.tudorEnterprises.bagofholding.ui.theme.HeadingStyle
@@ -116,9 +115,7 @@ private fun MainLoginWindow(navController: NavController, context: Context) {
     }
 
     DndApplicationTheme {
-        Scaffold(bottomBar = {
-            GetBottomAppBar()
-        }) { innerPadding ->
+        Scaffold { innerPadding ->
             Column(
                 modifier = Modifier
                     .padding(innerPadding)

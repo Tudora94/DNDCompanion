@@ -1,5 +1,9 @@
 package com.tudorEnterprises.bagofholding.ui.screens
 
+import com.tudorEnterprises.bagofholding.objects.PlayerContext
+import androidx.compose.runtime.LaunchedEffect
+import com.tudorEnterprises.bagofholding.constants.Screen
+import com.tudorEnterprises.bagofholding.ui.components.SettingsButton
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -19,18 +23,15 @@ import androidx.navigation.compose.rememberNavController
 import com.tudorEnterprises.bagofholding.constants.Buttons
 import com.tudorEnterprises.bagofholding.ui.components.NavCard
 import com.tudorEnterprises.bagofholding.ui.components.ScreenHeader
-import com.tudorEnterprises.bagofholding.ui.navigation.GetAppBarTopLoggedIn
-import com.tudorEnterprises.bagofholding.ui.navigation.GetBottomAppBar
 import com.tudorEnterprises.bagofholding.ui.theme.DndApplicationTheme
 
 @Composable
 fun DmOrPlayerScreen(navController: NavController) {
+    // Leaving a character behind: the player nav belongs to the character that was open.
+    LaunchedEffect(Unit) { PlayerContext.clear() }
+
     DndApplicationTheme {
-        Scaffold(topBar = {
-            GetAppBarTopLoggedIn(navController)
-        }, bottomBar = {
-            GetBottomAppBar()
-        }) { innerPadding ->
+        Scaffold { innerPadding ->
             Column(
                 modifier = Modifier
                     .padding(innerPadding)
@@ -39,7 +40,7 @@ fun DmOrPlayerScreen(navController: NavController) {
                     .padding(horizontal = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                ScreenHeader("Who's playing?", "You can switch any time from here.")
+                ScreenHeader("Who's playing?", "You can switch any time from Settings.", actions = { SettingsButton(onClick = { navController.navigate(Screen.Settings.route) }) })
                 NavCard(
                     title = Buttons.Player.buttonText,
                     description = "Your characters, their sheets and items, and joining a live session.",

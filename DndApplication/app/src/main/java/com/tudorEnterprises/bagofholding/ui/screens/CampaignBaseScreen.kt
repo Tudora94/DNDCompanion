@@ -17,7 +17,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Build
 import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.ShoppingCart
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CheckboxDefaults
@@ -43,6 +42,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
 import androidx.navigation.compose.rememberNavController
+import com.tudorEnterprises.bagofholding.ui.components.FormSheet
 import com.tudorEnterprises.bagofholding.constants.Screen
 import com.tudorEnterprises.bagofholding.constants.UserRole
 import com.tudorEnterprises.bagofholding.constants.campaignJournalRoute
@@ -64,9 +64,6 @@ import com.tudorEnterprises.bagofholding.ui.components.NavCard
 import com.tudorEnterprises.bagofholding.ui.components.PrimaryButton
 import com.tudorEnterprises.bagofholding.ui.components.ScreenHeader
 import com.tudorEnterprises.bagofholding.ui.components.SectionHeader
-import com.tudorEnterprises.bagofholding.ui.components.goldButtonColors
-import com.tudorEnterprises.bagofholding.ui.navigation.GetAppBarTopLoggedIn
-import com.tudorEnterprises.bagofholding.ui.navigation.GetBottomAppBar
 import com.tudorEnterprises.bagofholding.ui.theme.AppColors
 import com.tudorEnterprises.bagofholding.ui.theme.DndApplicationTheme
 import com.tudorEnterprises.bagofholding.ui.theme.HeadingStyle
@@ -111,10 +108,7 @@ fun GetCampaignBaseScreen(navController: NavController, campaignId: Int) {
             }
         }
 
-        Scaffold(
-            topBar = { GetAppBarTopLoggedIn(navController) },
-            bottomBar = { GetBottomAppBar() }
-        ) { innerPadding ->
+        Scaffold { innerPadding ->
             Column(
                 modifier = Modifier
                     .padding(innerPadding)
@@ -123,7 +117,7 @@ fun GetCampaignBaseScreen(navController: NavController, campaignId: Int) {
                     .padding(horizontal = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                ScreenHeader(campaign.campaignName)
+                ScreenHeader(campaign.campaignName, onBack = { navController.navigateUp() })
 
                 AppCard(selected = liveSessionId != null, modifier = Modifier.fillMaxWidth()) {
                     if (liveSessionId != null) {
@@ -228,34 +222,30 @@ private fun StartSessionDialog(
     onStart: (List<Int>) -> Unit
 ) {
     var chosen by remember(characters) { mutableStateOf(characters.mapNotNull { it.playerId }.toSet()) }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text("Who's at the table?") },
-        text = {
-            Column {
-                if (characters.isEmpty()) BodyText("No characters have joined this campaign yet. Share a room code first.")
-                characters.forEach { c ->
-                    val id = c.playerId ?: return@forEach
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier.fillMaxWidth().clickable { chosen = if (id in chosen) chosen - id else chosen + id }
-                    ) {
-                        Checkbox(
-                            checked = id in chosen,
-                            onCheckedChange = { chosen = if (it) chosen + id else chosen - id },
-                            colors = CheckboxDefaults.colors(checkedColor = AppColors.Gold, checkmarkColor = AppColors.OnGold),
-                        )
-                        Text(c.characterName.orEmpty())
-                    }
-                }
-                if (error != null) Text(error, color = AppColors.Error)
+    FormSheet(
+        title = "Who's at the table?",
+        onDismiss = onDismiss,
+        confirmText = "Start session",
+        onConfirm = { onStart(chosen.toList()) },
+        confirmEnabled = chosen.isNotEmpty(),
+    ) {
+        if (characters.isEmpty()) BodyText("No characters have joined this campaign yet. Share a room code first.")
+        characters.forEach { c ->
+            val id = c.playerId ?: return@forEach
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.fillMaxWidth().clickable { chosen = if (id in chosen) chosen - id else chosen + id }
+            ) {
+                Checkbox(
+                    checked = id in chosen,
+                    onCheckedChange = { chosen = if (it) chosen + id else chosen - id },
+                    colors = CheckboxDefaults.colors(checkedColor = AppColors.Gold, checkmarkColor = AppColors.OnGold),
+                )
+                Text(c.characterName.orEmpty())
             }
-        },
-        confirmButton = {
-            Button(onClick = { onStart(chosen.toList()) }, enabled = chosen.isNotEmpty(), colors = goldButtonColors()) { Text("Start session") }
-        },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } }
-    )
+        }
+        if (error != null) Text(error, color = AppColors.Error)
+    }
 }
 
 /** One party member: name, level and class, an HP bar, HP and AC, and any conditions. Tapping opens their sheet. */

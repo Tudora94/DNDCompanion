@@ -38,8 +38,6 @@ import com.tudorEnterprises.bagofholding.ui.components.EmptyState
 import com.tudorEnterprises.bagofholding.ui.components.PrimaryButton
 import com.tudorEnterprises.bagofholding.ui.components.ScreenHeader
 import com.tudorEnterprises.bagofholding.ui.dialogs.CreateInventoryItemDialog
-import com.tudorEnterprises.bagofholding.ui.navigation.GetAppBarTopLoggedIn
-import com.tudorEnterprises.bagofholding.ui.navigation.GetBottomAppBar
 import com.tudorEnterprises.bagofholding.ui.navigation.GetInventoryButton
 import com.tudorEnterprises.bagofholding.ui.theme.DndApplicationTheme
 import java.time.Instant
@@ -101,17 +99,14 @@ fun GetCampaignInventoryScreen(
             }
         }
 
-        Scaffold(
-            topBar = { GetAppBarTopLoggedIn(navController) },
-            bottomBar = { GetBottomAppBar() }
-        ) {innerPadding ->
+        Scaffold { innerPadding ->
             Column(
                 modifier = Modifier
                     .padding(innerPadding)
                     .fillMaxWidth()
                     .fillMaxHeight(),
             ) {
-                ScreenHeader("Inventory", subtitle = name, modifier = Modifier.padding(horizontal = 16.dp))
+                ScreenHeader("Inventory", subtitle = name, modifier = Modifier.padding(horizontal = 16.dp), onBack = { navController.navigateUp() })
 
                 LazyColumn(
                     modifier = Modifier

@@ -1,19 +1,13 @@
 package com.tudorEnterprises.bagofholding.ui.dialogs
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedTextField
@@ -30,6 +24,7 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.tudorEnterprises.bagofholding.ui.components.FormSheet
 import com.tudorEnterprises.bagofholding.constants.ItemType
 import com.tudorEnterprises.bagofholding.dataModels.requests.NewItemSection
 import com.tudorEnterprises.bagofholding.objects.InventoryItem
@@ -37,7 +32,6 @@ import com.tudorEnterprises.bagofholding.ui.components.AppChip
 import com.tudorEnterprises.bagofholding.ui.components.MutedText
 import com.tudorEnterprises.bagofholding.ui.components.SectionHeader
 import com.tudorEnterprises.bagofholding.ui.components.appFieldColors
-import com.tudorEnterprises.bagofholding.ui.components.goldButtonColors
 import com.tudorEnterprises.bagofholding.ui.theme.AppColors
 import com.tudorEnterprises.bagofholding.ui.theme.DndApplicationTheme
 
@@ -51,115 +45,85 @@ fun CreateInventoryItemDialog(
     val keyboardController = LocalSoftwareKeyboardController.current
     val focusManager = LocalFocusManager.current
 
-    AlertDialog(
-        onDismissRequest = { onDismiss() },
-        confirmButton = {
-            Button(colors = goldButtonColors(), onClick = {
-                onConfirm(inventoryItem)
-                keyboardController?.hide()
-                focusManager.clearFocus()
-                onDismiss()
-            }
-            ) {
-                Text("Create")
-            }
-        },
-        title = { Text("New inventory item") },
-        text = {
-            Box(modifier = Modifier.heightIn(max = 420.dp)) { // Limit height to enable scrolling
-                LazyColumn(
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    item {
-                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            ItemType.entries.forEach { type ->
-                                AppChip(
-                                    label = type.label,
-                                    selected = inventoryItem.itemType == type,
-                                    onClick = { inventoryItem = inventoryItem.copy(itemType = type) }
-                                )
-                            }
-                        }
-                    }
-                    item {
-                        OutlinedTextField(
-                            value = inventoryItem.name,
-                            onValueChange = {
-                                if (it.length <= 38) {
-                                    inventoryItem = inventoryItem.copy(name = it)
-                                }
-                            },
-                            label = { Text("Item name") },
-                            colors = appFieldColors(),
-                            modifier = Modifier.fillMaxWidth()
-                        )
-                    }
-                    item {
-                        OutlinedTextField(
-                            value = inventoryItem.description,
-                            onValueChange = {
-                                if (it.length <= 255) {
-                                    inventoryItem = inventoryItem.copy(description = it)
-                                }
-                            },
-                            label = { Text("Description") },
-                            colors = appFieldColors(),
-                            modifier = Modifier.fillMaxWidth()
-                        )
-                    }
-                    item {
-                        OutlinedTextField(
-                            value = inventoryItem.detail,
-                            onValueChange = { inventoryItem = inventoryItem.copy(detail = it) },
-                            label = { Text("Details") },
-                            colors = appFieldColors(),
-                            modifier = Modifier.fillMaxWidth()
-                        )
-                    }
-                    item {
-                        Column {
-                            SectionHeader("Secret sections")
-                            MutedText("Hidden from players until you reveal them from the item's page.")
-                        }
-                    }
-                    itemsIndexed(inventoryItem.sections) { index, section ->
-                        SecretSectionFields(
-                            section = section,
-                            onChange = { updated ->
-                                inventoryItem = inventoryItem.copy(
-                                    sections = inventoryItem.sections.toMutableList().also { it[index] = updated }
-                                )
-                            },
-                            onRemove = {
-                                inventoryItem = inventoryItem.copy(
-                                    sections = inventoryItem.sections.toMutableList().also { it.removeAt(index) }
-                                )
-                            }
-                        )
-                    }
-                    item {
-                        TextButton(onClick = {
-                            inventoryItem = inventoryItem.copy(sections = inventoryItem.sections + NewItemSection())
-                        }) {
-                            Text("+ Add secret section")
-                        }
-                    }
-                }
-            }
+    fun close() {
+        keyboardController?.hide()
+        focusManager.clearFocus()
+        onDismiss()
+    }
 
+    FormSheet(
+        title = "New inventory item",
+        onDismiss = { close() },
+        confirmText = "Create",
+        onConfirm = {
+            onConfirm(inventoryItem)
+            close()
         },
-        dismissButton = {
-            TextButton(onClick = {
-                keyboardController?.hide()
-                focusManager.clearFocus()
-                onDismiss()
-            }
-            ) {
-                Text("Cancel")
+        confirmEnabled = inventoryItem.name.isNotBlank(),
+    ) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            ItemType.entries.forEach { type ->
+                AppChip(
+                    label = type.label,
+                    selected = inventoryItem.itemType == type,
+                    onClick = { inventoryItem = inventoryItem.copy(itemType = type) }
+                )
             }
         }
-    )
+        OutlinedTextField(
+            value = inventoryItem.name,
+            onValueChange = {
+                if (it.length <= 38) {
+                    inventoryItem = inventoryItem.copy(name = it)
+                }
+            },
+            label = { Text("Item name") },
+            colors = appFieldColors(),
+            modifier = Modifier.fillMaxWidth()
+        )
+        OutlinedTextField(
+            value = inventoryItem.description,
+            onValueChange = {
+                if (it.length <= 255) {
+                    inventoryItem = inventoryItem.copy(description = it)
+                }
+            },
+            label = { Text("Description") },
+            colors = appFieldColors(),
+            modifier = Modifier.fillMaxWidth()
+        )
+        OutlinedTextField(
+            value = inventoryItem.detail,
+            onValueChange = { inventoryItem = inventoryItem.copy(detail = it) },
+            label = { Text("Details") },
+            colors = appFieldColors(),
+            modifier = Modifier.fillMaxWidth()
+        )
+        Column {
+            SectionHeader("Secret sections")
+            MutedText("Hidden from players until you reveal them from the item's page.")
+        }
+        inventoryItem.sections.forEachIndexed { index, section ->
+            SecretSectionFields(
+                section = section,
+                onChange = { updated ->
+                    inventoryItem = inventoryItem.copy(
+                        sections = inventoryItem.sections.toMutableList().also { it[index] = updated }
+                    )
+                },
+                onRemove = {
+                    inventoryItem = inventoryItem.copy(
+                        sections = inventoryItem.sections.toMutableList().also { it.removeAt(index) }
+                    )
+                }
+            )
+        }
+        TextButton(onClick = {
+            inventoryItem = inventoryItem.copy(sections = inventoryItem.sections + NewItemSection())
+        }) {
+            Text("+ Add secret section")
+        }
+    }
 }
 
 @Composable

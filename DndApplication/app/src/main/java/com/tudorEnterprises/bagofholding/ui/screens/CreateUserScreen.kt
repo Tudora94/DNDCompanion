@@ -31,8 +31,6 @@ import com.tudorEnterprises.bagofholding.ui.components.AppTextField
 import com.tudorEnterprises.bagofholding.ui.components.PrimaryButton
 import com.tudorEnterprises.bagofholding.ui.components.ScreenHeader
 import com.tudorEnterprises.bagofholding.ui.components.SecondaryButton
-import com.tudorEnterprises.bagofholding.ui.navigation.GetAppBarTop
-import com.tudorEnterprises.bagofholding.ui.navigation.GetBottomAppBar
 import com.tudorEnterprises.bagofholding.ui.theme.DndApplicationTheme
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -106,11 +104,7 @@ fun CreateUserScreen(navController: NavController) {
     }
 
     DndApplicationTheme {
-        Scaffold(topBar = {
-            GetAppBarTop()
-        }, bottomBar = {
-            GetBottomAppBar()
-        }) { innerPadding ->
+        Scaffold { innerPadding ->
             Column(
                 modifier = Modifier
                     .padding(innerPadding)
@@ -119,7 +113,7 @@ fun CreateUserScreen(navController: NavController) {
                     .padding(horizontal = 24.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp),
             ) {
-                ScreenHeader("Create an account")
+                ScreenHeader("Create an account", onBack = { navController.navigateUp() })
                 AppTextField(value = username, onValueChange = { username = it }, label = "Username")
                 AppTextField(value = email, onValueChange = { email = it }, label = "Email", keyboardType = KeyboardType.Email)
                 AppTextField(value = password, onValueChange = { password = it }, label = "Password", password = true)
