@@ -1,5 +1,9 @@
 package com.tudorEnterprises.bagofholding.ui.screens
 
+import com.tudorEnterprises.bagofholding.ui.components.SectionHeader
+import com.tudorEnterprises.bagofholding.ui.components.AppChip
+import com.tudorEnterprises.bagofholding.networking.GmHttp
+import com.tudorEnterprises.bagofholding.dataModels.KnownNpc
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.AlertDialog
@@ -79,9 +83,12 @@ fun CampaignJournalScreen(navController: NavController, campaignId: Int, campaig
         var message by remember { mutableStateOf<String?>(null) }
         var confirmDelete by remember { mutableStateOf<JournalEntry?>(null) }
         val snackbar = remember { SnackbarHostState() }
+        var showNpcs by remember { mutableStateOf(false) }
+        var knownNpcs by remember { mutableStateOf<List<KnownNpc>?>(null) }
 
         suspend fun refresh() {
             JournalHttp(context).getJournal(campaignId)?.let { journalSql.replaceEntries(campaignId, it) }
+            GmHttp(context).getKnownNpcs(campaignId)?.let { knownNpcs = it }
         }
 
         LaunchedEffect(campaignId) {
@@ -121,13 +128,21 @@ fun CampaignJournalScreen(navController: NavController, campaignId: Int, campaig
                         )
                     },
                 )
-                JournalEntryList(
-                    entries = entries,
-                    myUserId = myUserId,
-                    onEdit = { editing = it; message = null },
-                    onDelete = { confirmDelete = it },
-                    modifier = Modifier.weight(1f)
-                )
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) {
+                    AppChip("Entries", selected = !showNpcs, onClick = { showNpcs = false })
+                    AppChip("NPCs" + (knownNpcs?.size?.let { " ($it)" } ?: ""), selected = showNpcs, onClick = { showNpcs = true })
+                }
+                if (showNpcs) {
+                    KnownNpcList(knownNpcs, Modifier.weight(1f))
+                } else {
+                    JournalEntryList(
+                        entries = entries,
+                        myUserId = myUserId,
+                        onEdit = { editing = it; message = null },
+                        onDelete = { confirmDelete = it },
+                        modifier = Modifier.weight(1f)
+                    )
+                }
             }
         }
 
@@ -163,6 +178,31 @@ fun CampaignJournalScreen(navController: NavController, campaignId: Int, campaig
                 },
                 onDelete = if (entry.id == 0) null else { { submit { it.deleteEntry(entry.id) } } }
             )
+        }
+    }
+}
+
+/** The people the party has met: the name they know, the description and any secrets the GM has revealed. */
+@Composable
+internal fun KnownNpcList(npcs: List<KnownNpc>?, modifier: Modifier = Modifier) {
+    LazyColumn(
+        modifier = modifier.fillMaxWidth(),
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        when {
+            npcs == null -> item { MutedText("Loading…") }
+            npcs.isEmpty() -> item { EmptyState("No one yet. People the party meets show up here once the GM introduces them.") }
+        }
+        items(npcs.orEmpty(), key = { "npc" + it.id }) { npc ->
+            AppCard(modifier = Modifier.fillMaxWidth()) {
+                Text(npc.name, style = HeadingStyle.copy(fontSize = 17.sp))
+                if (!npc.description.isNullOrBlank()) BodyText(npc.description)
+                npc.sections.orEmpty().forEach { section ->
+                    SectionHeader(section.title)
+                    BodyText(section.body)
+                }
+            }
         }
     }
 }

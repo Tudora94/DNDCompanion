@@ -2,6 +2,7 @@ package com.tudorEnterprises.bagofholding.ui.dialogs
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
@@ -53,6 +54,10 @@ fun ItemFormSheet(
     onConfirm: (item: InventoryItem, saveToLibrary: Boolean) -> Unit,
     initial: InventoryItem? = null,
     offerLibrary: Boolean = true,
+    /** Editing a library item: copies already in campaigns don't change. */
+    isLibrary: Boolean = false,
+    /** Extra content at the end, such as a library item's campaign and delete actions. */
+    extra: @Composable ColumnScope.() -> Unit = {},
 ) {
     val isEdit = initial != null
     var item by remember { mutableStateOf(initial ?: InventoryItem()) }
@@ -87,9 +92,12 @@ fun ItemFormSheet(
                     onCheckedChange = { saveToLibrary = it },
                 )
             }
+        } else if (isLibrary) {
+            MutedText("Changes apply to copies you add from now on. Copies already in a campaign stay as they are.")
         } else {
             MutedText("Changes show for whoever holds this item. Secret sections stay as they are; manage them on the item's page.")
         }
+        extra()
     }
 }
 

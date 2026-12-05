@@ -44,7 +44,11 @@ data class CombatantState(
     val tempHp: Int = 0,
     val armorClass: Int = 0,
     val hpStatus: String? = "",
-    val conditions: List<String>? = emptyList()
+    val conditions: List<String>? = emptyList(),
+    /** GM only: the real name while players see [name] as a cover name. */
+    val realName: String? = null,
+    /** GM only: the NPC this is, if any. */
+    val npcId: Int? = null,
 ) {
     val isMonster get() = kind == 1
 }

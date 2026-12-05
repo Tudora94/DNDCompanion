@@ -1,5 +1,6 @@
 package com.tudorEnterprises.bagofholding.navigation
 
+import com.tudorEnterprises.bagofholding.ui.screens.gm.GmToolsScreen
 import androidx.compose.runtime.Composable
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
@@ -91,6 +92,17 @@ fun NavigationController() {
                 navController = navController,
                 campaignId = backStackEntry.arguments?.getInt("campaignId") ?: 0,
                 campaignName = backStackEntry.arguments?.getString("name") ?: ""
+            )
+        }
+        composable(route = Screen.GmTools.route + "?tab={tab}&campaignId={campaignId}",
+            arguments = listOf(
+                navArgument("tab") { type = NavType.StringType; defaultValue = "items" },
+                navArgument("campaignId") { type = NavType.IntType; defaultValue = 0 }
+            )) { backStackEntry ->
+            GmToolsScreen(
+                navController = navController,
+                initialTab = backStackEntry.arguments?.getString("tab") ?: "items",
+                defaultCampaignId = backStackEntry.arguments?.getInt("campaignId") ?: 0,
             )
         }
         composable(route = Screen.CampaignJournal.route + "/{campaignId}?name={name}",

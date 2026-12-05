@@ -1,5 +1,10 @@
 package com.tudorEnterprises.bagofholding.ui.screens
 
+import com.tudorEnterprises.bagofholding.networking.GmHttp
+import com.tudorEnterprises.bagofholding.dataModels.statLine
+import com.tudorEnterprises.bagofholding.dataModels.Npc
+import com.tudorEnterprises.bagofholding.dataModels.Monster
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -77,12 +82,17 @@ fun PreparedEncountersScreen(navController: NavController, campaignId: Int, camp
     DndApplicationTheme {
         var encounters by remember { mutableStateOf<List<PreparedEncounter>?>(null) }
         var loot by remember { mutableStateOf<List<LootChoice>>(emptyList()) }
+        var npcs by remember { mutableStateOf<List<Npc>>(emptyList()) }
+        var monsters by remember { mutableStateOf<List<Monster>>(emptyList()) }
+        val gm = remember { GmHttp(context) }
         // null: no dialog; an encounter with id 0: a new one.
         var editing by remember { mutableStateOf<PreparedEncounter?>(null) }
         var confirmDelete by remember { mutableStateOf<PreparedEncounter?>(null) }
 
         suspend fun refresh() {
             http.getEncounters(campaignId)?.let { encounters = it }
+            gm.getNpcs()?.let { all -> npcs = all.filter { it.campaignId == campaignId } }
+            gm.getMonsters()?.let { monsters = it }
             // Loot can be any of the campaign's items that nobody holds yet.
             InventoryHttp(context).getItemsForCampaign(campaignId)?.let { items ->
                 loot = items.filter { it.playerId == null }.map { LootChoice(it.id, it.itemName, it.itemType) }
@@ -110,10 +120,21 @@ fun PreparedEncountersScreen(navController: NavController, campaignId: Int, camp
                 initial = e,
                 // Its own loot, plus everything else nobody holds that isn't set aside for another encounter.
                 lootChoices = loot.filter { choice -> encounters.orEmpty().none { other -> other.id != e.id && other.loot.orEmpty().any { it.itemId == choice.itemId } } },
+                npcs = npcs,
+                monsters = monsters,
                 onDismiss = { editing = null },
-                onSave = { name, notes, monsters, lootIds ->
+                onSave = { name, notes, picked, custom, lootIds ->
                     scope.launch {
-                        val error = http.save(campaignId, e.id, name, notes, monsters, lootIds)
+                        // "Save for reuse" monsters go to the library first, then the encounter uses them from there.
+                        val toSave = mutableListOf<NewMonster>()
+                        var error: String? = null
+                        for ((monster, reuse) in custom) {
+                            if (!reuse) { toSave += monster; continue }
+                            val (id, failed) = gm.saveMonster(Monster(name = monster.name, shownName = monster.shownName, hp = monster.hp, armorClass = monster.armorClass, initiativeBonus = monster.initiativeBonus))
+                            if (failed != null) { error = failed; break }
+                            toSave += monster.copy(monsterId = id)
+                        }
+                        error = error ?: http.save(campaignId, e.id, name, notes, picked + toSave, lootIds)
                         if (error == null) { editing = null; refresh() } else snackbar.showSnackbar(error)
                     }
                 }
@@ -157,6 +178,9 @@ internal fun PreparedEncounterList(encounters: List<PreparedEncounter>?, onEdit:
                     if (e.timesRun > 0) InfoChip("Run ${e.timesRun}×", color = AppColors.Muted)
                 }
                 BodyText(LiveSessionLogic.monsterSummary(e.monsters), Modifier.padding(top = 4.dp))
+                e.monsters.orEmpty().filter { !it.shownName.isNullOrBlank() }.takeIf { it.isNotEmpty() }?.let { covered ->
+                    MutedText("Players see " + covered.joinToString(", ") { "${it.name} as \"${it.shownName}\"" })
+                }
                 if (!e.loot.isNullOrEmpty()) Text("Loot: " + e.loot.joinToString(", ") { it.name }, fontSize = 13.sp, color = AppColors.Gold)
                 if (!e.notes.isNullOrBlank()) MutedText(e.notes)
                 Row {
@@ -172,12 +196,17 @@ internal fun PreparedEncounterList(encounters: List<PreparedEncounter>?, onEdit:
 private fun PreparedEncounterDialog(
     initial: PreparedEncounter,
     lootChoices: List<LootChoice>,
+    npcs: List<Npc>,
+    monsters: List<Monster>,
     onDismiss: () -> Unit,
-    onSave: (name: String, notes: String, monsters: List<NewMonster>, lootIds: List<Int>) -> Unit
+    onSave: (name: String, notes: String, picked: List<NewMonster>, custom: List<Pair<NewMonster, Boolean>>, lootIds: List<Int>) -> Unit
 ) {
     var name by remember { mutableStateOf(initial.name) }
     var notes by remember { mutableStateOf(initial.notes.orEmpty()) }
-    var rows by remember { mutableStateOf(initial.monsters.orEmpty().map(LiveSessionLogic::toDraft).ifEmpty { listOf(MonsterDraft()) }) }
+    // NPCs and library monsters are picked; custom ones are typed in rows.
+    var picked by remember { mutableStateOf(initial.monsters.orEmpty().filter(LiveSessionLogic::isLinked)) }
+    var rows by remember { mutableStateOf(initial.monsters.orEmpty().filterNot(LiveSessionLogic::isLinked).map(LiveSessionLogic::toDraft)) }
+    var choosing by remember { mutableStateOf(false) }
     var chosenLoot by remember { mutableStateOf(initial.loot.orEmpty().map { it.itemId }.toSet()) }
     var error by remember { mutableStateOf<String?>(null) }
 
@@ -186,19 +215,60 @@ private fun PreparedEncounterDialog(
         onDismiss = onDismiss,
         confirmText = "Save",
         onConfirm = {
-            val parsed = rows.filter { it.name.isNotBlank() || it.hp.isNotBlank() }.map { LiveSessionLogic.parseMonster(it) }
+            val typed = rows.filter { it.name.isNotBlank() || it.hp.isNotBlank() }
+            val parsed = typed.map { LiveSessionLogic.parseMonster(it) }
             val firstError = parsed.firstNotNullOfOrNull { it.second }
             when {
                 name.isBlank() -> error = "Give the encounter a name"
                 firstError != null -> error = firstError
-                else -> onSave(name.trim(), notes, parsed.mapNotNull { it.first }, chosenLoot.toList())
+                else -> onSave(name.trim(), notes, picked, parsed.mapIndexedNotNull { i, p -> p.first?.let { it to typed[i].saveForReuse } }, chosenLoot.toList())
             }
         },
     ) {
         item { OutlinedTextField(value = name, onValueChange = { name = it.take(100) }, label = { Text("Name (e.g. Drowned Crypt)") }, singleLine = true, colors = appFieldColors(), modifier = Modifier.fillMaxWidth()) }
         item { OutlinedTextField(value = notes, onValueChange = { notes = it }, label = { Text("Notes for you") }, minLines = 2, colors = appFieldColors(), modifier = Modifier.fillMaxWidth()) }
-        item { SectionHeader("Monsters") }
-        monsterRowsEditor(rows, onRows = { rows = it }, minRows = 0)
+        item { SectionHeader("Monsters and NPCs") }
+        itemsIndexed(picked) { i, m ->
+            AppCard(Modifier.fillMaxWidth()) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text(m.name, color = AppColors.Text, fontWeight = FontWeight.SemiBold)
+                        MutedText(pickedDetail(m, npcs))
+                    }
+                    if (m.npcId == null) {
+                        TextButton(onClick = { picked = LiveSessionLogic.changeCount(picked, i, -1) }) { Text("−", color = AppColors.Gold, fontSize = 18.sp) }
+                        Text("${m.count}", color = AppColors.Text)
+                        TextButton(onClick = { picked = LiveSessionLogic.changeCount(picked, i, 1) }, enabled = m.count < 20) { Text("+", color = AppColors.Gold, fontSize = 18.sp) }
+                    } else {
+                        TextButton(onClick = { picked = LiveSessionLogic.changeCount(picked, i, -1) }) { Text("Remove", color = AppColors.Gold) }
+                    }
+                }
+            }
+        }
+        item {
+            TextButton(onClick = { choosing = !choosing }) {
+                Text(if (choosing) "Done choosing" else "+ From your NPCs and monsters", color = AppColors.Gold)
+            }
+        }
+        if (choosing) {
+            item { SectionHeader("Your NPCs") }
+            if (npcs.isEmpty()) item { MutedText("No NPCs in this campaign yet. Add them in GM tools.") }
+            items(npcs, key = { "npc" + it.id }) { n ->
+                val added = picked.any { it.npcId == n.id }
+                PickRow(n.name, n.statLine(), if (added) "Added" else "Add", enabled = !added) {
+                    picked = LiveSessionLogic.addPicked(picked, NewMonster(n.name, n.currentHp, n.armorClass, n.initiativeBonus, 1, npcId = n.id))
+                }
+            }
+            item { SectionHeader("Your monsters") }
+            if (monsters.isEmpty()) item { MutedText("Your monster library is empty. Add monsters in GM tools, or save a custom one below for reuse.") }
+            items(monsters, key = { "mon" + it.id }) { m ->
+                PickRow(m.name, m.statLine(), "Add") {
+                    picked = LiveSessionLogic.addPicked(picked, NewMonster(m.name, m.hp, m.armorClass, m.initiativeBonus, 1, shownName = m.shownName, monsterId = m.id))
+                }
+            }
+        }
+        item { SectionHeader("Custom monsters") }
+        monsterRowsEditor(rows, onRows = { rows = it }, minRows = 0, withLibraryOptions = true)
         item { SectionHeader("Loot to hand out afterwards") }
         if (lootChoices.isEmpty()) item { MutedText("No unassigned items. Create items from the campaign's inventory first.") }
         items(lootChoices, key = { "loot" + it.itemId }) { choice ->
@@ -216,6 +286,27 @@ private fun PreparedEncounterDialog(
             }
         }
         error?.let { item { Text(it, color = AppColors.Error) } }
+    }
+}
+
+/** A picked monster's detail line: an NPC's HP now (what they'd come in on) or a library monster's stats. */
+private fun pickedDetail(m: NewMonster, npcs: List<Npc>): String {
+    val npc = m.npcId?.let { id -> npcs.firstOrNull { it.id == id } }
+    return when {
+        npc != null -> "NPC · comes in on HP ${npc.currentHp} of ${npc.maxHp}"
+        m.npcId != null -> "NPC · HP ${m.hp}"
+        else -> "From your monsters · AC ${m.armorClass} · HP ${m.hp}" + (m.shownName?.takeIf { it.isNotBlank() }?.let { " · seen as $it" } ?: "")
+    }
+}
+
+@Composable
+private fun PickRow(title: String, detail: String, action: String, enabled: Boolean = true, onClick: () -> Unit) {
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+        Column(Modifier.weight(1f)) {
+            BodyText(title)
+            MutedText(detail)
+        }
+        TextButton(onClick = onClick, enabled = enabled) { Text(action, color = if (enabled) AppColors.Gold else AppColors.Muted) }
     }
 }
 

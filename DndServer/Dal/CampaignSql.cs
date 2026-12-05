@@ -262,6 +262,8 @@ WHERE CampaignId = @campaignId";
   DELETE FROM DndDb.dbo.Inventory WHERE CampaignId = @CampaignId;
   DELETE M FROM DndDb.dbo.PreparedMonster AS M JOIN DndDb.dbo.PreparedEncounter AS P ON M.PreparedEncounterId = P.Id WHERE P.CampaignId = @CampaignId;
   DELETE FROM DndDb.dbo.PreparedEncounter WHERE CampaignId = @CampaignId;
+  DELETE X FROM DndDb.dbo.NpcSection AS X JOIN DndDb.dbo.Npc AS N ON X.NpcId = N.Id WHERE N.CampaignId = @CampaignId;
+  DELETE FROM DndDb.dbo.Npc WHERE CampaignId = @CampaignId;
   DELETE FROM DndDb.dbo.CampaignName WHERE Id = @CampaignId;
   COMMIT;";
 

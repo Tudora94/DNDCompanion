@@ -232,10 +232,12 @@ private fun TrackerRow(
             }
             Column(Modifier.weight(1f).clip(RoundedCornerShape(8.dp)).clickable(onClick = onSelect).padding(4.dp)) {
                 Text(
-                    combatant.name,
+                    combatant.realName ?: combatant.name,
                     fontWeight = FontWeight.SemiBold,
                     color = if (combatant.isMonster) AppColors.Error else AppColors.Text
                 )
+                // A cover name is what the players see in their turn order.
+                if (combatant.realName != null) MutedText("Players see \"${combatant.name}\"")
                 MutedText(
                     if (rolling && !combatant.isMonster) (if (combatant.initiative == null) "waiting for roll…" else "rolled")
                     else "HP ${combatant.hp}/${combatant.maxHp} · AC ${combatant.armorClass}"
@@ -280,7 +282,7 @@ internal fun MonsterFormDialog(title: String, confirmLabel: String, allowEmpty: 
 }
 
 /** Editable monster rows (name, HP, AC, initiative bonus, how many), shared by the combat form and encounter prep. */
-internal fun LazyListScope.monsterRowsEditor(rows: List<MonsterDraft>, onRows: (List<MonsterDraft>) -> Unit, minRows: Int = 1) {
+internal fun LazyListScope.monsterRowsEditor(rows: List<MonsterDraft>, onRows: (List<MonsterDraft>) -> Unit, minRows: Int = 1, withLibraryOptions: Boolean = false) {
     itemsIndexed(rows) { i, row ->
         fun update(r: MonsterDraft) = onRows(rows.toMutableList().also { it[i] = r })
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -290,6 +292,15 @@ internal fun LazyListScope.monsterRowsEditor(rows: List<MonsterDraft>, onRows: (
                 NumberBox("AC", row.ac, Modifier.weight(1f)) { update(row.copy(ac = it)) }
                 NumberBox("Init +", row.bonus, Modifier.weight(1f), allowMinus = true) { update(row.copy(bonus = it)) }
                 NumberBox("How many", row.count, Modifier.weight(1f)) { update(row.copy(count = it)) }
+            }
+            if (withLibraryOptions) {
+                OutlinedTextField(value = row.shownName, onValueChange = { update(row.copy(shownName = it.take(90))) }, label = { Text("Players see it as (optional)") }, singleLine = true, colors = appFieldColors(), modifier = Modifier.fillMaxWidth())
+                com.tudorEnterprises.bagofholding.ui.components.SwitchRow(
+                    label = "Save for reuse",
+                    note = "Adds it to your monsters in GM tools.",
+                    checked = row.saveForReuse,
+                    onCheckedChange = { update(row.copy(saveForReuse = it)) },
+                )
             }
             if (rows.size > minRows) TextButton(onClick = { onRows(rows.toMutableList().also { it.removeAt(i) }) }) { Text("Remove") }
         }

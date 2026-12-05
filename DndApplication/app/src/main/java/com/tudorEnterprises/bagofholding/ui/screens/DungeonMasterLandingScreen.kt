@@ -1,5 +1,9 @@
 package com.tudorEnterprises.bagofholding.ui.screens
 
+import androidx.compose.material.icons.filled.Build
+import androidx.compose.material.icons.Icons
+import com.tudorEnterprises.bagofholding.constants.gmToolsRoute
+import com.tudorEnterprises.bagofholding.ui.components.NavCard
 import com.tudorEnterprises.bagofholding.ui.components.DashedAddCard
 import com.tudorEnterprises.bagofholding.networking.SessionHttp
 import com.tudorEnterprises.bagofholding.services.GenericRefreshService
@@ -112,6 +116,14 @@ fun DMLandingScreen(navController: NavController) {
                         )
                     }
                     item { DashedAddCard("Create new campaign", onClick = { showDialog = true }) }
+                    item {
+                        NavCard(
+                            title = "GM tools",
+                            description = "Custom items, NPCs and monsters, shared across campaigns",
+                            onClick = { navController.navigate(gmToolsRoute()) },
+                            icon = Icons.Filled.Build,
+                        )
+                    }
                 }
             }
         }

@@ -47,10 +47,24 @@ WHERE CampaignId = @c AND (@id IS NULL OR Id = @id) ORDER BY Name, Id", conn, tx
             }
             if (list.Count == 0) return new List<PreparedEncounter>();
             var ids = string.Join(",", list.Keys);
-            using (var cmd = new SqlCommand($"SELECT PreparedEncounterId, Name, Hp, ArmorClass, InitiativeBonus, Count FROM DndDb.dbo.PreparedMonster WHERE PreparedEncounterId IN ({ids}) ORDER BY SortOrder, Id", conn, tx))
+            // Library monsters and NPCs show their current stats (an NPC's HP is what they'd come in on).
+            // An NPC's cover name applies while the party doesn't know their real name.
+            using (var cmd = new SqlCommand($@"SELECT PM.PreparedEncounterId, COALESCE(N.Name, M.Name, PM.Name), COALESCE(N.CurrentHp, M.Hp, PM.Hp),
+    COALESCE(N.ArmorClass, M.ArmorClass, PM.ArmorClass), COALESCE(N.InitiativeBonus, M.InitiativeBonus, PM.InitiativeBonus), PM.Count,
+    CASE WHEN N.Id IS NOT NULL THEN CASE WHEN N.NameRevealed = 0 THEN N.ShownName END WHEN M.Id IS NOT NULL THEN M.ShownName ELSE PM.ShownName END,
+    M.Id, N.Id
+FROM DndDb.dbo.PreparedMonster AS PM
+LEFT JOIN DndDb.dbo.Monster AS M ON PM.MonsterId = M.Id
+LEFT JOIN DndDb.dbo.Npc AS N ON PM.NpcId = N.Id
+WHERE PM.PreparedEncounterId IN ({ids}) ORDER BY PM.SortOrder, PM.Id", conn, tx))
             {
                 using var r = cmd.ExecuteReader();
-                while (r.Read()) list[r.GetInt32(0)].Monsters.Add(new NewMonster { Name = r.GetString(1), Hp = r.GetInt32(2), ArmorClass = r.GetInt32(3), InitiativeBonus = r.GetInt32(4), Count = r.GetInt32(5) });
+                while (r.Read()) list[r.GetInt32(0)].Monsters.Add(new NewMonster
+                {
+                    Name = r.GetString(1), Hp = r.GetInt32(2), ArmorClass = r.GetInt32(3), InitiativeBonus = r.GetInt32(4), Count = r.GetInt32(5),
+                    ShownName = r.IsDBNull(6) || r.GetString(6).Trim() == "" ? null : r.GetString(6),
+                    MonsterId = r.IsDBNull(7) ? null : r.GetInt32(7), NpcId = r.IsDBNull(8) ? null : r.GetInt32(8)
+                });
             }
             using (var cmd = new SqlCommand($"SELECT PreparedEncounterId, Id, ItemName, ItemType FROM DndDb.dbo.Inventory WHERE PreparedEncounterId IN ({ids}) AND PlayerId IS NULL ORDER BY ItemName", conn, tx))
             {
@@ -94,17 +108,41 @@ WHERE CampaignId = @c AND (@id IS NULL OR Id = @id) ORDER BY Name, Id", conn, tx
                     del.Parameters.Add("@id", SqlDbType.Int).Value = id;
                     del.ExecuteNonQuery();
                 }
+                if (req.Monsters.Where(m => m.NpcId != null).GroupBy(m => m.NpcId).Any(g => g.Count() > 1)) return (0, "Each NPC can only be in an encounter once");
                 for (int i = 0; i < req.Monsters.Count; i++)
                 {
                     var m = req.Monsters[i];
-                    using var cmd = new SqlCommand(@"INSERT INTO DndDb.dbo.PreparedMonster (PreparedEncounterId, Name, Hp, ArmorClass, InitiativeBonus, Count, SortOrder)
-VALUES (@e, @n, @hp, @ac, @b, @count, @i)", conn, tx);
+                    var name = m.Name?.Trim() ?? "";
+                    if (m.NpcId != null)
+                    {
+                        // NPCs must be in this campaign; their stats are read from the NPC.
+                        using var check = new SqlCommand("SELECT Name FROM DndDb.dbo.Npc WHERE Id = @n AND CampaignId = @c", conn, tx);
+                        check.Parameters.Add("@n", SqlDbType.Int).Value = m.NpcId;
+                        check.Parameters.Add("@c", SqlDbType.Int).Value = req.CampaignId;
+                        var npcName = check.ExecuteScalar() as string;
+                        if (npcName == null) return (0, "That NPC isn't in this campaign");
+                        name = npcName;
+                    }
+                    if (m.MonsterId != null)
+                    {
+                        using var check = new SqlCommand("SELECT Name FROM DndDb.dbo.Monster WHERE Id = @m AND UserId = @u", conn, tx);
+                        check.Parameters.Add("@m", SqlDbType.Int).Value = m.MonsterId;
+                        check.Parameters.Add("@u", SqlDbType.Int).Value = req.UserId;
+                        var monsterName = check.ExecuteScalar() as string;
+                        if (monsterName == null) return (0, "That monster isn't in your library");
+                        name = monsterName;
+                    }
+                    using var cmd = new SqlCommand(@"INSERT INTO DndDb.dbo.PreparedMonster (PreparedEncounterId, Name, Hp, ArmorClass, InitiativeBonus, Count, SortOrder, ShownName, MonsterId, NpcId)
+VALUES (@e, @n, @hp, @ac, @b, @count, @i, @shown, @monster, @npc)", conn, tx);
+                    cmd.Parameters.Add("@shown", SqlDbType.NVarChar).Value = m.NpcId == null && m.MonsterId == null && !string.IsNullOrWhiteSpace(m.ShownName) ? m.ShownName.Trim() : DBNull.Value;
+                    cmd.Parameters.Add("@monster", SqlDbType.Int).Value = (object?)m.MonsterId ?? DBNull.Value;
+                    cmd.Parameters.Add("@npc", SqlDbType.Int).Value = (object?)m.NpcId ?? DBNull.Value;
                     cmd.Parameters.Add("@e", SqlDbType.Int).Value = id;
-                    cmd.Parameters.Add("@n", SqlDbType.NVarChar).Value = m.Name.Trim();
-                    cmd.Parameters.Add("@hp", SqlDbType.Int).Value = m.Hp;
+                    cmd.Parameters.Add("@n", SqlDbType.NVarChar).Value = name;
+                    cmd.Parameters.Add("@hp", SqlDbType.Int).Value = m.NpcId != null ? 1 : m.Hp;
                     cmd.Parameters.Add("@ac", SqlDbType.Int).Value = m.ArmorClass;
                     cmd.Parameters.Add("@b", SqlDbType.Int).Value = m.InitiativeBonus;
-                    cmd.Parameters.Add("@count", SqlDbType.Int).Value = m.Count;
+                    cmd.Parameters.Add("@count", SqlDbType.Int).Value = m.NpcId != null ? 1 : m.Count;
                     cmd.Parameters.Add("@i", SqlDbType.Int).Value = i;
                     cmd.ExecuteNonQuery();
                 }

@@ -1,5 +1,7 @@
 package com.tudorEnterprises.bagofholding.ui.screens
 
+import androidx.compose.material.icons.filled.Person
+import com.tudorEnterprises.bagofholding.constants.gmToolsRoute
 import com.tudorEnterprises.bagofholding.ui.theme.LabelStyle
 import com.tudorEnterprises.bagofholding.ui.components.SecondaryButton
 import com.tudorEnterprises.bagofholding.ui.components.ShortcutTile
@@ -218,6 +220,12 @@ fun GetCampaignBaseScreen(navController: NavController, campaignId: Int) {
                         "Encounters",
                         Icons.Filled.Build,
                         onClick = { navController.navigate(preparedEncountersRoute(campaignId, campaign.campaignName)) },
+                        modifier = Modifier.weight(1f),
+                    )
+                    ShortcutTile(
+                        "NPCs",
+                        Icons.Filled.Person,
+                        onClick = { navController.navigate(gmToolsRoute("npcs", campaignId)) },
                         modifier = Modifier.weight(1f),
                     )
                 }

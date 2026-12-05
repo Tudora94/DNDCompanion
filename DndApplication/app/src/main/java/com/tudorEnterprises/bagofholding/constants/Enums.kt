@@ -17,6 +17,7 @@ enum class Screen(val route: String) {
     PreparedEncounters("Prepared_Encounters"),
     Settings("Settings"),
     CharacterWizard("Character_Wizard"),
+    GmTools("Gm_Tools"),
 }
 
 enum class Buttons(val buttonText: String, val buttonRoute: Screen) {
@@ -62,6 +63,9 @@ const val LIVE_POLL_MS = 2000L
 fun liveSessionDmRoute(campaignId: Int): String = Screen.LiveSessionDm.route + "/$campaignId"
 
 fun liveSessionPlayerRoute(campaignId: Int, characterId: Int): String = Screen.LiveSessionPlayer.route + "/$campaignId/$characterId"
+
+/** GM tools, opened on a tab ("items", "npcs" or "monsters"); [campaignId] is the campaign new NPCs go in by default. */
+fun gmToolsRoute(tab: String = "items", campaignId: Int = 0): String = Screen.GmTools.route + "?tab=$tab&campaignId=$campaignId"
 
 fun preparedEncountersRoute(campaignId: Int, campaignName: String): String =
     Screen.PreparedEncounters.route + "/$campaignId?name=" + android.net.Uri.encode(campaignName)
