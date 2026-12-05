@@ -1,0 +1,40 @@
+{
+ "success": true,
+ "message": "monsters",
+ "monsters": [
+  {
+   "id": 2,
+   "name": "Ash wight",
+   "shownName": null,
+   "hp": 45,
+   "hpDice": null,
+   "armorClass": 14,
+   "initiativeBonus": 2,
+   "cr": null,
+   "abilities": "",
+   "attacks": [],
+   "usedIn": []
+  },
+  {
+   "id": 1,
+   "name": "Ghoul",
+   "shownName": null,
+   "hp": 22,
+   "hpDice": null,
+   "armorClass": 12,
+   "initiativeBonus": 2,
+   "cr": null,
+   "abilities": "",
+   "attacks": [
+    {
+     "name": "Claws",
+     "toHit": null,
+     "damage": "2d4+2 slashing"
+    }
+   ],
+   "usedIn": [
+    "The lower vault (Crypt of the Ashen Saint)"
+   ]
+  }
+ ]
+}

@@ -1,0 +1,52 @@
+{
+ "success": true,
+ "message": "prepared encounters",
+ "encounters": [
+  {
+   "id": 1,
+   "campaignId": 3,
+   "name": "The lower vault",
+   "notes": "Ghouls wake when the seal breaks.",
+   "timesRun": 0,
+   "monsters": [
+    {
+     "name": "Ghoul",
+     "hp": 22,
+     "armorClass": 12,
+     "initiativeBonus": 2,
+     "count": 1,
+     "shownName": null,
+     "monsterId": 1,
+     "npcId": null
+    },
+    {
+     "name": "Ghoul",
+     "hp": 22,
+     "armorClass": 12,
+     "initiativeBonus": 2,
+     "count": 1,
+     "shownName": null,
+     "monsterId": 1,
+     "npcId": null
+    },
+    {
+     "name": "Brother Caddoc",
+     "hp": 27,
+     "armorClass": 14,
+     "initiativeBonus": 0,
+     "count": 1,
+     "shownName": null,
+     "monsterId": null,
+     "npcId": 2
+    }
+   ],
+   "loot": [
+    {
+     "itemId": 5,
+     "name": "Ring of Protection",
+     "itemType": 0
+    }
+   ]
+  }
+ ]
+}

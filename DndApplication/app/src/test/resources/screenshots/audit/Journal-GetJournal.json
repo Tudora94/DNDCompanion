@@ -1,0 +1,45 @@
+{
+ "success": true,
+ "message": "journal retrieved",
+ "entries": [
+  {
+   "id": 1,
+   "campaignId": 3,
+   "authorUserId": 5,
+   "authorName": "gm",
+   "isDmEntry": true,
+   "title": "Session 6 \u00b7 Into the crypt",
+   "body": "Broke the seal on the lower vault. Wren triggered a dart trap; Aldric held the door against three ghouls.",
+   "sessionDate": "2026-11-28",
+   "isShared": true,
+   "createdTime": 1796512674,
+   "updateTime": 1796512674
+  },
+  {
+   "id": 2,
+   "campaignId": 3,
+   "authorUserId": 6,
+   "authorName": "player",
+   "isDmEntry": false,
+   "title": "Session 5 \u00b7 The Gilded Stag",
+   "body": "Met Mother Ysolde. She paid 50 gp up front and lied about her brother.",
+   "sessionDate": "2026-11-21",
+   "isShared": false,
+   "createdTime": 1796512675,
+   "updateTime": 1796512675
+  },
+  {
+   "id": 3,
+   "campaignId": 3,
+   "authorUserId": 6,
+   "authorName": "player",
+   "isDmEntry": false,
+   "title": "Session 4 \u00b7 Corran Ford",
+   "body": "Bridge collapsed mid-fight. Aldric pulled me out of the river.",
+   "sessionDate": "2026-11-14",
+   "isShared": true,
+   "createdTime": 1796512676,
+   "updateTime": 1796512676
+  }
+ ]
+}

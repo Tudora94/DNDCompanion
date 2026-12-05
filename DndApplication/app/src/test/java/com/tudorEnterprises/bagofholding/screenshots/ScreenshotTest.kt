@@ -9,6 +9,9 @@ import androidx.compose.ui.test.performClick
 import androidx.navigation.compose.rememberNavController
 import androidx.test.core.app.ApplicationProvider
 import com.github.takahirom.roborazzi.captureRoboImage
+import com.tudorEnterprises.bagofholding.ui.screens.LivePlayerPartsPreview
+import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.hasScrollAction
 import com.tudorEnterprises.bagofholding.objects.SecureStorage
 import com.tudorEnterprises.bagofholding.objects.fakeServerForTests
 import com.tudorEnterprises.bagofholding.ui.screens.LiveSessionDmScreen
@@ -103,6 +106,20 @@ class ScreenshotTest {
         answers["GetLiveSession"] = "live-player.json"
         screen("player", "Wisdom") { LiveSessionPlayerScreen(rememberNavController(), 1, 11) }
     }
+
+    /** The rest of the player's page: the party and their items. */
+    @Test
+    fun playerSessionLower() {
+        seatPlayer()
+        answers["GetLiveSession"] = "live-player.json"
+        screen("player-lower", "Wisdom", before = {
+            compose.onNode(hasScrollAction()).performScrollToNode(hasText("YOUR ITEMS"))
+        }) { LiveSessionPlayerScreen(rememberNavController(), 1, 11) }
+    }
+
+    /** The reconnecting note and a pop-up from the GM, which need a dropped connection or a notice to show. */
+    @Test
+    fun playerParts() = screen("player-parts", "Got it") { LivePlayerPartsPreview() }
 
     @Test
     fun gmLoot() {
