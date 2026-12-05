@@ -13,5 +13,9 @@
         public string ItemDetail { get { return _itemDetail; } set { _itemDetail = value; } }
         public int ItemType { get; set; }
         public List<NewInventoryItemSection> Sections { get; set; } = new List<NewInventoryItemSection>();
+        /// <summary>Null keeps the defaults (an old app build).</summary>
+        public ItemDetails? Details { get; set; }
+        /// <summary>With a campaign: also keep a copy in the GM's library. Without a campaign the item goes only to the library.</summary>
+        public bool SaveToLibrary { get; set; }
     }
 }

@@ -1,4 +1,4 @@
-using DndServer.Session.Models;
+﻿using DndServer.Session.Models;
 using System.Data;
 using System.Data.SqlClient;
 
@@ -106,7 +106,8 @@ ORDER BY P.CharacterName", conn))
                     .ToDictionary(a => a.CharacterId);
                 if (holders.Count > 0)
                 {
-                    using var cmd = new SqlCommand($@"SELECT I.Id, I.PlayerId, I.ItemName, I.ItemType,
+                    // Players see an unidentified item by its shown name (#176); the GM sees the real one.
+                    using var cmd = new SqlCommand($@"SELECT I.Id, I.PlayerId, {(response.IsDm ? "I.ItemName" : PlayerItemName)}, I.ItemType,
     (SELECT COUNT(*) FROM DndDb.dbo.InventoryItemSection AS X WHERE X.ItemId = I.Id AND X.IsRevealed = 0)
 FROM DndDb.dbo.Inventory AS I
 WHERE I.CampaignId = @campaignId AND I.PlayerId IN ({string.Join(",", holders.Keys)}) ORDER BY I.ItemName", conn);
@@ -471,7 +472,7 @@ UPDATE DndDb.dbo.PlayerCharacterName SET UpdateTime = @t WHERE Id = @c;", conn, 
                 using var conn = Open();
                 using var tx = conn.BeginTransaction();
                 int sessionId, characterId, dmUserId; string itemName, sectionTitle, characterName;
-                using (var cmd = new SqlCommand(@"SELECT S.Id, I.PlayerId, I.UserId, I.ItemName, X.Title, P.CharacterName
+                using (var cmd = new SqlCommand(@"SELECT S.Id, I.PlayerId, I.UserId, " + PlayerItemName + @", X.Title, P.CharacterName
 FROM DndDb.dbo.InventoryItemSection AS X
 JOIN DndDb.dbo.Inventory AS I ON X.ItemId = I.Id
 JOIN DndDb.dbo.PlayerCharacterName AS P ON I.PlayerId = P.Id
@@ -509,8 +510,8 @@ WHERE X.Id = @x AND X.IsRevealed = 1", conn, tx))
                 using var conn = Open();
                 using var tx = conn.BeginTransaction();
                 string name; int type;
-                using (var cmd = new SqlCommand(@"SELECT ItemName, ItemType FROM DndDb.dbo.Inventory WITH (UPDLOCK, HOLDLOCK)
-WHERE Id = @i AND UserId = @u AND CampaignId = @c AND PlayerId IS NULL", conn, tx))
+                using (var cmd = new SqlCommand(@"SELECT " + PlayerItemName + @", I.ItemType FROM DndDb.dbo.Inventory AS I WITH (UPDLOCK, HOLDLOCK)
+WHERE I.Id = @i AND I.UserId = @u AND I.CampaignId = @c AND I.PlayerId IS NULL AND I.IsLibrary = 0", conn, tx))
                 {
                     cmd.Parameters.Add("@i", SqlDbType.Int).Value = itemId;
                     cmd.Parameters.Add("@u", SqlDbType.Int).Value = dmUserId;
@@ -651,7 +652,8 @@ UPDATE DndDb.dbo.PlayerCharacterName SET UpdateTime = @t WHERE Id = @c;", conn, 
         /// <summary>Locks an item the DM created in the session's campaign that nobody holds yet. Null if there's no such item or the session isn't live.</summary>
         static (string name, string type)? LockLootItem(SqlConnection conn, SqlTransaction tx, int sessionId, int dmUserId, int itemId)
         {
-            using var cmd = new SqlCommand(@"SELECT I.ItemName, I.ItemType FROM DndDb.dbo.Inventory AS I WITH (UPDLOCK, HOLDLOCK)
+            // The name players will see in their pop-up and in the recap: the shown name while it's unidentified.
+            using var cmd = new SqlCommand(@"SELECT " + PlayerItemName + @", I.ItemType FROM DndDb.dbo.Inventory AS I WITH (UPDLOCK, HOLDLOCK)
 JOIN DndDb.dbo.CampaignSession AS S ON I.CampaignId = S.CampaignId
 WHERE I.Id = @i AND I.UserId = @u AND I.PlayerId IS NULL AND S.Id = @s AND S.Status = 1", conn, tx);
             cmd.Parameters.Add("@i", SqlDbType.Int).Value = itemId;
@@ -671,13 +673,16 @@ WHERE I.Id = @i AND I.UserId = @u AND I.PlayerId IS NULL AND S.Id = @s AND S.Sta
             cmd.ExecuteNonQuery();
         }
 
+        /// <summary>An item's name as players see it: its shown name while unidentified (#176). Needs the table aliased I.</summary>
+        const string PlayerItemName = "CASE WHEN I.NameRevealed = 0 AND ISNULL(I.ShownName, N'') <> N'' THEN I.ShownName ELSE I.ItemName END";
+
         /// <summary>Copies an item and its sections; returns the copy's id.</summary>
         static int CopyItem(SqlConnection conn, SqlTransaction tx, int itemId)
         {
             using var cmd = new SqlCommand(@"DECLARE @new TABLE (Id int);
-INSERT INTO DndDb.dbo.Inventory (UserId, CampaignId, PlayerId, ItemName, Description, Detail, UpdateTime, ItemType)
+INSERT INTO DndDb.dbo.Inventory (UserId, CampaignId, PlayerId, ItemName, Description, Detail, UpdateTime, ItemType, " + InventorySql.DetailColumns + @", LibraryItemId)
 OUTPUT INSERTED.Id INTO @new
-SELECT UserId, CampaignId, NULL, ItemName, Description, Detail, UpdateTime, ItemType FROM DndDb.dbo.Inventory WHERE Id = @i;
+SELECT UserId, CampaignId, NULL, ItemName, Description, Detail, UpdateTime, ItemType, " + InventorySql.DetailColumns + @", LibraryItemId FROM DndDb.dbo.Inventory WHERE Id = @i;
 INSERT INTO DndDb.dbo.InventoryItemSection (ItemId, SortOrder, Title, Body, IsRevealed)
 SELECT (SELECT Id FROM @new), SortOrder, Title, Body, IsRevealed FROM DndDb.dbo.InventoryItemSection WHERE ItemId = @i;
 SELECT Id FROM @new;", conn, tx);

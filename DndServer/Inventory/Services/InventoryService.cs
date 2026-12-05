@@ -85,6 +85,7 @@ namespace DndServer.Inventory.Services
                     response.Message = "unable to retrieve items";
                     return;
                 }
+                if (!includeHiddenSections) itemList!.ForEach(HideForPlayer);
                 response.Success = true;
                 response.Message = "items successfully retrieved";
                 response.InventoryItems = itemList;
@@ -92,6 +93,37 @@ namespace DndServer.Inventory.Services
         }
 
         public int AddItemSection(AddItemSectionRequest request) => sql.addItemSection(request);
+
+        public bool SetNameRevealed(SetNameRevealedRequest request) => sql.setNameRevealed(request);
+
+        public int? UseCharge(ItemChargeRequest request) => sql.useCharge(request);
+
+        public int? RefillCharges(ItemChargeRequest request) => sql.refillCharges(request);
+
+        public bool GiveToCharacter(GiveItemToCharacterRequest request) => sql.giveToCharacter(request);
+
+        public int AddLibraryItemToCampaign(AddLibraryItemToCampaignRequest request) => sql.addLibraryItemToCampaign(request);
+
+        /// <summary>The GM's library, each item with its sections and the campaigns that use it. Null on failure.</summary>
+        public List<LibraryItem>? GetLibrary(int userId)
+        {
+            var items = sql.getLibrary(userId);
+            var sections = sql.getLibrarySections(userId);
+            var usage = sql.getLibraryUsage(userId);
+            if (items == null || sections == null || usage == null) return null;
+            var list = dataTableToItemList(items)!.Select(i => new LibraryItem
+            {
+                Id = i.Id, CampaignId = null, PlayerId = null, ItemName = i.ItemName, ItemDescription = i.ItemDescription,
+                ItemDetail = i.ItemDetail, UpdateTime = i.UpdateTime, ItemType = i.ItemType, Details = i.Details,
+            }).ToList();
+            if (!attachSections(list.Cast<InventoryItem>().ToList(), sections, includeHidden: true)) return null;
+            var byId = list.ToDictionary(i => i.Id);
+            foreach (DataRow row in usage.Rows)
+            {
+                if (byId.TryGetValue(Convert.ToInt32(row["LibraryItemId"]), out var item)) item.UsedIn.Add(Convert.ToString(row["CampaignName"]) ?? "");
+            }
+            return list;
+        }
 
         public bool UpdateItemSection(UpdateItemSectionRequest request) => sql.updateItemSection(request);
 
@@ -136,6 +168,46 @@ namespace DndServer.Inventory.Services
             return true;
         }
 
+        private static ItemDetails readDetails(DataRow row)
+        {
+            int? Int(string c) => row.IsNull(c) ? null : Convert.ToInt32(row[c]);
+            string? Text(string c) => row.IsNull(c) ? null : Convert.ToString(row[c]);
+            return new ItemDetails
+            {
+                ShownName = Text("ShownName"),
+                NameRevealed = Convert.ToBoolean(row["NameRevealed"]),
+                Category = Int("Category"),
+                Rarity = Int("Rarity"),
+                Attunement = Convert.ToBoolean(row["Attunement"]),
+                Quantity = Convert.ToInt32(row["Quantity"]),
+                MaxCharges = Int("MaxCharges"),
+                Charges = Int("Charges"),
+                ChargeRecovery = Convert.ToInt32(row["ChargeRecovery"]),
+                Damage = Text("Damage"),
+                Properties = Text("Properties"),
+                ArmorClass = Int("ArmorClass"),
+                UseEffect = Convert.ToInt32(row["UseEffect"]),
+                UseRoll = Text("UseRoll"),
+            };
+        }
+
+        /// <summary>
+        /// A player's view of an item: while it's unidentified they get the shown name as its name, and no rarity.
+        /// The real name never leaves the server for them (CLAUDE.md: GM-only information).
+        /// </summary>
+        public static void HideForPlayer(InventoryItem item)
+        {
+            var d = item.Details;
+            if (!d.NameRevealed && !string.IsNullOrWhiteSpace(d.ShownName))
+            {
+                item.ItemName = d.ShownName;
+                d.Rarity = null;
+            }
+            d.ShownName = null;
+            d.NameRevealed = true;
+            item.LibraryItemId = null;
+        }
+
         private List<InventoryItem>? dataTableToItemList(DataTable items)
         {
             List<InventoryItem>? inventoryItems = new List<InventoryItem>();
@@ -150,7 +222,9 @@ namespace DndServer.Inventory.Services
                     ItemDescription = row.Field<string>("Description"),
                     ItemDetail = row.Field<string>("Detail"),
                     UpdateTime = row.Field<long>("UpdateTime"),
-                    ItemType = Convert.ToInt32(row["ItemType"])
+                    ItemType = Convert.ToInt32(row["ItemType"]),
+                    Details = readDetails(row),
+                    LibraryItemId = row.Table.Columns.Contains("LibraryItemId") && !row.IsNull("LibraryItemId") ? Convert.ToInt32(row["LibraryItemId"]) : null
                 });
             }
             return inventoryItems;
