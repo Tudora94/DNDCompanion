@@ -303,6 +303,120 @@ namespace DndServer.Controllers
             return Ok(response);
         }
 
+        // ----- Names, charges, giving and the library (#176) -----
+
+        /// <summary>GM only: show players an unidentified item's real name (or hide it again).</summary>
+        [HttpPatch("SetNameRevealed")]
+        public async Task<ActionResult<InventoryBaseResponse>> SetNameRevealed(SetNameRevealedRequest request)
+        {
+            var response = new InventoryBaseResponse();
+            if (!callerIs(request.UserId))
+            {
+                response.Message = "Invalid user";
+                return BadRequest(response);
+            }
+            response.Success = inventoryService.SetNameRevealed(request);
+            if (!response.Success)
+            {
+                response.Message = "Only the GM who made the item can do that";
+                return StatusCode(StatusCodes.Status403Forbidden, response);
+            }
+            response.Message = request.IsRevealed ? "name revealed" : "name hidden";
+            return Ok(response);
+        }
+
+        /// <summary>The character holding the item, or the GM, uses one of its charges.</summary>
+        [HttpPatch("UseCharge")]
+        public async Task<ActionResult<ItemChargeResponse>> UseCharge(ItemChargeRequest request)
+        {
+            var response = new ItemChargeResponse();
+            if (!callerIs(request.UserId))
+            {
+                response.Message = "Invalid user";
+                return BadRequest(response);
+            }
+            var left = inventoryService.UseCharge(request);
+            response.Success = left != null;
+            response.Charges = left ?? 0;
+            response.Message = left != null ? "charge used" : "No charges left, or that isn't your item";
+            return Ok(response);
+        }
+
+        /// <summary>GM only: refill an item's charges.</summary>
+        [HttpPatch("RefillCharges")]
+        public async Task<ActionResult<ItemChargeResponse>> RefillCharges(ItemChargeRequest request)
+        {
+            var response = new ItemChargeResponse();
+            if (!callerIs(request.UserId))
+            {
+                response.Message = "Invalid user";
+                return BadRequest(response);
+            }
+            var charges = inventoryService.RefillCharges(request);
+            response.Success = charges != null;
+            response.Charges = charges ?? 0;
+            response.Message = charges != null ? "charges refilled" : "That item has no charges, or isn't yours";
+            return Ok(response);
+        }
+
+        /// <summary>A player gives an item their character holds to another character in the same campaign.</summary>
+        [HttpPatch("GiveItemToCharacter")]
+        public async Task<ActionResult<InventoryBaseResponse>> GiveItemToCharacter(GiveItemToCharacterRequest request)
+        {
+            var response = new InventoryBaseResponse();
+            if (!callerIs(request.UserId))
+            {
+                response.Message = "Invalid user";
+                return BadRequest(response);
+            }
+            response.Success = inventoryService.GiveToCharacter(request);
+            if (!response.Success)
+            {
+                response.Message = "You can only give items your character holds, to someone in the same campaign";
+                return StatusCode(StatusCodes.Status403Forbidden, response);
+            }
+            response.Message = "item given";
+            return Ok(response);
+        }
+
+        /// <summary>The GM's item library: reusable items kept apart from any campaign.</summary>
+        [HttpGet("GetLibrary/{userId}")]
+        public async Task<ActionResult<GetLibraryResponse>> GetLibrary([System.Web.Http.FromUri] int userId)
+        {
+            var response = new GetLibraryResponse();
+            if (!callerIs(userId))
+            {
+                response.Message = "Invalid user";
+                return BadRequest(response);
+            }
+            var items = inventoryService.GetLibrary(userId);
+            response.Success = items != null;
+            response.Items = items ?? new List<LibraryItem>();
+            response.Message = items != null ? "library retrieved" : "unable to retrieve the library";
+            return Ok(response);
+        }
+
+        /// <summary>GM only: put a copy of a library item in the campaign's unassigned items.</summary>
+        [HttpPost("AddLibraryItemToCampaign")]
+        public async Task<ActionResult<CreateInventoryItemResponse>> AddLibraryItemToCampaign(AddLibraryItemToCampaignRequest request)
+        {
+            var response = new CreateInventoryItemResponse();
+            if (!callerIs(request.UserId))
+            {
+                response.Message = "Invalid user";
+                return BadRequest(response);
+            }
+            if (!accessSql.IsCampaignOwner(request.UserId, request.CampaignId))
+            {
+                response.Message = "Only the campaign's GM can add items to it";
+                return StatusCode(StatusCodes.Status403Forbidden, response);
+            }
+            response.ItemId = inventoryService.AddLibraryItemToCampaign(request);
+            response.Success = response.ItemId != 0;
+            response.Message = response.Success ? "item added to the campaign" : "That library item wasn't found";
+            return Ok(response);
+        }
+
         private bool callerIs(int userId)
         {
             var token = HttpContext.Request.Headers["Authorization"].ToString().Replace("Bearer ", "");

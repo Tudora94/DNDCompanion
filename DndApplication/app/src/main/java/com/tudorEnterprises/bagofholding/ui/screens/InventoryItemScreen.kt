@@ -1,5 +1,14 @@
 package com.tudorEnterprises.bagofholding.ui.screens
 
+import com.tudorEnterprises.bagofholding.ui.dialogs.ItemFormSheet
+import com.tudorEnterprises.bagofholding.ui.components.SecondaryButton
+import com.tudorEnterprises.bagofholding.ui.components.HeaderIconButton
+import com.tudorEnterprises.bagofholding.objects.InventoryItem
+import com.tudorEnterprises.bagofholding.dataStorage.tables.details
+import com.tudorEnterprises.bagofholding.dataModels.ItemDetails
+import androidx.compose.material3.Button
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material.icons.filled.Edit
 import android.content.Context
 import android.util.Log
 import android.widget.Toast
@@ -93,7 +102,33 @@ fun GetInventoryItemScreen(
         var expanded by remember { mutableStateOf(false) }
         var selectedOption by remember { mutableStateOf(-1) }
         var showAddSectionDialog by remember { mutableStateOf(false) }
+        var showEdit by remember { mutableStateOf(false) }
+        var showGiveAway by remember { mutableStateOf(false) }
+        var confirmDelete by remember { mutableStateOf(false) }
+        var busy by remember { mutableStateOf(false) }
         val isDm = userRole == UserRole.DUNGEON_MASTER.role
+        val scope = rememberCoroutineScope()
+        val http = remember { InventoryHttp(context) }
+        // The party: the GM's holder names and delete warning, and who a player can give the item to.
+        val party by characterSql.getPlayersForCampaign(campaignId ?: 0).collectAsStateWithLifecycle(initialValue = emptyList())
+
+        /** Runs an item change with a fresh update time, shows any error, then re-fetches the item. */
+        fun itemAction(action: suspend (updateTime: Long) -> String?) {
+            if (busy) return
+            busy = true
+            scope.launch {
+                val lastUpdate = inventorySql.getItemUpdateTime(inventoryItemId) ?: 0L
+                val error = action(maxOf(Instant.now().epochSecond, lastUpdate + 1))
+                if (error != null) Toast.makeText(context, error, Toast.LENGTH_SHORT).show()
+                refreshItem(context, inventorySql, userRole, campaignId, characterId)
+                busy = false
+            }
+        }
+
+        if (!isDm && campaignId != null) {
+            // Players need the party for "Give away"; the GM's list is kept fresh by the inventory screen.
+            LaunchedEffect(campaignId) { GenericRefreshService(context).fetchAndUpdateCampaignCharacters(characterSql, campaignId) }
+        }
 
         // Keep the item fresh so a section the DM reveals appears on the player's screen mid-session.
         LaunchedEffect(inventoryItemId) {
@@ -127,6 +162,11 @@ fun GetInventoryItemScreen(
                     subtitle = ItemType.fromValue(inventory?.itemType ?: 0).label,
                     modifier = Modifier.padding(horizontal = 16.dp),
                     onBack = { navController.navigateUp() },
+                    actions = {
+                        if (isDm && inventory != null && inventory?.itemId != 0) {
+                            HeaderIconButton(Icons.Default.Edit, "Edit item", onClick = { showEdit = true })
+                        }
+                    },
                 )
                 if (userRole == UserRole.DUNGEON_MASTER.role) //will only display if the user is a DM
                 {
@@ -215,6 +255,25 @@ fun GetInventoryItemScreen(
                     contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
+                    val details = inventory?.details() ?: ItemDetails()
+                    item { ItemStatsCard(details) }
+                    if (isDm) {
+                        item {
+                            NameRevealCard(inventory?.itemName.orEmpty(), details) { reveal ->
+                                itemAction { t -> http.setNameRevealed(inventoryItemId, reveal, t) }
+                            }
+                        }
+                    }
+                    item {
+                        // The holder uses charges; the GM can use one for them at the table, and refill.
+                        val holds = !isDm && inventory?.characterId != null
+                        ChargesCard(
+                            details = details,
+                            busy = busy,
+                            onUse = if (isDm || holds) ({ itemAction { t -> if (http.useCharge(inventoryItemId, t) != null) null else "No charges left" } }) else null,
+                            onRefill = if (isDm) ({ itemAction { t -> if (http.refillCharges(inventoryItemId, t) != null) null else "Couldn't refill the charges" } }) else null,
+                        )
+                    }
                     if (!inventory?.description.isNullOrBlank()) {
                         item {
                             AppCard(Modifier.fillMaxWidth()) {
@@ -226,7 +285,7 @@ fun GetInventoryItemScreen(
                     if (!inventory?.detail.isNullOrBlank()) {
                         item {
                             AppCard(Modifier.fillMaxWidth()) {
-                                SectionHeader("Details")
+                                SectionHeader("Rules")
                                 Text(parseStyledText(inventory?.detail.orEmpty()), color = AppColors.Text, fontSize = 15.sp)
                             }
                         }
@@ -254,10 +313,84 @@ fun GetInventoryItemScreen(
                                 Text("+ Add secret section", color = AppColors.Gold)
                             }
                         }
+                        item {
+                            TextButton(onClick = { confirmDelete = true }) {
+                                Text("Delete item", color = AppColors.DangerText)
+                            }
+                        }
+                    }
+                    if (!isDm && inventory?.characterId != null && campaignId != null) {
+                        item {
+                            SecondaryButton("Give away", onClick = { showGiveAway = true }, modifier = Modifier.fillMaxWidth())
+                        }
                     }
                 }
 
             }
+        }
+
+        val current = inventory
+        if (showEdit && current != null) {
+            ItemFormSheet(
+                initial = InventoryItem(
+                    name = current.itemName,
+                    description = current.description.orEmpty(),
+                    detail = current.detail.orEmpty(),
+                    itemType = ItemType.fromValue(current.itemType),
+                    details = current.details(),
+                ),
+                onDismiss = { showEdit = false },
+                onConfirm = { edited, _ ->
+                    showEdit = false
+                    itemAction { t -> http.updateItem(inventoryItemId, edited, t) }
+                },
+            )
+        }
+
+        if (showGiveAway && current != null) {
+            GiveAwaySheet(
+                itemName = current.itemName,
+                targets = giveAwayTargets(party, characterId),
+                onDismiss = { showGiveAway = false },
+                onGive = { target ->
+                    showGiveAway = false
+                    val toId = target.playerId ?: return@GiveAwaySheet
+                    scope.launch {
+                        val lastUpdate = inventorySql.getItemUpdateTime(inventoryItemId) ?: 0L
+                        val error = http.giveItemToCharacter(inventoryItemId, toId, maxOf(Instant.now().epochSecond, lastUpdate + 1))
+                        if (error == null) {
+                            Toast.makeText(context, "${target.characterName ?: "They"} now has ${current.itemName}", Toast.LENGTH_SHORT).show()
+                            inventorySql.deleteItemById(inventoryItemId)
+                            navController.navigateUp()
+                        } else {
+                            Toast.makeText(context, error, Toast.LENGTH_SHORT).show()
+                        }
+                    }
+                },
+            )
+        }
+
+        if (confirmDelete && current != null) {
+            val holder = party.firstOrNull { it.playerId == current.characterId }?.characterName
+            AlertDialog(
+                onDismissRequest = { confirmDelete = false },
+                title = { Text("Delete ${current.itemName}?") },
+                text = { Text(deleteItemWarning(holder, current.characterId != null)) },
+                confirmButton = {
+                    Button(onClick = {
+                        confirmDelete = false
+                        scope.launch {
+                            if (http.deleteItem(inventoryItemId)) {
+                                inventorySql.deleteItemById(inventoryItemId)
+                                navController.navigateUp()
+                            } else {
+                                Toast.makeText(context, "Couldn't delete the item", Toast.LENGTH_SHORT).show()
+                            }
+                        }
+                    }) { Text("Delete") }
+                },
+                dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text("Keep it") } },
+            )
         }
 
         if (showAddSectionDialog) {

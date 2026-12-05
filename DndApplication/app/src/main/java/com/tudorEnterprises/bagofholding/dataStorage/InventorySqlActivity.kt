@@ -8,6 +8,8 @@ import com.tudorEnterprises.bagofholding.dataStorage.databases.InventoryDatabase
 import com.tudorEnterprises.bagofholding.dataModels.responses.ItemSectionResponse
 import com.tudorEnterprises.bagofholding.dataStorage.tables.InventoryItemData
 import com.tudorEnterprises.bagofholding.dataStorage.tables.sectionsToJson
+import com.tudorEnterprises.bagofholding.dataStorage.tables.detailsToJson
+import com.tudorEnterprises.bagofholding.dataModels.ItemDetails
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
@@ -33,7 +35,9 @@ class InventorySqlActivity(context: Context) {
         characterId: Int? = null,
         itemType: Int = 0,
         sections: List<ItemSectionResponse>? = null,
-        hiddenSectionCount: Int = 0
+        hiddenSectionCount: Int = 0,
+        details: ItemDetails? = null,
+        libraryItemId: Int? = null,
     ) {
 
         withContext(Dispatchers.IO) {
@@ -54,7 +58,9 @@ class InventorySqlActivity(context: Context) {
                         updateTime = updateTime,
                         itemType = itemType,
                         sectionsJson = sectionsToJson(sections),
-                        hiddenSectionCount = hiddenSectionCount
+                        hiddenSectionCount = hiddenSectionCount,
+                        detailsJson = detailsToJson(details),
+                        libraryItemId = libraryItemId,
                     )
                 )
                 Log.d(this::class.java.simpleName, "Inventory item saved successfully with id $itemId")

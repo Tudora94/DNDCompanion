@@ -1,5 +1,7 @@
 package com.tudorEnterprises.bagofholding.ui.navigation
 
+import com.tudorEnterprises.bagofholding.dataStorage.tables.details
+import com.tudorEnterprises.bagofholding.dataModels.summary
 import com.tudorEnterprises.bagofholding.ui.theme.AppColors
 import com.tudorEnterprises.bagofholding.ui.components.dashedBorder
 import com.tudorEnterprises.bagofholding.ui.components.MutedText
@@ -63,7 +65,10 @@ fun GetInventoryButton(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
-                if (type != ItemType.ITEM) MutedText(type.label)
+                val details = inventoryItem.details()
+                val summary = listOfNotNull(type.label.takeIf { type != ItemType.ITEM }, details.summary().ifEmpty { null }).joinToString(" · ")
+                if (summary.isNotEmpty()) MutedText(summary)
+                if (isGm && details.isUnidentified) MutedText("Players see \"${details.shownName}\"")
                 if (isGm) {
                     // Who has it: the GM's list mixes the party's items with ones not handed out yet.
                     if (inventoryItem.characterId == null) {

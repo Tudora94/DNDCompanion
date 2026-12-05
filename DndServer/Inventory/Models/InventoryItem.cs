@@ -24,5 +24,11 @@
 
         /// <summary>Always 0. Kept so older app builds still parse responses; players must never learn hidden sections exist.</summary>
         public int HiddenSectionCount { get; set; }
+
+        /// <summary>Category, rarity, charges and so on (#176). For players, unidentified items come with the shown name and no rarity.</summary>
+        public ItemDetails Details { get; set; } = new ItemDetails();
+
+        /// <summary>The library item this was copied from, if any. GM only.</summary>
+        public int? LibraryItemId { get; set; }
     }
 }

@@ -13,5 +13,7 @@
         public int ItemId { get { return _itemId; } set { _itemId = value; } }
         /// <summary>Leave null to keep the item's current type.</summary>
         public int? ItemType { get; set; }
+        /// <summary>Leave null to keep the item's current details (older app builds don't send them).</summary>
+        public ItemDetails? Details { get; set; }
     }
 }

@@ -456,3 +456,32 @@ private fun AppTextFieldBox(
         modifier = modifier.fillMaxWidth(),
     )
 }
+
+/** The app's on/off switch. */
+@Composable
+fun AppSwitch(checked: Boolean, onCheckedChange: (Boolean) -> Unit, modifier: Modifier = Modifier) {
+    androidx.compose.material3.Switch(
+        checked = checked,
+        onCheckedChange = onCheckedChange,
+        colors = androidx.compose.material3.SwitchDefaults.colors(
+            checkedThumbColor = AppColors.OnGold,
+            checkedTrackColor = AppColors.Gold,
+            uncheckedThumbColor = AppColors.Muted,
+            uncheckedTrackColor = AppColors.Background,
+            uncheckedBorderColor = AppColors.Outline,
+        ),
+        modifier = modifier,
+    )
+}
+
+/** A label (and optional note) with a switch on the right. */
+@Composable
+fun SwitchRow(label: String, checked: Boolean, onCheckedChange: (Boolean) -> Unit, note: String = "") {
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+            Text(label, color = AppColors.Text, fontSize = 15.sp)
+            if (note.isNotEmpty()) Text(note, color = AppColors.Muted, fontSize = 13.sp)
+        }
+        AppSwitch(checked, onCheckedChange)
+    }
+}
