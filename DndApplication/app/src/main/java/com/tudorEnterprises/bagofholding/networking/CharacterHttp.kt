@@ -166,4 +166,25 @@ class CharacterHttp(val context: Context) {
             "Couldn't reach the server"
         }
     }
+
+    /**
+     * The character's proficiencies from the creation wizard (saves, skills and expertise as SheetLogic keys), or
+     * null if it wasn't made with the wizard or they couldn't be worked out (offline, rules not loaded).
+     */
+    suspend fun getBuildProficiencies(characterId: Int): Set<String>? {
+        return try {
+            val response = withContext(Dispatchers.IO) {
+                characterService.getCharacterBuild(SecureStorage.getUserId(context).toInt(), characterId)
+            }
+            val stored = response.body()?.takeIf { response.isSuccessful && it.success && it.exists }?.build ?: return null
+            val build = Gson().fromJson(stored.build ?: return null, CharacterBuild::class.java) ?: return null
+            val rules = (com.tudorEnterprises.bagofholding.wizard.RulesRepository(context).load(build.rulesVersion)
+                as? com.tudorEnterprises.bagofholding.wizard.RulesLoad.Loaded)?.rules ?: return null
+            val summary = com.tudorEnterprises.bagofholding.wizard.WizardLogic.summarize(rules, build)
+            com.tudorEnterprises.bagofholding.objects.SheetLogic.fromBuild(summary.saves, summary.skills, summary.expertise)
+        } catch (ex: Exception) {
+            Log.d(this::class.java.simpleName, "getBuildProficiencies failed with exception: $ex")
+            null
+        }
+    }
 }

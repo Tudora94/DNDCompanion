@@ -28,6 +28,7 @@ These came after the original schema. Every one must run on the production datab
 | 10 | `AddItemDetailsAndLibrary.sql` | #176 Items | `Inventory`: `ShownName`, `NameRevealed`, `Category`, `Rarity`, `Attunement`, `Quantity`, `MaxCharges`, `Charges`, `ChargeRecovery`, `Damage`, `Properties`, `ArmorClass`, `UseEffect`, `UseRoll`, `IsLibrary`, `LibraryItemId` |
 | 11 | `CreateNpcAndMonsterTables.sql` | #176 GM tools | `Npc`, `NpcSection`, `Monster`, `MonsterAttack`; `PreparedMonster`: `MonsterId`, `NpcId`, `ShownName`; `Combatant`: `RealName`, `NpcId`, `MonsterId` |
 | 12 | `CreateLiveTableTables.sql` | #176 Live table, combat, player session | `CombatCondition`, `RollRequest`, `RollResult`, `PartyFund`; `SessionAttendee`: `LastSeenTime`, `DeathSuccesses`, `DeathFailures`; `SessionNotice.Kind`; `SessionEvent.UndoJson`; `Combatant`: `HpDice`, `Fate`, `Removed` |
+| 13 | `AddCharacterSheetDetails.sql` | #185 Character sheet | `CharacterSheet`: `HitDiceSpent`, `Copper`, `Silver`, `Electrum`, `Platinum`, `Proficiencies` |
 
 ## Checking what a database already has
 
@@ -53,7 +54,9 @@ FROM (VALUES
   ('RollRequest',                   '12', CASE WHEN OBJECT_ID('dbo.RollRequest') IS NULL THEN 0 ELSE 1 END),
   ('PartyFund',                     '12', CASE WHEN OBJECT_ID('dbo.PartyFund') IS NULL THEN 0 ELSE 1 END),
   ('SessionEvent.UndoJson',         '12', CASE WHEN COL_LENGTH('dbo.SessionEvent','UndoJson') IS NULL THEN 0 ELSE 1 END),
-  ('Combatant.Fate',                '12', CASE WHEN COL_LENGTH('dbo.Combatant','Fate') IS NULL THEN 0 ELSE 1 END)
+  ('Combatant.Fate',                '12', CASE WHEN COL_LENGTH('dbo.Combatant','Fate') IS NULL THEN 0 ELSE 1 END),
+  ('CharacterSheet.HitDiceSpent',   '13', CASE WHEN COL_LENGTH('dbo.CharacterSheet','HitDiceSpent') IS NULL THEN 0 ELSE 1 END),
+  ('CharacterSheet.Proficiencies',  '13', CASE WHEN COL_LENGTH('dbo.CharacterSheet','Proficiencies') IS NULL THEN 0 ELSE 1 END)
 ) AS x(Item, Script, Present)
 ORDER BY x.Script;
 ```

@@ -39,6 +39,9 @@ interface CharacterService {
     @GET("api/Player/GetCharacterSheet/{userId}/{characterId}")
     suspend fun getCharacterSheet(@Path("userId") userId: Int, @Path("characterId") characterId: Int): Response<GetCharacterSheetResponse>
 
+    @GET("api/Player/GetCharacterBuild/{userId}/{characterId}")
+    suspend fun getCharacterBuild(@Path("userId") userId: Int, @Path("characterId") characterId: Int): Response<com.tudorEnterprises.bagofholding.wizard.GetCharacterBuildResponse>
+
     @PUT("api/Player/UpdateCharacterSheet")
     suspend fun updateCharacterSheet(@Body request: UpdateCharacterSheetRequest): Response<BaseResponse>
 }
