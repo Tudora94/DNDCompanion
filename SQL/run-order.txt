@@ -21,3 +21,4 @@ CreateRulesTables.sql
 SeedSrd521Level1Rules.sql
 CreateCharacterBuildTables.sql
 AddItemDetailsAndLibrary.sql
+CreateNpcAndMonsterTables.sql

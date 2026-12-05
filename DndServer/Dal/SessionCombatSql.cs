@@ -35,7 +35,8 @@ namespace DndServer.Dal
     CASE WHEN C.Kind = 0 THEN ISNULL(S.MaxHp, 0) ELSE C.MaxHp END,
     CASE WHEN C.Kind = 0 THEN ISNULL(S.TempHp, 0) ELSE C.TempHp END,
     CASE WHEN C.Kind = 0 THEN ISNULL(S.ArmorClass, 10) ELSE C.ArmorClass END,
-    CASE WHEN C.Kind = 0 THEN ISNULL(S.Conditions, '') ELSE C.Conditions END
+    CASE WHEN C.Kind = 0 THEN ISNULL(S.Conditions, '') ELSE C.Conditions END,
+    C.RealName, C.NpcId
 FROM DndDb.dbo.Combatant AS C LEFT JOIN DndDb.dbo.CharacterSheet AS S ON C.CharacterId = S.CharacterId
 WHERE C.EncounterId = @e
 ORDER BY CASE WHEN @fighting = 1 THEN C.SortOrder ELSE C.JoinedOrder END, C.Id", conn))
@@ -53,7 +54,9 @@ ORDER BY CASE WHEN @fighting = 1 THEN C.SortOrder ELSE C.JoinedOrder END, C.Id",
                         Id = r.GetInt32(0), Kind = kind, CharacterId = r.IsDBNull(2) ? null : r.GetInt32(2), Name = r.GetString(3),
                         Initiative = r.IsDBNull(4) ? null : r.GetInt32(4), InitiativeBonus = r.GetInt32(5),
                         Hp = hide ? 0 : hp, MaxHp = hide ? 0 : max, TempHp = hide ? 0 : r.GetInt32(8), ArmorClass = hide ? 0 : r.GetInt32(9),
-                        HpStatus = HpStatus(hp, max), Conditions = CharacterSheetSql.SplitConditions(r.GetString(10))
+                        HpStatus = HpStatus(hp, max), Conditions = CharacterSheetSql.SplitConditions(r.GetString(10)),
+                        RealName = forDm && !r.IsDBNull(11) ? r.GetString(11) : null,
+                        NpcId = forDm && !r.IsDBNull(12) ? r.GetInt32(12) : null
                     });
                 }
             }
@@ -90,10 +93,11 @@ JOIN DndDb.dbo.Encounter AS E ON C.EncounterId = E.Id WHERE C.Id = @c", conn);
                 if (!SessionLive(conn, tx, req.SessionId)) return "This session isn't live";
                 if (ActiveEncounterId(conn, tx, req.SessionId) != null) return "A fight is already under way";
                 var monsters = req.Monsters;
+                var campaignId = CampaignOfSession(conn, tx, req.SessionId);
                 Prep.Models.PreparedEncounter? prepared = null;
                 if (req.PreparedEncounterId != null)
                 {
-                    prepared = PrepSql.LoadOne(conn, tx, CampaignOfSession(conn, tx, req.SessionId), req.PreparedEncounterId.Value);
+                    prepared = PrepSql.LoadOne(conn, tx, campaignId, req.PreparedEncounterId.Value);
                     if (prepared == null) return "That prepared encounter isn't in this campaign";
                     monsters = prepared.Monsters.Concat(req.Monsters).ToList();
                     using var bump = new SqlCommand("UPDATE DndDb.dbo.PreparedEncounter SET TimesRun = TimesRun + 1 WHERE Id = @p", conn, tx);
@@ -121,7 +125,7 @@ WHERE A.SessionId = @s", conn, tx))
                 }
                 AddEvent(conn, tx, req.SessionId, SessionEventKind.General, null, req.UserId, null,
                     prepared != null ? $"Combat started: {prepared.Name}. Roll initiative!" : "Combat started. Roll initiative!", false, now);
-                InsertMonsters(conn, tx, req.SessionId, encounterId, req.UserId, monsters, now);
+                InsertMonsters(conn, tx, req.SessionId, campaignId, encounterId, req.UserId, monsters, now);
                 Touch(conn, tx, req.SessionId, now);
                 tx.Commit();
                 return null;
@@ -142,7 +146,7 @@ WHERE A.SessionId = @s", conn, tx))
                 var encounterId = ActiveEncounterId(conn, tx, req.SessionId);
                 if (encounterId == null) return "There's no fight under way";
                 var now = NowMs();
-                InsertMonsters(conn, tx, req.SessionId, encounterId.Value, req.UserId, req.Monsters, now);
+                InsertMonsters(conn, tx, req.SessionId, CampaignOfSession(conn, tx, req.SessionId), encounterId.Value, req.UserId, req.Monsters, now);
                 if (EncounterStatusOf(conn, tx, encounterId.Value) == EncounterStatus.Fighting) Resort(conn, tx, encounterId.Value);
                 Touch(conn, tx, req.SessionId, now);
                 tx.Commit();
@@ -409,6 +413,14 @@ LEFT JOIN DndDb.dbo.PreparedEncounter AS P ON E.PreparedEncounterId = P.Id WHERE
                 using var r = cmd.ExecuteReader();
                 while (r.Read()) defeated.Add(r.GetString(0));
             }
+            // NPCs keep the HP they end the fight on.
+            using (var cmd = new SqlCommand(@"UPDATE N SET CurrentHp = CASE WHEN C.Hp < 0 THEN 0 WHEN C.Hp > N.MaxHp THEN N.MaxHp ELSE C.Hp END, UpdateTime = @t
+FROM DndDb.dbo.Npc AS N JOIN DndDb.dbo.Combatant AS C ON C.NpcId = N.Id WHERE C.EncounterId = @e", conn, tx))
+            {
+                cmd.Parameters.Add("@e", SqlDbType.Int).Value = encounterId.Value;
+                cmd.Parameters.Add("@t", SqlDbType.BigInt).Value = now / 1000;
+                cmd.ExecuteNonQuery();
+            }
             var rounds = status == EncounterStatus.Fighting ? round : 0;
             // Log the summary while the fight is still active, so it carries the final round.
             AddEvent(conn, tx, sessionId, SessionEventKind.General, null, userId, null, $"Combat ended after {rounds} round{(rounds == 1 ? "" : "s")}.", false, now);
@@ -457,11 +469,16 @@ JOIN DndDb.dbo.CampaignSession AS S ON E.SessionId = S.Id WHERE E.SessionId = @s
         /// Adds monsters, rolling d20 + bonus for each. Several of the same kind are numbered ("Skeleton 1", "Skeleton 2"),
         /// carrying on from any already in the fight.
         /// </summary>
-        static void InsertMonsters(SqlConnection conn, SqlTransaction tx, int sessionId, int encounterId, int userId, List<NewMonster> monsters, long now)
+        static void InsertMonsters(SqlConnection conn, SqlTransaction tx, int sessionId, int campaignId, int encounterId, int userId, List<NewMonster> monsters, long now)
         {
-            foreach (var m in monsters)
+            foreach (var original in monsters)
             {
-                var baseName = m.Name.Trim();
+                var m = ResolveMonster(conn, tx, campaignId, encounterId, userId, original);
+                if (m == null) continue;
+                // Players see the cover name (in the turn order and the log); the GM also gets the real one.
+                var cover = string.IsNullOrWhiteSpace(m.ShownName) ? null : m.ShownName.Trim();
+                var realBase = m.Name.Trim();
+                var baseName = cover ?? realBase;
                 int existing;
                 using (var cmd = new SqlCommand("SELECT COUNT(*) FROM DndDb.dbo.Combatant WHERE EncounterId = @e AND Kind = 1 AND (Name = @n OR Name LIKE @like)", conn, tx))
                 {
@@ -472,10 +489,16 @@ JOIN DndDb.dbo.CampaignSession AS S ON E.SessionId = S.Id WHERE E.SessionId = @s
                 }
                 for (int k = 1; k <= m.Count; k++)
                 {
-                    var name = m.Count == 1 && existing == 0 ? baseName : $"{baseName} {existing + k}";
+                    var numbered = !(m.Count == 1 && existing == 0);
+                    var name = numbered ? $"{baseName} {existing + k}" : baseName;
+                    var realName = cover == null ? null : numbered ? $"{realBase} {existing + k}" : realBase;
                     var roll = D20() + m.InitiativeBonus;
-                    using var cmd = new SqlCommand(@"INSERT INTO DndDb.dbo.Combatant (EncounterId, Kind, Name, Initiative, InitiativeBonus, Hp, MaxHp, ArmorClass, JoinedOrder)
-VALUES (@e, 1, @n, @i, @b, @hp, @hp, @ac, (SELECT ISNULL(MAX(JoinedOrder), 0) + 1 FROM DndDb.dbo.Combatant WHERE EncounterId = @e))", conn, tx);
+                    using var cmd = new SqlCommand(@"INSERT INTO DndDb.dbo.Combatant (EncounterId, Kind, Name, Initiative, InitiativeBonus, Hp, MaxHp, ArmorClass, JoinedOrder, RealName, NpcId, MonsterId)
+VALUES (@e, 1, @n, @i, @b, @hp, @max, @ac, (SELECT ISNULL(MAX(JoinedOrder), 0) + 1 FROM DndDb.dbo.Combatant WHERE EncounterId = @e), @real, @npc, @monster)", conn, tx);
+                    cmd.Parameters.Add("@real", SqlDbType.NVarChar).Value = (object?)realName ?? DBNull.Value;
+                    cmd.Parameters.Add("@npc", SqlDbType.Int).Value = (object?)m.NpcId ?? DBNull.Value;
+                    cmd.Parameters.Add("@monster", SqlDbType.Int).Value = (object?)m.MonsterId ?? DBNull.Value;
+                    cmd.Parameters.Add("@max", SqlDbType.Int).Value = m.NpcId != null ? m.MaxHp : m.Hp;
                     cmd.Parameters.Add("@e", SqlDbType.Int).Value = encounterId;
                     cmd.Parameters.Add("@n", SqlDbType.NVarChar).Value = name;
                     cmd.Parameters.Add("@i", SqlDbType.Int).Value = roll;
@@ -486,6 +509,53 @@ VALUES (@e, 1, @n, @i, @b, @hp, @hp, @ac, (SELECT ISNULL(MAX(JoinedOrder), 0) + 
                     AddEvent(conn, tx, sessionId, SessionEventKind.General, null, userId, null, $"{name} joined the fight (initiative {roll}).", false, now);
                 }
             }
+        }
+
+        /// <summary>A monster to add with its stats filled in. NPCs and library monsters use their current stats; null skips it.</summary>
+        sealed class ResolvedMonster : NewMonster
+        {
+            public int MaxHp { get; set; }
+        }
+
+        /// <summary>
+        /// Fills in an NPC's or library monster's current stats. An NPC must be in the campaign and not already
+        /// in this fight; a library monster must be the GM's. Anything else is skipped.
+        /// </summary>
+        static ResolvedMonster? ResolveMonster(SqlConnection conn, SqlTransaction tx, int campaignId, int encounterId, int userId, NewMonster m)
+        {
+            if (m.NpcId != null)
+            {
+                using var cmd = new SqlCommand(@"SELECT Name, CASE WHEN NameRevealed = 0 THEN ShownName END, CurrentHp, MaxHp, ArmorClass, InitiativeBonus
+FROM DndDb.dbo.Npc WHERE Id = @n AND CampaignId = @c
+AND NOT EXISTS (SELECT 1 FROM DndDb.dbo.Combatant WHERE EncounterId = @e AND NpcId = @n)", conn, tx);
+                cmd.Parameters.Add("@n", SqlDbType.Int).Value = m.NpcId;
+                cmd.Parameters.Add("@c", SqlDbType.Int).Value = campaignId;
+                cmd.Parameters.Add("@e", SqlDbType.Int).Value = encounterId;
+                using var r = cmd.ExecuteReader();
+                if (!r.Read()) return null;
+                return new ResolvedMonster
+                {
+                    Name = r.GetString(0), ShownName = r.IsDBNull(1) ? null : r.GetString(1), Hp = r.GetInt32(2), MaxHp = r.GetInt32(3),
+                    ArmorClass = r.GetInt32(4), InitiativeBonus = r.GetInt32(5), Count = 1, NpcId = m.NpcId
+                };
+            }
+            if (m.MonsterId != null)
+            {
+                using var cmd = new SqlCommand("SELECT Name, ShownName, Hp, ArmorClass, InitiativeBonus FROM DndDb.dbo.Monster WHERE Id = @m AND UserId = @u", conn, tx);
+                cmd.Parameters.Add("@m", SqlDbType.Int).Value = m.MonsterId;
+                cmd.Parameters.Add("@u", SqlDbType.Int).Value = userId;
+                using var r = cmd.ExecuteReader();
+                if (!r.Read()) return null;
+                return new ResolvedMonster
+                {
+                    Name = r.GetString(0), ShownName = r.IsDBNull(1) ? null : r.GetString(1), Hp = r.GetInt32(2), MaxHp = r.GetInt32(2),
+                    ArmorClass = r.GetInt32(3), InitiativeBonus = r.GetInt32(4), Count = m.Count, MonsterId = m.MonsterId
+                };
+            }
+            return new ResolvedMonster
+            {
+                Name = m.Name, ShownName = m.ShownName, Hp = m.Hp, MaxHp = m.Hp, ArmorClass = m.ArmorClass, InitiativeBonus = m.InitiativeBonus, Count = m.Count
+            };
         }
 
         /// <summary>Initiative order: highest first; ties go to characters, then whoever joined first.</summary>

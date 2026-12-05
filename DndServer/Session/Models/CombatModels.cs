@@ -39,6 +39,10 @@ namespace DndServer.Session.Models
         /// <summary>"Healthy", "Bloodied" (half HP or less) or "Down".</summary>
         public string HpStatus { get; set; } = "";
         public List<string> Conditions { get; set; } = new List<string>();
+        /// <summary>GM only: the real name while players see Name as a cover name. Null otherwise.</summary>
+        public string? RealName { get; set; }
+        /// <summary>GM only: the NPC this combatant is, if any.</summary>
+        public int? NpcId { get; set; }
     }
 
     public class NewMonster
@@ -48,9 +52,18 @@ namespace DndServer.Session.Models
         public int ArmorClass { get; set; } = 10;
         public int InitiativeBonus { get; set; }
         public int Count { get; set; } = 1;
+        /// <summary>Shown to players instead of Name until the GM reveals it. Null or empty = no cover name.</summary>
+        public string? ShownName { get; set; }
+        /// <summary>From the GM's monster library: its current stats are used.</summary>
+        public int? MonsterId { get; set; }
+        /// <summary>One of the campaign's NPCs: they come in once, on their current HP.</summary>
+        public int? NpcId { get; set; }
 
         public string? Validate()
         {
+            if (NpcId != null) return Count == 1 ? null : "An NPC can only be added once";
+            if (MonsterId != null) return Count < 1 || Count > 20 ? "Add between 1 and 20 of a monster at a time" : null;
+            if ((ShownName ?? "").Trim().Length > 90) return "The name players see can be up to 90 characters";
             if (string.IsNullOrWhiteSpace(Name) || Name.Trim().Length > 90) return "Monsters need a name of up to 90 characters";
             if (Hp < 1 || Hp > 9999) return "Monster HP must be between 1 and 9999";
             if (ArmorClass < 0 || ArmorClass > 50) return "Monster AC must be between 0 and 50";
