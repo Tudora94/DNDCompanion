@@ -9,7 +9,12 @@ Product and technical decisions made so far, with the reason, so they don't get 
 - **An enhancement layer for in-person play, not a virtual tabletop.** No battle maps.
 - **Secrets stay secret.** Players never receive: unrevealed item sections (filtered on the server, not just hidden in the UI), the fact that an item *has* secret sections, monster HP or AC (players get only Healthy, Bloodied at half or less, or Down), the DM's session log, or other players' private journal entries. *(#109, #112, #113)*
 - **Handouts and party loot:** "give to everyone" gives each character their own copy, secret sections included, because items have no quantity. *(#112, #114)*
-- **Physical dice.** The app records results (initiative, Hit Dice); it doesn't roll for players. Monsters' initiative is rolled by the server. *(Live session design)*
+- **Physical dice first.** Players type what their dice show; the app also offers "roll here" for anyone without dice (initiative, rolls the GM asks for, death saves, healing potions). Monsters' initiative and rolled HP are rolled by the server; the GM's attack rolls by the app. *(Live session design; "Use real dice or roll here" from the #176 canvas)*
+- **Undo is for the GM's most recent change only:** HP, conditions, reveals, giving items or coins, removing or revealing a combatant, an NPC's fate. Older entries stay as they are, so undo never unpicks something later changes depend on. *(#176)*
+- **Rolls the GM asks for:** players see the ability and their bonus, never the DC or anyone else's result. *(#176)*
+- **Death saves follow the 2024 rules:** 10 or more succeeds, a 1 counts twice, a 20 brings them back on 1 HP; three successes is stable, three failures is dead; any healing resets them. *(#176)*
+- **An NPC at 0 HP is dead, knocked out or fled,** chosen by the GM. Fled leaves on 1 HP; dead marks the NPC dead. Plain monsters at 0 HP are just defeated. *(#176)*
+- **Coins are whole gold pieces** for now, split evenly; the remainder goes to the party fund if it's chosen, otherwise to the first person picked. *(#176)*
 - **Players enter their own initiative; the DM can type over any roll.** *(Live session design)*
 - **The DM can change any attendee's HP and conditions during a live session.** Players can change their own. Between sessions the sheet is the player's alone. *(#112)*
 - **The damage pad has quick 1/5/10 steps plus a typed amount.** To be settled by playtesting (#132).

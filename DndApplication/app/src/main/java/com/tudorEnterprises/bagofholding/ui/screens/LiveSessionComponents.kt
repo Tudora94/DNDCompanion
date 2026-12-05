@@ -98,10 +98,21 @@ internal fun AttendeeCard(attendee: Attendee, onClick: (() -> Unit)?, modifier: 
             Text(attendee.name, color = AppColors.Text, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
             MutedText(listOf("Lvl ${attendee.level}", attendee.className.orEmpty()).filter { it.isNotBlank() }.joinToString(" "))
         }
+        if (!attendee.online) Text("Offline · catches up when back", color = AppColors.Dim, fontSize = 12.sp)
         HpBar(attendee.currentHp, attendee.maxHp, Modifier.padding(vertical = 4.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
             BodyText(LiveSessionLogic.hpText(attendee.currentHp, attendee.maxHp, attendee.tempHp), Modifier.weight(1f))
             BodyText("AC ${attendee.armorClass}")
+        }
+        if (attendee.isDown) {
+            Text(
+                when (LiveSessionLogic.downState(attendee.deathSuccesses, attendee.deathFailures)) {
+                    LiveSessionLogic.DownState.DEAD -> "Dead · three failed death saves"
+                    LiveSessionLogic.DownState.STABLE -> "Down · stable"
+                    LiveSessionLogic.DownState.DYING -> "Down · death saves ${attendee.deathSuccesses} of 3 · failures ${attendee.deathFailures} of 3"
+                },
+                style = MaterialTheme.typography.bodySmall, color = AppColors.Warning
+            )
         }
         ConditionsLine(attendee.conditions)
     }

@@ -19,6 +19,7 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -39,11 +40,11 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.tudorEnterprises.bagofholding.ui.components.LazyFormSheet
-import com.tudorEnterprises.bagofholding.constants.STANDARD_CONDITIONS
+import com.tudorEnterprises.bagofholding.dataModels.CombatAttack
 import com.tudorEnterprises.bagofholding.dataModels.CombatantState
 import com.tudorEnterprises.bagofholding.dataModels.EncounterState
 import com.tudorEnterprises.bagofholding.dataModels.requests.NewMonster
@@ -52,6 +53,7 @@ import com.tudorEnterprises.bagofholding.objects.LiveSessionLogic.MonsterDraft
 import com.tudorEnterprises.bagofholding.ui.components.AppCard
 import com.tudorEnterprises.bagofholding.ui.components.AppChip
 import com.tudorEnterprises.bagofholding.ui.components.BodyText
+import com.tudorEnterprises.bagofholding.ui.components.LazyFormSheet
 import com.tudorEnterprises.bagofholding.ui.components.MutedText
 import com.tudorEnterprises.bagofholding.ui.components.PrimaryButton
 import com.tudorEnterprises.bagofholding.ui.components.SecondaryButton
@@ -101,55 +103,40 @@ internal fun AmountPad(amount: Int, onAmount: (Int) -> Unit, onHp: (Int) -> Unit
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-internal fun ConditionToggles(conditions: List<String>?, onCondition: (String, Boolean) -> Unit) {
-    Column {
-        SectionHeader("Conditions")
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            val current = conditions.orEmpty()
-            STANDARD_CONDITIONS.forEach { c ->
-                val on = current.any { it.equals(c, ignoreCase = true) }
-                AppChip(label = c, selected = on, onClick = { onCondition(c, !on) })
-            }
-        }
-    }
+/** "Healthy", "Down · saves 1/2", "Fled", with the rounds left on timed conditions shown separately. */
+private fun stateLine(c: CombatantState): String = when {
+    c.fate != null -> LiveSessionLogic.Fate.fromValue(c.fate)?.label ?: "Out"
+    !c.isMonster && c.maxHp > 0 && c.hp <= 0 -> "Down · saves ${c.deathSuccesses}/${c.deathFailures}"
+    else -> "HP ${c.hp}/${c.maxHp} · AC ${c.armorClass}"
 }
 
-/** The DM's card for a monster: HP pad and conditions. */
+/** Conditions with rounds left, in the warning colour. */
 @Composable
-internal fun MonsterActions(monster: CombatantState, amount: Int, onAmount: (Int) -> Unit, onHp: (Int) -> Unit, onCondition: (String, Boolean) -> Unit) {
-    LazyColumn(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        item {
-            Column {
-                Text(monster.name.uppercase(), style = HeadingStyle.copy(fontSize = 20.sp, color = AppColors.Error))
-                MutedText("Monster · AC ${monster.armorClass} · " + LiveSessionLogic.hpText(monster.hp, monster.maxHp, monster.tempHp) + " · ${monster.hpStatus}")
-                HpBar(monster.hp, monster.maxHp, Modifier.padding(vertical = 6.dp))
-            }
-        }
-        item { AmountPad(amount, onAmount, onHp) }
-        item { ConditionToggles(monster.conditions, onCondition) }
-        item { Box(Modifier.padding(bottom = 24.dp)) }
-    }
+private fun TimedConditions(c: CombatantState) {
+    val text = LiveSessionLogic.conditionsText(c.conditions, c.conditionRounds)
+    if (text.isNotEmpty()) Text(text, style = MaterialTheme.typography.bodySmall, color = AppColors.Warning)
 }
 
-// ---------- DM: combat section ----------
+// ---------- GM: combat section ----------
 
 /**
- * The DM's combat area: a start button when there's no fight; initiative entry while rolling; the tracker while
- * fighting. Every row's name opens its card; fighting rows have quick −5/−1/+1 buttons.
+ * The GM's combat area: a start button when there's no fight; the initiative step while rolling (players roll on
+ * their phones, the GM rolls for the monsters); the tracker while fighting. Tapping a row opens its card.
  */
 internal fun LazyListScope.dmCombatSection(
     encounter: EncounterState?,
+    rollHp: Boolean,
+    onRollHp: (Boolean) -> Unit,
     onStart: () -> Unit,
     onAddMonsters: () -> Unit,
     onSetInitiative: (CombatantState, Int) -> Unit,
+    onRollForMonsters: () -> Unit,
     onBegin: () -> Unit,
     onNextTurn: () -> Unit,
+    onPreviousTurn: () -> Unit,
     onEndCombat: () -> Unit,
     onQuickHp: (CombatantState, Int) -> Unit,
     onSelect: (CombatantState) -> Unit,
-    onLongRest: () -> Unit
 ) {
     item { SectionHeader("Combat") }
     if (encounter == null) {
@@ -159,97 +146,252 @@ internal fun LazyListScope.dmCombatSection(
                 PrimaryButton("Start combat", onClick = onStart, modifier = Modifier.padding(top = 8.dp))
             }
         }
+        return
+    }
+    val all = encounter.combatants.orEmpty()
+    if (encounter.isRolling) {
+        val players = all.filter { !it.isMonster }
+        val monsters = all.filter { it.isMonster }
+        val waiting = players.filter { it.initiative == null }
+        val monstersRolled = monsters.all { it.initiative != null }
         item {
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                SectionHeader("Rest")
-                SecondaryButton("Long rest", onClick = onLongRest)
-                MutedText("Short rests arrive with spell slots and Hit Dice.")
+            Column {
+                Text("ROLL INITIATIVE", style = HeadingStyle.copy(fontSize = 17.sp))
+                MutedText("Players roll on their phones. You can type a roll for anyone who tells you theirs.")
+            }
+        }
+        item { SectionHeader("Players · ${players.size - waiting.size} of ${players.size} rolled") }
+        items(players, key = { "c" + it.id }) { c -> InitiativeRow(c, onSetInitiative = { onSetInitiative(c, it) }) }
+        if (monsters.isNotEmpty()) {
+            item {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    SectionHeader("Monsters · HP")
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        AppChip("Average HP", selected = !rollHp, onClick = { onRollHp(false) })
+                        AppChip("Rolled HP", selected = rollHp, onClick = { onRollHp(true) })
+                    }
+                    MutedText(if (rollHp) "Each monster's HP is rolled from its HP dice when you start." else "Monsters start on their usual HP.")
+                }
+            }
+            items(monsters, key = { "c" + it.id }) { c ->
+                AppCard(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable { onSelect(c) }) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text(c.realName ?: c.name, fontWeight = FontWeight.SemiBold, color = AppColors.Error)
+                            MutedText("HP ${c.maxHp} · init ${LiveSessionLogic.signed(c.initiativeBonus)}")
+                        }
+                        Text(c.initiative?.toString() ?: "–", style = HeadingStyle.copy(fontSize = 18.sp))
+                    }
+                }
+            }
+        }
+        item {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (monsters.isNotEmpty()) SecondaryButton(if (monstersRolled) "Roll for monsters again" else "Roll for monsters", onClick = onRollForMonsters)
+                val start = when {
+                    !monstersRolled -> "Roll for the monsters first"
+                    waiting.isEmpty() -> "Start round 1"
+                    else -> "Start round 1 · ${waiting.joinToString(", ") { it.name }} ${if (waiting.size == 1) "goes" else "go"} last"
+                }
+                PrimaryButton(start, onClick = onBegin, enabled = monstersRolled)
+                TextButton(onClick = onAddMonsters) { Text("+ Add to combat", color = AppColors.GoldLight) }
             }
         }
         return
     }
-    val waiting = LiveSessionLogic.waitingForInitiative(encounter)
-    item {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                (if (encounter.isRolling) "Roll initiative" else "Round ${encounter.round}").uppercase(),
-                style = HeadingStyle.copy(fontSize = 17.sp), modifier = Modifier.weight(1f)
-            )
-            if (encounter.isRolling) Text(if (waiting > 0) "$waiting waiting" else "All in", color = if (waiting > 0) AppColors.Muted else AppColors.Gold, fontSize = 13.sp)
-        }
-    }
-    items(encounter.combatants.orEmpty(), key = { "c" + it.id }) { c ->
+    item { Text("ROUND ${encounter.round}", style = HeadingStyle.copy(fontSize = 17.sp)) }
+    items(all, key = { "c" + it.id }) { c ->
         TrackerRow(
             combatant = c,
-            isTurn = encounter.isFighting && c.id == encounter.currentCombatantId,
-            rolling = encounter.isRolling,
-            onSetInitiative = { onSetInitiative(c, it) },
+            isTurn = c.id == encounter.currentCombatantId,
             onQuickHp = { onQuickHp(c, it) },
             onSelect = { onSelect(c) }
         )
     }
     item {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            TextButton(onClick = onAddMonsters) { Text("+ Add monsters") }
-            if (encounter.isRolling) {
-                PrimaryButton(if (waiting > 0) "Begin (roll for the rest)" else "Begin combat", onClick = onBegin)
-            } else {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    PrimaryButton("Next turn", onClick = onNextTurn, modifier = Modifier.weight(2f))
-                    SecondaryButton("End combat", onClick = onEndCombat, modifier = Modifier.weight(1f))
+            MutedText("Tap someone for HP, conditions and their stat block.")
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                SecondaryButton("Previous", onClick = onPreviousTurn, modifier = Modifier.weight(1f))
+                PrimaryButton("Next turn", onClick = onNextTurn, modifier = Modifier.weight(2f))
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                SecondaryButton("+ Add to combat", onClick = onAddMonsters, modifier = Modifier.weight(1f))
+                SecondaryButton("End combat", onClick = onEndCombat, modifier = Modifier.weight(1f))
+            }
+        }
+    }
+}
+
+/** A player's initiative while rolling: what they sent, or a box for the GM to type it. */
+@Composable
+private fun InitiativeRow(c: CombatantState, onSetInitiative: (Int) -> Unit) {
+    AppCard(Modifier.fillMaxWidth()) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(Modifier.weight(1f)) {
+                Text(c.name, fontWeight = FontWeight.SemiBold, color = AppColors.Text)
+                MutedText(if (c.initiative == null) "waiting for roll…" else "rolled ${c.initiative}")
+            }
+            // Keyed on the server's value, so a refresh doesn't wipe what the GM is typing unless the roll changed.
+            var text by remember(c.id, c.initiative) { mutableStateOf(c.initiative?.toString().orEmpty()) }
+            OutlinedTextField(
+                value = text,
+                onValueChange = { v -> text = v.filter { it.isDigit() || it == '-' }.take(3) },
+                placeholder = { Text("–") },
+                singleLine = true,
+                colors = appFieldColors(),
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
+                keyboardActions = KeyboardActions(onDone = { text.toIntOrNull()?.let(onSetInitiative) }),
+                modifier = Modifier.width(72.dp)
+            )
+            TextButton(onClick = { text.toIntOrNull()?.let(onSetInitiative) }, enabled = text.toIntOrNull() != null) { Text("Set") }
+        }
+    }
+}
+
+@Composable
+private fun TrackerRow(combatant: CombatantState, isTurn: Boolean, onQuickHp: (Int) -> Unit, onSelect: () -> Unit) {
+    val out = combatant.isOut
+    AppCard(modifier = Modifier.fillMaxWidth(), selected = isTurn) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(combatant.initiative?.toString() ?: "–", style = HeadingStyle.copy(fontSize = 18.sp, color = if (isTurn) AppColors.Gold else AppColors.Text), modifier = Modifier.width(32.dp))
+            Column(Modifier.weight(1f).clip(RoundedCornerShape(8.dp)).clickable(onClick = onSelect).padding(4.dp)) {
+                Text(
+                    combatant.realName ?: combatant.name,
+                    fontWeight = FontWeight.SemiBold,
+                    color = if (out) AppColors.Dim else if (combatant.isMonster) AppColors.Error else AppColors.Text,
+                    textDecoration = if (out) TextDecoration.LineThrough else null
+                )
+                // A cover name is what the players see in their turn order.
+                if (combatant.realName != null) MutedText("Players see \"${combatant.name}\"")
+                MutedText(stateLine(combatant))
+                TimedConditions(combatant)
+            }
+            if (!out) {
+                listOf(-5, -1, 1).forEach { d ->
+                    FilledTonalButton(onClick = { onQuickHp(d) }, contentPadding = PaddingValues(horizontal = 8.dp), modifier = Modifier.width(48.dp)) {
+                        Text(if (d > 0) "+$d" else "−${-d}")
+                    }
                 }
             }
         }
     }
 }
 
+/**
+ * The GM's card for a monster or NPC in the fight: HP, timed conditions, the stat block with rollable attacks,
+ * showing the real name, and taking them out of the fight.
+ */
 @Composable
-private fun TrackerRow(
-    combatant: CombatantState,
-    isTurn: Boolean,
-    rolling: Boolean,
-    onSetInitiative: (Int) -> Unit,
-    onQuickHp: (Int) -> Unit,
-    onSelect: () -> Unit
+internal fun CombatantActions(
+    c: CombatantState,
+    amount: Int,
+    onAmount: (Int) -> Unit,
+    onHp: (Int) -> Unit,
+    onCondition: (String, Boolean, Int) -> Unit,
+    onRevealName: () -> Unit,
+    onRemove: () -> Unit,
+    onDecideFate: () -> Unit,
 ) {
-    AppCard(modifier = Modifier.fillMaxWidth(), selected = isTurn) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            if (rolling && !combatant.isMonster) {
-                // Keyed on the server's value, so a refresh doesn't wipe what the DM is typing unless the roll changed.
-                var text by remember(combatant.id, combatant.initiative) { mutableStateOf(combatant.initiative?.toString().orEmpty()) }
-                OutlinedTextField(
-                    value = text,
-                    onValueChange = { v -> text = v.filter { it.isDigit() || it == '-' }.take(3) },
-                    placeholder = { Text("–") },
-                    singleLine = true,
-                    colors = appFieldColors(),
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
-                    keyboardActions = KeyboardActions(onDone = { text.toIntOrNull()?.let(onSetInitiative) }),
-                    modifier = Modifier.width(72.dp)
-                )
-            } else {
-                Text(combatant.initiative?.toString() ?: "–", style = HeadingStyle.copy(fontSize = 18.sp, color = if (isTurn) AppColors.Gold else AppColors.Text), modifier = Modifier.width(32.dp))
-            }
-            Column(Modifier.weight(1f).clip(RoundedCornerShape(8.dp)).clickable(onClick = onSelect).padding(4.dp)) {
-                Text(
-                    combatant.realName ?: combatant.name,
-                    fontWeight = FontWeight.SemiBold,
-                    color = if (combatant.isMonster) AppColors.Error else AppColors.Text
-                )
-                // A cover name is what the players see in their turn order.
-                if (combatant.realName != null) MutedText("Players see \"${combatant.name}\"")
-                MutedText(
-                    if (rolling && !combatant.isMonster) (if (combatant.initiative == null) "waiting for roll…" else "rolled")
-                    else "HP ${combatant.hp}/${combatant.maxHp} · AC ${combatant.armorClass}"
-                )
-                ConditionsLine(combatant.conditions)
-            }
-            if (!rolling) {
-                listOf(-5, -1, 1).forEach { d ->
-                    FilledTonalButton(onClick = { onQuickHp(d) }, contentPadding = PaddingValues(horizontal = 8.dp), modifier = Modifier.width(48.dp)) {
-                        Text(if (d > 0) "+$d" else "−${-d}")
+    var lastRoll by remember(c.id) { mutableStateOf<LiveSessionLogic.AttackRoll?>(null) }
+    LazyColumn(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        item {
+            Column {
+                Text((c.realName ?: c.name).uppercase(), style = HeadingStyle.copy(fontSize = 20.sp, color = AppColors.Error))
+                MutedText("AC ${c.armorClass} · " + LiveSessionLogic.hpText(c.hp, c.maxHp, c.tempHp) + " · ${c.hpStatus.orEmpty()}")
+                HpBar(c.hp, c.maxHp, Modifier.padding(vertical = 6.dp))
+                if (c.realName != null) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        MutedText("Players see \"${c.name}\"", Modifier.weight(1f))
+                        TextButton(onClick = onRevealName) { Text("Show real name", color = AppColors.GoldLight) }
                     }
                 }
+                LiveSessionLogic.Fate.fromValue(c.fate)?.let { f ->
+                    Text("${c.realName ?: c.name} · ${f.label}. Saved to your NPCs and the party's journal.", color = AppColors.GoldLight, fontSize = 13.sp)
+                }
+                if (LiveSessionLogic.needsFate(c)) TextButton(onClick = onDecideFate) { Text("At 0 HP: decide what happened", color = AppColors.GoldLight) }
+            }
+        }
+        item { AmountPad(amount, onAmount, onHp) }
+        item { ConditionPicker(c.conditions, c.conditionRounds, inCombat = true, onCondition = onCondition) }
+        val attacks = c.attacks.orEmpty()
+        if (attacks.isNotEmpty() || !c.abilities.isNullOrBlank()) {
+            item { SectionHeader("Stat block") }
+            items(attacks) { a -> AttackRow(a, onRoll = { lastRoll = LiveSessionLogic.rollAttack(a) }) }
+            lastRoll?.let { r ->
+                item {
+                    AppCard(Modifier.fillMaxWidth(), selected = true) {
+                        MutedText(r.title)
+                        Row {
+                            Text(
+                                r.hitText,
+                                fontWeight = FontWeight.SemiBold,
+                                color = if (r.isCrit) AppColors.Healthy else if (r.isFumble) AppColors.Warning else AppColors.GoldLight
+                            )
+                            if (r.damageText.isNotEmpty()) Text(" · ${r.damageText}", color = AppColors.Text)
+                        }
+                    }
+                }
+            }
+            if (!c.abilities.isNullOrBlank()) item { BodyText(c.abilities) }
+        }
+        item {
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                SecondaryButton("Remove from combat", onClick = onRemove)
+                MutedText("You can undo it straight after.")
+            }
+        }
+        item { Box(Modifier.padding(bottom = 24.dp)) }
+    }
+}
+
+@Composable
+private fun AttackRow(a: CombatAttack, onRoll: () -> Unit) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        BodyText(LiveSessionLogic.attackLine(a), Modifier.weight(1f))
+        TextButton(onClick = onRoll) { Text("Roll", color = AppColors.GoldLight) }
+    }
+}
+
+/** An NPC has reached 0 HP: dead, knocked out or fled. "Decide later" leaves them down for now. */
+@Composable
+internal fun FateDialog(c: CombatantState, onFate: (LiveSessionLogic.Fate) -> Unit, onLater: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onLater,
+        containerColor = AppColors.Card,
+        title = { Text("${c.realName ?: c.name} is at 0 HP", style = HeadingStyle.copy(fontSize = 20.sp, color = AppColors.Gold)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                MutedText("They're one of your NPCs. What happened to them?")
+                LiveSessionLogic.Fate.entries.forEach { f ->
+                    AppCard(Modifier.fillMaxWidth(), onClick = { onFate(f) }, role = androidx.compose.ui.semantics.Role.Button) {
+                        Text(f.label, color = AppColors.Text, fontWeight = FontWeight.SemiBold)
+                        MutedText(f.note)
+                    }
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = onLater) { Text("Decide later") } }
+    )
+}
+
+/** Ending a fight: how it went, then either straight to handing out loot or back to the table. */
+@Composable
+internal fun EndCombatSheet(encounter: EncounterState, lootCount: Int, onEndToLoot: () -> Unit, onEnd: () -> Unit, onDismiss: () -> Unit) {
+    val foes = encounter.combatants.orEmpty().filter { it.isMonster }
+    LazyFormSheet(title = "End combat?", onDismiss = onDismiss, confirmText = null, onConfirm = {}, dismissText = "Keep fighting") {
+        item { MutedText("Round ${encounter.round} · ${foes.count { it.isOut }} of ${foes.size} monsters defeated") }
+        items(foes, key = { "end" + it.id }) { f ->
+            Row {
+                BodyText(f.realName ?: f.name, Modifier.weight(1f))
+                MutedText(LiveSessionLogic.Fate.fromValue(f.fate)?.label ?: if (f.isOut) "Defeated" else "HP ${f.hp}/${f.maxHp}")
+            }
+        }
+        if (foes.any { it.npcId != null }) item { MutedText("NPCs keep the HP they end on.") }
+        item {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (lootCount > 0) PrimaryButton("End and hand out loot", onClick = onEndToLoot)
+                SecondaryButton("End, back to the table", onClick = onEnd)
             }
         }
     }
@@ -335,14 +477,15 @@ internal fun PlayerCombatCard(encounter: EncounterState, characterId: Int, onSen
         if (encounter.isRolling && mine != null) {
             if (mine.initiative == null) {
                 var text by remember { mutableStateOf("") }
+                var rolled by remember { mutableStateOf<Int?>(null) }
                 AppCard(selected = true, modifier = Modifier.fillMaxWidth()) {
                     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
                         Text("ROLL INITIATIVE!", style = HeadingStyle.copy(fontSize = 22.sp, color = AppColors.Gold))
-                        BodyText("d20 ${LiveSessionLogic.signed(mine.initiativeBonus)} (your Dexterity)")
+                        BodyText("d20 ${LiveSessionLogic.signed(mine.initiativeBonus)} (your initiative bonus). Use real dice or roll here.")
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 8.dp)) {
                             OutlinedTextField(
                                 value = text,
-                                onValueChange = { v -> text = v.filter { it.isDigit() || it == '-' }.take(3) },
+                                onValueChange = { v -> text = v.filter { it.isDigit() || it == '-' }.take(3); rolled = null },
                                 placeholder = { Text("Total") },
                                 singleLine = true,
                                 colors = appFieldColors(),
@@ -350,8 +493,17 @@ internal fun PlayerCombatCard(encounter: EncounterState, characterId: Int, onSen
                                 keyboardActions = KeyboardActions(onDone = { text.toIntOrNull()?.let { onSendInitiative(mine.id, it) } }),
                                 modifier = Modifier.width(96.dp)
                             )
-                            Button(onClick = { text.toIntOrNull()?.let { onSendInitiative(mine.id, it) } }, enabled = text.toIntOrNull() != null, colors = goldButtonColors()) { Text("Send") }
+                            TextButton(onClick = {
+                                val d20 = kotlin.random.Random.nextInt(1, 21)
+                                rolled = d20
+                                text = (d20 + mine.initiativeBonus).toString()
+                            }) { Text("Roll d20${if (mine.initiativeBonus >= 0) "+" else ""}${mine.initiativeBonus}", color = AppColors.GoldLight) }
                         }
+                        rolled?.let { MutedText("The d20 came up $it.") }
+                        Button(
+                            onClick = { text.toIntOrNull()?.let { onSendInitiative(mine.id, it) } },
+                            enabled = text.toIntOrNull() != null, colors = goldButtonColors(), modifier = Modifier.padding(top = 6.dp)
+                        ) { Text("Send to the GM") }
                     }
                 }
             } else {
@@ -389,33 +541,41 @@ internal fun PlayerCombatCard(encounter: EncounterState, characterId: Int, onSen
         SectionHeader("Turn order")
         order.forEach { c ->
             val isTurn = encounter.isFighting && c.id == encounter.currentCombatantId
+            val out = c.isOut
             AppCard(modifier = Modifier.fillMaxWidth(), selected = isTurn) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(c.initiative?.toString() ?: "–", style = HeadingStyle.copy(fontSize = 18.sp, color = if (isTurn) AppColors.Gold else AppColors.Text), modifier = Modifier.width(36.dp))
                     Column(Modifier.weight(1f)) {
-                        Text(c.name, fontWeight = FontWeight.SemiBold, color = if (c.isMonster) AppColors.Error else AppColors.Text)
+                        Text(
+                            c.name, fontWeight = FontWeight.SemiBold,
+                            color = if (out) AppColors.Dim else if (c.isMonster) AppColors.Error else AppColors.Text,
+                            textDecoration = if (out) TextDecoration.LineThrough else null
+                        )
                         MutedText(
                             when {
-                                c.isMonster -> c.hpStatus.orEmpty()
+                                c.isMonster -> LiveSessionLogic.Fate.fromValue(c.fate)?.label ?: c.hpStatus.orEmpty()
                                 c.characterId == characterId -> "You"
+                                c.maxHp > 0 && c.hp <= 0 -> "Down"
                                 else -> "HP ${c.hp}/${c.maxHp}"
                             }
                         )
-                        ConditionsLine(c.conditions)
+                        TimedConditions(c)
                     }
                 }
             }
         }
+        if (encounter.isFighting) MutedText("The GM moves to the next turn.")
     }
 }
 
 private val previewFight = EncounterState(
     id = 1, status = 2, round = 2, currentCombatantId = 3,
     combatants = listOf(
-        CombatantState(1, 1, null, "Drowned Priest", 25, 0, 14, 27, 0, 12, "Healthy", listOf("Prone")),
+        CombatantState(1, 1, null, "Drowned Priest", 25, 0, 14, 27, 0, 12, "Healthy", listOf("Prone"), conditionRounds = mapOf("Prone" to 1),
+            attacks = listOf(CombatAttack("Mace", 4, "1d6+2 bludgeoning"))),
         CombatantState(2, 1, null, "Skeleton 1", 22, 2, 0, 13, 0, 13, "Down"),
         CombatantState(3, 0, 10, "Svalbard", 15, 2, 18, 20, 0, 14, "Healthy"),
-        CombatantState(4, 0, 11, "Mira", 9, 4, 14, 21, 0, 15, "Healthy", listOf("Poisoned"))
+        CombatantState(4, 0, 11, "Mira", 9, 4, 0, 21, 0, 15, "Down", listOf("Poisoned"), deathSuccesses = 1, deathFailures = 1)
     )
 )
 
@@ -424,7 +584,7 @@ private val previewFight = EncounterState(
 internal fun DmTrackerPreview() {
     DndApplicationTheme {
         LazyColumn(Modifier.padding(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            dmCombatSection(previewFight, {}, {}, { _, _ -> }, {}, {}, {}, { _, _ -> }, {}, {})
+            dmCombatSection(previewFight, false, {}, {}, {}, { _, _ -> }, {}, {}, {}, {}, {}, { _, _ -> }, {})
         }
     }
 }
@@ -434,7 +594,7 @@ internal fun DmTrackerPreview() {
 internal fun PlayerCombatPreview() {
     DndApplicationTheme {
         Column(Modifier.padding(8.dp)) {
-            PlayerCombatCard(previewFight.copy(combatants = previewFight.combatants!!.map { if (it.isMonster) it.copy(hp = 0, maxHp = 0, armorClass = 0) else it }), 10) { _, _ -> }
+            PlayerCombatCard(previewFight.copy(combatants = previewFight.combatants!!.map { if (it.isMonster) it.copy(hp = 0, maxHp = 0, armorClass = 0, attacks = emptyList()) else it }), 10) { _, _ -> }
         }
     }
 }

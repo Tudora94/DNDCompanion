@@ -4,6 +4,16 @@ import com.tudorEnterprises.bagofholding.dataModels.LiveSessionState
 import com.tudorEnterprises.bagofholding.dataModels.requests.AddMonstersRequest
 import com.tudorEnterprises.bagofholding.dataModels.requests.AdjustHpRequest
 import com.tudorEnterprises.bagofholding.dataModels.requests.AdjustMonsterHpRequest
+import com.tudorEnterprises.bagofholding.dataModels.requests.BeginCombatRequest
+import com.tudorEnterprises.bagofholding.dataModels.requests.CombatantRequest
+import com.tudorEnterprises.bagofholding.dataModels.requests.DeathSaveRequest
+import com.tudorEnterprises.bagofholding.dataModels.requests.GiveCoinsRequest
+import com.tudorEnterprises.bagofholding.dataModels.requests.NpcActionRequest
+import com.tudorEnterprises.bagofholding.dataModels.requests.RequestRollRequest
+import com.tudorEnterprises.bagofholding.dataModels.requests.SendRollRequest
+import com.tudorEnterprises.bagofholding.dataModels.requests.SetFateRequest
+import com.tudorEnterprises.bagofholding.dataModels.requests.UndoRequest
+import com.tudorEnterprises.bagofholding.dataModels.requests.UseItemRequest
 import com.tudorEnterprises.bagofholding.dataModels.requests.SetInitiativeRequest
 import com.tudorEnterprises.bagofholding.dataModels.requests.SetMonsterConditionRequest
 import com.tudorEnterprises.bagofholding.dataModels.requests.StartEncounterRequest
@@ -56,7 +66,46 @@ interface SessionService {
     suspend fun setInitiative(@Body request: SetInitiativeRequest): Response<SessionActionResponse>
 
     @POST("api/Session/BeginCombat")
-    suspend fun beginCombat(@Body request: SimpleSessionRequest): Response<SessionActionResponse>
+    suspend fun beginCombat(@Body request: BeginCombatRequest): Response<SessionActionResponse>
+
+    @POST("api/Session/RollForMonsters")
+    suspend fun rollForMonsters(@Body request: SimpleSessionRequest): Response<SessionActionResponse>
+
+    @POST("api/Session/PreviousTurn")
+    suspend fun previousTurn(@Body request: SimpleSessionRequest): Response<SessionActionResponse>
+
+    @POST("api/Session/RemoveCombatant")
+    suspend fun removeCombatant(@Body request: CombatantRequest): Response<SessionActionResponse>
+
+    @POST("api/Session/RevealCombatantName")
+    suspend fun revealCombatantName(@Body request: CombatantRequest): Response<SessionActionResponse>
+
+    @POST("api/Session/SetFate")
+    suspend fun setFate(@Body request: SetFateRequest): Response<SessionActionResponse>
+
+    @POST("api/Session/Undo")
+    suspend fun undo(@Body request: UndoRequest): Response<SessionActionResponse>
+
+    @POST("api/Session/NpcAction")
+    suspend fun npcAction(@Body request: NpcActionRequest): Response<SessionActionResponse>
+
+    @POST("api/Session/RequestRoll")
+    suspend fun requestRoll(@Body request: RequestRollRequest): Response<SessionActionResponse>
+
+    @POST("api/Session/SendRoll")
+    suspend fun sendRoll(@Body request: SendRollRequest): Response<SessionActionResponse>
+
+    @POST("api/Session/CloseRoll")
+    suspend fun closeRoll(@Body request: SimpleSessionRequest): Response<SessionActionResponse>
+
+    @POST("api/Session/DeathSave")
+    suspend fun deathSave(@Body request: DeathSaveRequest): Response<SessionActionResponse>
+
+    @POST("api/Session/UseItem")
+    suspend fun useItem(@Body request: UseItemRequest): Response<SessionActionResponse>
+
+    @POST("api/Session/GiveCoins")
+    suspend fun giveCoins(@Body request: GiveCoinsRequest): Response<SessionActionResponse>
 
     @POST("api/Session/NextTurn")
     suspend fun nextTurn(@Body request: SimpleSessionRequest): Response<SessionActionResponse>

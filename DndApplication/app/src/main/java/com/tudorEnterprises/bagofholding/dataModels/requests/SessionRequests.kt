@@ -2,7 +2,7 @@ package com.tudorEnterprises.bagofholding.dataModels.requests
 
 data class StartSessionRequest(val userId: Int, val campaignId: Int, val characterIds: List<Int>)
 data class AdjustHpRequest(val userId: Int, val sessionId: Int, val characterId: Int, val delta: Int)
-data class SetConditionRequest(val userId: Int, val sessionId: Int, val characterId: Int, val condition: String, val on: Boolean)
+data class SetConditionRequest(val userId: Int, val sessionId: Int, val characterId: Int, val condition: String, val on: Boolean, val rounds: Int = 0)
 data class GiveItemRequest(val userId: Int, val sessionId: Int, val itemId: Int, val characterId: Int)
 data class GiveItemToAllRequest(val userId: Int, val sessionId: Int, val itemId: Int)
 data class SimpleSessionRequest(val userId: Int, val sessionId: Int)
@@ -25,4 +25,16 @@ data class StartEncounterRequest(val userId: Int, val sessionId: Int, val monste
 data class AddMonstersRequest(val userId: Int, val sessionId: Int, val monsters: List<NewMonster>)
 data class SetInitiativeRequest(val userId: Int, val sessionId: Int, val combatantId: Int, val initiative: Int)
 data class AdjustMonsterHpRequest(val userId: Int, val sessionId: Int, val combatantId: Int, val delta: Int)
-data class SetMonsterConditionRequest(val userId: Int, val sessionId: Int, val combatantId: Int, val condition: String, val on: Boolean)
+data class SetMonsterConditionRequest(val userId: Int, val sessionId: Int, val combatantId: Int, val condition: String, val on: Boolean, val rounds: Int = 0)
+data class BeginCombatRequest(val userId: Int, val sessionId: Int, val rollHp: Boolean)
+data class CombatantRequest(val userId: Int, val sessionId: Int, val combatantId: Int)
+data class SetFateRequest(val userId: Int, val sessionId: Int, val combatantId: Int, val fate: Int)
+data class UndoRequest(val userId: Int, val sessionId: Int, val eventId: Int)
+/** [action]: 1 introduce, 2 reveal their real name, 3 reveal the section [sectionId]. */
+data class NpcActionRequest(val userId: Int, val sessionId: Int, val npcId: Int, val action: Int, val sectionId: Int? = null)
+/** [characterId] null = everyone at the table. [kind]: 1 ability check, 2 saving throw. */
+data class RequestRollRequest(val userId: Int, val sessionId: Int, val characterId: Int?, val kind: Int, val ability: String, val dc: Int)
+data class SendRollRequest(val userId: Int, val sessionId: Int, val requestId: Int, val characterId: Int, val total: Int)
+data class DeathSaveRequest(val userId: Int, val sessionId: Int, val characterId: Int, val roll: Int)
+data class UseItemRequest(val userId: Int, val sessionId: Int, val characterId: Int, val itemId: Int, val amount: Int)
+data class GiveCoinsRequest(val userId: Int, val sessionId: Int, val gold: Int, val characterIds: List<Int>, val toPartyFund: Boolean)
