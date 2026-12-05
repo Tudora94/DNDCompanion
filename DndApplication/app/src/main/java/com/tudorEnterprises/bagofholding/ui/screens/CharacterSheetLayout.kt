@@ -23,7 +23,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedTextField
@@ -150,7 +150,7 @@ private fun SheetHero(sheet: CharacterSheet, characterName: String, canEdit: Boo
         verticalArrangement = Arrangement.SpaceBetween,
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            HeroButton("Back", onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, null, tint = AppColors.Text, modifier = Modifier.size(20.dp)) }
+            HeroButton("Back", onBack) { Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, null, tint = AppColors.Text, modifier = Modifier.size(26.dp)) }
             Spacer(Modifier.weight(1f))
             SheetLogic.conditionPill(sheet.conditions)?.let {
                 Text(

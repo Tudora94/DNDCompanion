@@ -1,0 +1,150 @@
+package com.tudorEnterprises.bagofholding
+
+import com.tudorEnterprises.bagofholding.dataModels.CharacterSheet
+import com.tudorEnterprises.bagofholding.dataModels.ItemDetails
+import com.tudorEnterprises.bagofholding.dataStorage.tables.toData
+import com.tudorEnterprises.bagofholding.dataStorage.tables.toSheet
+import com.tudorEnterprises.bagofholding.objects.SheetLogic
+import com.tudorEnterprises.bagofholding.ui.screens.gearMeta
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class SheetLogicTest {
+    // Level 7 (proficiency +3): STR 8 (-1), DEX 14 (+2), CON 12 (+1), INT 18 (+4), WIS 12 (+1), CHA 10 (+0)
+    private val wizard = CharacterSheet(
+        className = "Wizard", race = "Half-Elf", level = 7, maxHp = 52, currentHp = 30, tempHp = 5, armorClass = 13,
+        strength = 8, dexterity = 14, constitution = 12, intelligence = 18, wisdom = 12, charisma = 10,
+        hitDie = 6, hitDiceSpent = 2,
+    )
+
+    @Test
+    fun proficienciesSetByHandWinOverTheBuild() {
+        val build = setOf("save:int")
+        assertEquals(build, SheetLogic.effective(wizard, build))
+        assertEquals(setOf("save:wis"), SheetLogic.effective(wizard.copy(proficiencies = listOf("save:wis")), build))
+        assertEquals(emptySet<String>(), SheetLogic.effective(wizard.copy(proficiencies = emptyList()), build))
+        assertEquals(emptySet<String>(), SheetLogic.effective(wizard, null))
+    }
+
+    @Test
+    fun buildKeysMatchTheSheetKeys() {
+        assertEquals(
+            setOf("save:int", "save:wis", "skill:arcana", "expertise:history"),
+            SheetLogic.fromBuild(listOf("int", "wis"), listOf("arcana"), listOf("history")),
+        )
+    }
+
+    @Test
+    fun savesAndSkillsAddProficiencyOnceOrTwice() {
+        val profs = setOf("save:int", "skill:arcana", "expertise:history")
+        assertEquals(7, SheetLogic.saveBonus(wizard, "int", profs))
+        assertEquals(-1, SheetLogic.saveBonus(wizard, "str", profs))
+        fun skill(key: String) = SheetLogic.SKILLS.first { it.key == key }
+        assertEquals(7, SheetLogic.skillBonus(wizard, skill("arcana"), profs))
+        assertEquals(10, SheetLogic.skillBonus(wizard, skill("history"), profs))
+        assertEquals(2, SheetLogic.skillBonus(wizard, skill("stealth"), profs))
+        assertTrue(SheetLogic.isSkilled(skill("history"), profs))
+        assertEquals(11, SheetLogic.passivePerception(wizard, profs))
+        assertEquals(14, SheetLogic.passivePerception(wizard, profs + "skill:perception"))
+    }
+
+    @Test
+    fun everySkillHasAnAbility() {
+        assertEquals(18, SheetLogic.SKILLS.size)
+        val abilities = SheetLogic.ABILITIES.map { it.key }.toSet()
+        assertTrue(SheetLogic.SKILLS.all { it.ability in abilities })
+    }
+
+    @Test
+    fun coreStatsAndHeaderText() {
+        assertEquals(listOf("AC" to "13", "INIT" to "+2", "SPEED" to "30", "PROF" to "+3"), SheetLogic.coreStats(wizard))
+        assertEquals("Level 7 Half-Elf Wizard", SheetLogic.summaryLine(wizard))
+        assertEquals("Level 1", SheetLogic.summaryLine(CharacterSheet()))
+        assertNull(SheetLogic.conditionPill(emptyList()))
+        assertEquals("Blessed", SheetLogic.conditionPill(listOf("Blessed")))
+        assertEquals("Blessed +2", SheetLogic.conditionPill(listOf("Blessed", "Prone", "Poisoned")))
+    }
+
+    @Test
+    fun attacksUseTheRightAbility() {
+        val fighter = wizard.copy(strength = 16, dexterity = 14) // STR +3, DEX +2, proficiency +3
+        val sword = SheetLogic.attackFor(fighter, 1, "Longsword", ItemDetails(category = 1, damage = "1d8 slashing"))!!
+        assertEquals(6, sword.bonus)
+        assertEquals("Melee · 1d8 slashing + 3", sword.meta)
+        val bow = SheetLogic.attackFor(fighter, 2, "Longbow", ItemDetails(category = 1, damage = "1d8 piercing", properties = "Ammunition, Heavy"))!!
+        assertEquals(5, bow.bonus)
+        assertEquals("Ranged · 1d8 piercing + 2", bow.meta)
+        val dagger = SheetLogic.attackFor(wizard, 3, "Dagger", ItemDetails(category = 1, damage = "1d4 piercing", properties = "Finesse, Light"))!!
+        assertEquals(5, dagger.bonus) // DEX beats STR
+        val staff = SheetLogic.attackFor(wizard, 4, "Quarterstaff", ItemDetails(category = 1, damage = "1d6"))!!
+        assertEquals("1d6 − 1", staff.damage)
+        assertNull(SheetLogic.attackFor(wizard, 5, "Rope", ItemDetails(category = 5)))
+        assertNull(SheetLogic.attackFor(wizard, 6, "Odd sword", ItemDetails(category = 1)))
+    }
+
+    @Test
+    fun shortRestSpendsHitDiceAndHeals() {
+        assertEquals(5, SheetLogic.hitDiceLeft(wizard))
+        val rested = SheetLogic.shortRest(wizard, dice = 2, rolled = 7) // 7 + 2 × CON 1
+        assertEquals(39, rested.currentHp)
+        assertEquals(4, rested.hitDiceSpent)
+        assertEquals(52, SheetLogic.shortRest(wizard, dice = 5, rolled = 30).currentHp) // stops at max
+        assertEquals(5 + 2, SheetLogic.shortRest(wizard, dice = 9, rolled = 10).hitDiceSpent) // only the dice left
+        assertEquals(wizard, SheetLogic.shortRest(wizard.copy(hitDiceSpent = 7), 1, 4).copy(hitDiceSpent = 2))
+        val frail = wizard.copy(constitution = 6) // CON -2: a roll of 1 heals nothing, not less than nothing
+        assertEquals(30, SheetLogic.shortRest(frail, 1, 1).currentHp)
+        assertEquals(2..12, SheetLogic.rollRange(2, 6))
+    }
+
+    @Test
+    fun longRestRestoresEverything() {
+        val rested = SheetLogic.longRest(wizard)
+        assertEquals(52, rested.currentHp)
+        assertEquals(0, rested.tempHp)
+        assertEquals(0, rested.hitDiceSpent)
+    }
+
+    @Test
+    fun notesSplitOnHeadings() {
+        val text = "Owes Bob 5gp\n\n## Bonds\nSir Aldric saved me.\n\n## Leads\nThe innkeeper knows.\nAsk again."
+        assertEquals(
+            listOf(
+                SheetLogic.Note("Notes", "Owes Bob 5gp"),
+                SheetLogic.Note("Bonds", "Sir Aldric saved me."),
+                SheetLogic.Note("Leads", "The innkeeper knows.\nAsk again."),
+            ),
+            SheetLogic.parseNotes(text),
+        )
+        assertEquals(emptyList<SheetLogic.Note>(), SheetLogic.parseNotes(""))
+        assertEquals(emptyList<SheetLogic.Note>(), SheetLogic.parseNotes("## Goals\n   "))
+    }
+
+    @Test
+    fun addNoteAppendsAHeadedNote() {
+        assertEquals("## Goals\nFind the crypt", SheetLogic.addNote(null, "Goals", " Find the crypt "))
+        val added = SheetLogic.addNote("Owes Bob 5gp\n", "Leads", "Ask the innkeeper")
+        assertEquals("Owes Bob 5gp\n\n## Leads\nAsk the innkeeper", added)
+        assertEquals(listOf("Notes", "Leads"), SheetLogic.parseNotes(added).map { it.heading })
+    }
+
+    @Test
+    fun coinsInOrder() {
+        val s = CharacterSheet(copper = 1, silver = 2, electrum = 3, gold = 4, platinum = 5)
+        assertEquals(listOf("CP" to 1, "SP" to 2, "EP" to 3, "GP" to 4, "PP" to 5), SheetLogic.coins(s))
+    }
+
+    @Test
+    fun gearLinesSayWhatMatters() {
+        assertEquals("Weapon · 1d8 slashing", gearMeta(ItemDetails(category = 1, damage = "1d8 slashing")))
+        assertEquals("Attunement · Wondrous · 2 / 3 charges", gearMeta(ItemDetails(category = 3, attunement = true, maxCharges = 3, charges = 2)))
+        assertEquals("", gearMeta(ItemDetails()))
+    }
+
+    @Test
+    fun newSheetFieldsSurviveTheLocalCache() {
+        val s = wizard.copy(copper = 3, platinum = 1, proficiencies = listOf("save:int"))
+        assertEquals(s, s.toData().toSheet())
+    }
+}
