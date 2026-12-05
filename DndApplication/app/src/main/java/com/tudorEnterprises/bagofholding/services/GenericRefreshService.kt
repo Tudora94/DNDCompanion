@@ -41,7 +41,7 @@ class GenericRefreshService(val context: Context) {
                 checkAndDeleteItems(itemList, dbCalls, id, userRole)
 
                 for(item in itemList) {
-                    dbCalls.checkAndInsertInventoryItem(id, item.itemName, item.itemDescription, item.itemDetail, item.id, item.updateTime, item.playerId, item.itemType, item.sections, item.hiddenSectionCount)
+                    dbCalls.checkAndInsertInventoryItem(id, item.itemName, item.itemDescription, item.itemDetail, item.id, item.updateTime, item.playerId, item.itemType, item.sections, item.hiddenSectionCount, item.details, item.libraryItemId)
                 }
             }
         }
@@ -53,7 +53,7 @@ class GenericRefreshService(val context: Context) {
                 checkAndDeleteItems(itemList, dbCalls, id, userRole, playerCampaignId)
 
                 for(item in itemList) {
-                    dbCalls.checkAndInsertInventoryItem(item.campaignId, item.itemName, item.itemDescription, item.itemDetail, item.id, item.updateTime, item.playerId, item.itemType, item.sections, item.hiddenSectionCount)
+                    dbCalls.checkAndInsertInventoryItem(item.campaignId, item.itemName, item.itemDescription, item.itemDetail, item.id, item.updateTime, item.playerId, item.itemType, item.sections, item.hiddenSectionCount, item.details, item.libraryItemId)
                 }
             }
         }

@@ -2,6 +2,7 @@ package com.tudorEnterprises.bagofholding.dataStorage.tables
 
 import com.google.gson.Gson
 import com.google.gson.reflect.TypeToken
+import com.tudorEnterprises.bagofholding.dataModels.ItemDetails
 import com.tudorEnterprises.bagofholding.dataModels.responses.ItemSectionResponse
 
 private val gson = Gson()
@@ -17,6 +18,20 @@ fun InventoryItemData.sections(): List<ItemSectionResponse> {
             .sortedWith(compareBy({ it.sortOrder }, { it.id }))
     } catch (ex: Exception) {
         emptyList()
+    }
+}
+
+fun detailsToJson(details: ItemDetails?): String? = details?.let { gson.toJson(it) }
+
+/** The item's details, or defaults if none were stored (an older server) or the JSON can't be read. */
+fun InventoryItemData.details(): ItemDetails = parseDetails(detailsJson)
+
+fun parseDetails(json: String?): ItemDetails {
+    if (json.isNullOrBlank()) return ItemDetails()
+    return try {
+        gson.fromJson(json, ItemDetails::class.java) ?: ItemDetails()
+    } catch (ex: Exception) {
+        ItemDetails()
     }
 }
 

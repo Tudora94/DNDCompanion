@@ -1,5 +1,10 @@
 package com.tudorEnterprises.bagofholding.ui.screens
 
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.Button
+import androidx.compose.material3.AlertDialog
+import com.tudorEnterprises.bagofholding.ui.dialogs.LibrarySheet
+import com.tudorEnterprises.bagofholding.ui.components.SecondaryButton
 import com.tudorEnterprises.bagofholding.ui.components.AppChip
 import com.tudorEnterprises.bagofholding.dataStorage.tables.filteredBy
 import com.tudorEnterprises.bagofholding.dataStorage.tables.InventoryFilter
@@ -42,7 +47,7 @@ import com.tudorEnterprises.bagofholding.services.GenericRefreshService
 import com.tudorEnterprises.bagofholding.ui.components.EmptyState
 import com.tudorEnterprises.bagofholding.ui.components.PrimaryButton
 import com.tudorEnterprises.bagofholding.ui.components.ScreenHeader
-import com.tudorEnterprises.bagofholding.ui.dialogs.CreateInventoryItemDialog
+import com.tudorEnterprises.bagofholding.ui.dialogs.ItemFormSheet
 import com.tudorEnterprises.bagofholding.ui.navigation.GetInventoryButton
 import com.tudorEnterprises.bagofholding.ui.theme.DndApplicationTheme
 import java.time.Instant
@@ -67,7 +72,8 @@ fun GetCampaignInventoryScreen(
 
     DndApplicationTheme {
         var showDialog by remember { mutableStateOf(false) }
-        var inventoryItem by remember { mutableStateOf(InventoryItem()) }
+        var showLibrary by remember { mutableStateOf(false) }
+        var confirmDelete by remember { mutableStateOf<InventoryItemData?>(null) }
 
         // Get the inventory items for the campaign or player - this needs to be able to handle campaignId and playerId when playerId is null
         // when userRole is DUNGEON_MASTER, we assume ID is the campaign ID, otherwise it is the player ID, and we need to pass in the campaignId separately
@@ -148,7 +154,7 @@ fun GetCampaignInventoryScreen(
                     items(shown, key = { it.itemId }) { item ->
                         GetInventoryButton(
                             item,
-                            { deleteInventoryItem(item, inventorySql, context) },
+                            { confirmDelete = item },
                             navController,
                             userRole, // Enable delete button for DM
                             holderName = party.firstOrNull { it.playerId == item.characterId }?.characterName,
@@ -169,7 +175,10 @@ fun GetCampaignInventoryScreen(
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     if( userRole == UserRole.DUNGEON_MASTER.role) {
-                        PrimaryButton("Create item", onClick = { showDialog = true })
+                        Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
+                            SecondaryButton("From my library", onClick = { showLibrary = true }, modifier = Modifier.weight(1f))
+                            PrimaryButton("Create item", onClick = { showDialog = true }, modifier = Modifier.weight(1f))
+                        }
                     }
                 }
             }
@@ -177,14 +186,35 @@ fun GetCampaignInventoryScreen(
         }
 
         if (showDialog) {
-            CreateInventoryItemDialog(
+            ItemFormSheet(
                 onDismiss = { showDialog = false },
-                onConfirm = { enteredItem ->
-                    inventoryItem = enteredItem
+                onConfirm = { enteredItem, saveToLibrary ->
                     showDialog = false
-                    launchInventoryItemCreation(inventoryItem, context, inventorySql, id)
-                    Log.d("CreateInventoryItemDialog", "Item created: ${inventoryItem.name}")
+                    launchInventoryItemCreation(enteredItem, saveToLibrary, context, inventorySql, id)
                 }
+            )
+        }
+
+        if (showLibrary) {
+            LibrarySheet(
+                campaignId = id,
+                onDismiss = { showLibrary = false },
+                onAdded = {
+                    CoroutineScope(Dispatchers.IO).launch {
+                        GenericRefreshService(context).fetchAndUpdateInventoryItems(inventorySql, id, UserRole.DUNGEON_MASTER.role)
+                    }
+                },
+            )
+        }
+
+        confirmDelete?.let { item ->
+            val holder = party.firstOrNull { it.playerId == item.characterId }?.characterName
+            AlertDialog(
+                onDismissRequest = { confirmDelete = null },
+                title = { Text("Delete ${item.itemName}?") },
+                text = { Text(deleteItemWarning(holder, item.characterId != null)) },
+                confirmButton = { Button(onClick = { confirmDelete = null; deleteInventoryItem(item, inventorySql, context) }) { Text("Delete") } },
+                dismissButton = { TextButton(onClick = { confirmDelete = null }) { Text("Keep it") } },
             )
         }
 
@@ -194,6 +224,7 @@ fun GetCampaignInventoryScreen(
 
 private fun launchInventoryItemCreation(
     inventoryItem: InventoryItem,
+    saveToLibrary: Boolean,
     context: Context,
     sql: InventorySqlActivity,
     campaignId: Int
@@ -207,7 +238,8 @@ private fun launchInventoryItemCreation(
         val syncItemId = InventoryHttp(context).createNewItem(
             campaignId,
             inventoryItem,
-            updateTime
+            updateTime,
+            saveToLibrary,
         )
 
         if( syncItemId != 0) {
@@ -233,4 +265,11 @@ private fun deleteInventoryItem(
             Log.d("CampaignInventory", "Deleted inventory item with ID: ${item.itemId}")
         }
     }
+}
+
+/** The delete confirmation's text: deleting takes the item away from whoever holds it. */
+internal fun deleteItemWarning(holderName: String?, isHeld: Boolean): String = when {
+    holderName != null -> "$holderName holds this item. Deleting it takes it out of their inventory too. This can't be undone."
+    isHeld -> "A player holds this item. Deleting it takes it out of their inventory too. This can't be undone."
+    else -> "Nobody holds it yet. This can't be undone."
 }

@@ -9,11 +9,19 @@ import com.tudorEnterprises.bagofholding.dataModels.requests.GiveItemToCampaignR
 import com.tudorEnterprises.bagofholding.dataModels.responses.BaseResponse
 import com.tudorEnterprises.bagofholding.dataModels.responses.CreateItemResponse
 import com.tudorEnterprises.bagofholding.dataModels.responses.getInventoryItemResponse
+import com.tudorEnterprises.bagofholding.dataModels.requests.UpdateItemRequest
+import com.tudorEnterprises.bagofholding.dataModels.requests.SetNameRevealedRequest
+import com.tudorEnterprises.bagofholding.dataModels.requests.ItemChargeRequest
+import com.tudorEnterprises.bagofholding.dataModels.requests.GiveItemToCharacterRequest
+import com.tudorEnterprises.bagofholding.dataModels.requests.AddLibraryItemToCampaignRequest
+import com.tudorEnterprises.bagofholding.dataModels.responses.GetLibraryResponse
+import com.tudorEnterprises.bagofholding.dataModels.responses.ItemChargeResponse
 import retrofit2.Response
 import retrofit2.http.Body
 import retrofit2.http.DELETE
 import retrofit2.http.GET
 import retrofit2.http.PATCH
+import retrofit2.http.PUT
 import retrofit2.http.POST
 import retrofit2.http.Path
 
@@ -60,4 +68,25 @@ interface InventoryService {
         @Path("sectionId") sectionId: Int,
         @Path("updateTime") updateTime: Long
     ): Response<BaseResponse>
+
+    @PUT("api/Inventory/UpdateInventoryItem")
+    suspend fun updateInventoryItem(@Body request: UpdateItemRequest): Response<BaseResponse>
+
+    @PATCH("api/Inventory/SetNameRevealed")
+    suspend fun setNameRevealed(@Body request: SetNameRevealedRequest): Response<BaseResponse>
+
+    @PATCH("api/Inventory/UseCharge")
+    suspend fun useCharge(@Body request: ItemChargeRequest): Response<ItemChargeResponse>
+
+    @PATCH("api/Inventory/RefillCharges")
+    suspend fun refillCharges(@Body request: ItemChargeRequest): Response<ItemChargeResponse>
+
+    @PATCH("api/Inventory/GiveItemToCharacter")
+    suspend fun giveItemToCharacter(@Body request: GiveItemToCharacterRequest): Response<BaseResponse>
+
+    @GET("api/Inventory/GetLibrary/{userId}")
+    suspend fun getLibrary(@Path("userId") userId: Int): Response<GetLibraryResponse>
+
+    @POST("api/Inventory/AddLibraryItemToCampaign")
+    suspend fun addLibraryItemToCampaign(@Body request: AddLibraryItemToCampaignRequest): Response<CreateItemResponse>
 }

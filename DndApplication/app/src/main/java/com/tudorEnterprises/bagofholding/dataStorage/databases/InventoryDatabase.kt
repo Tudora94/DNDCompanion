@@ -6,7 +6,7 @@ import com.tudorEnterprises.bagofholding.dataStorage.interfaces.InventoryDao
 import com.tudorEnterprises.bagofholding.dataStorage.tables.InventoryItemData
 
 
-@Database(entities = [InventoryItemData:: class], version = 2)
+@Database(entities = [InventoryItemData:: class], version = 3)
 abstract class InventoryDatabase : RoomDatabase() {
     abstract val inventoryDao: InventoryDao
 }
