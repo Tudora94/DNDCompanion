@@ -30,7 +30,8 @@ val LabelStyle = TextStyle(fontFamily = Inter, fontWeight = FontWeight.SemiBold,
 private val default = Typography()
 
 private fun TextStyle.heading() = copy(fontFamily = Cinzel, fontWeight = FontWeight.SemiBold, letterSpacing = 0.5.sp)
-private fun TextStyle.body() = copy(fontFamily = Inter)
+/** Inter as the canvas sets it: no extra letter spacing (Material adds up to 0.5sp). */
+private fun TextStyle.body() = copy(fontFamily = Inter, letterSpacing = 0.sp)
 
 /** Display, headline and title-large styles in Cinzel; everything else in Inter, which reads well at the table. */
 val Typography = Typography(
@@ -41,8 +42,8 @@ val Typography = Typography(
     headlineMedium = default.headlineMedium.heading(),
     headlineSmall = default.headlineSmall.heading(),
     titleLarge = default.titleLarge.heading(),
-    titleMedium = default.titleMedium.copy(fontFamily = Inter, fontWeight = FontWeight.SemiBold),
-    titleSmall = default.titleSmall.copy(fontFamily = Inter, fontWeight = FontWeight.SemiBold),
+    titleMedium = default.titleMedium.body().copy(fontWeight = FontWeight.SemiBold),
+    titleSmall = default.titleSmall.body().copy(fontWeight = FontWeight.SemiBold),
     bodyLarge = default.bodyLarge.body(),
     bodyMedium = default.bodyMedium.body(),
     bodySmall = default.bodySmall.body(),

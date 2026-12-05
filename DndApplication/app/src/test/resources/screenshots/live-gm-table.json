@@ -1,0 +1,103 @@
+{
+ "success": true,
+ "isDm": true,
+ "partyGold": 120,
+ "session": {
+  "id": 5,
+  "campaignId": 1,
+  "campaignName": "Crypt of the Ashen Saint",
+  "sessionNumber": 7,
+  "status": 1,
+  "startedTime": 0,
+  "updateTime": 0
+ },
+ "attendees": [
+  {
+   "characterId": 11,
+   "ownerUserId": 2,
+   "name": "Thalia",
+   "className": "Wizard",
+   "level": 7,
+   "currentHp": 38,
+   "maxHp": 52,
+   "armorClass": 13,
+   "conditions": [
+    "Blessed"
+   ],
+   "items": [
+    {
+     "id": 1,
+     "name": "Lantern of the Drowned",
+     "sectionCount": 2,
+     "category": 3
+    },
+    {
+     "id": 2,
+     "name": "Ring of Protection",
+     "category": 3
+    }
+   ],
+   "online": true
+  },
+  {
+   "characterId": 12,
+   "ownerUserId": 3,
+   "name": "Sir Aldric",
+   "className": "Paladin",
+   "level": 7,
+   "currentHp": 61,
+   "maxHp": 68,
+   "armorClass": 19,
+   "conditions": [
+    "Blessed"
+   ],
+   "online": true
+  },
+  {
+   "characterId": 13,
+   "ownerUserId": 4,
+   "name": "Wren",
+   "className": "Rogue",
+   "level": 5,
+   "currentHp": 12,
+   "maxHp": 41,
+   "armorClass": 15,
+   "conditions": [
+    "Poisoned"
+   ],
+   "online": true
+  },
+  {
+   "characterId": 14,
+   "ownerUserId": 5,
+   "name": "Svalbard",
+   "className": "Bard",
+   "level": 3,
+   "currentHp": 21,
+   "maxHp": 21,
+   "armorClass": 14,
+   "conditions": [],
+   "online": true
+  }
+ ],
+ "events": [
+  {
+   "id": 1,
+   "kind": 1,
+   "text": "Thalia took 6 damage",
+   "createdTime": 0,
+   "canUndo": true
+  }
+ ],
+ "loot": [
+  {
+   "id": 3,
+   "name": "Potion of Healing",
+   "category": 4,
+   "quantity": 2,
+   "useEffect": 1,
+   "useRoll": "2d4+2"
+  }
+ ],
+ "notices": []
+}
