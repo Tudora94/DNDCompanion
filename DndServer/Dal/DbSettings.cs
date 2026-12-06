@@ -1,4 +1,5 @@
 using System.Data.SqlClient;
+using System.Runtime.CompilerServices;
 
 namespace DndServer.Dal
 {
@@ -16,6 +17,19 @@ namespace DndServer.Dal
         /// Logger for the DAL, which has no dependency injection. Set at startup; until then it logs nowhere.
         /// </summary>
         public static ILogger Log { get; set; } = Microsoft.Extensions.Logging.Abstractions.NullLogger.Instance;
+
+        /// <summary>
+        /// Records an exception a DAL method caught and turned into a failure result (null, false, 0 or a message), so
+        /// the real cause reaches the log file (#197). The class and method are filled in by the compiler.
+        /// </summary>
+        public static void LogFailure(Exception ex, [CallerMemberName] string operation = "", [CallerFilePath] string file = "") =>
+            Log.LogError(ex, "{Dal}.{Operation} failed", Path.GetFileNameWithoutExtension(file), operation);
+
+        /// <summary>
+        /// Records an exception in a step the DAL deliberately carries on past (a notice, a presence check), at Warning.
+        /// </summary>
+        public static void LogSkipped(Exception ex, [CallerMemberName] string operation = "", [CallerFilePath] string file = "") =>
+            Log.LogWarning(ex, "{Dal}.{Operation}: a non-essential step failed and was skipped", Path.GetFileNameWithoutExtension(file), operation);
 
         /// <summary>The server the API connects to, for log messages (never the password).</summary>
         public static string DataSource { get; private set; } = "";

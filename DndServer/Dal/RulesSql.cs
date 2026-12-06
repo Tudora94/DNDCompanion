@@ -29,8 +29,9 @@ namespace DndServer.Dal
                 long latest = reader.GetInt64(1);
                 return count == 0 ? "" : $"{latest}-{count}";
             }
-            catch
+            catch (Exception ex)
             {
+                DbSettings.LogFailure(ex);
                 return null;
             }
         }
@@ -63,8 +64,9 @@ WHERE RulesVersion = @version ORDER BY Kind, SortOrder, Name";
                 }
                 return entries;
             }
-            catch
+            catch (Exception ex)
             {
+                DbSettings.LogFailure(ex);
                 return null;
             }
         }
@@ -84,8 +86,9 @@ WHERE RulesVersion = @version ORDER BY Kind, SortOrder, Name";
                 var result = cmd.ExecuteScalar();
                 return result != null && result != DBNull.Value;
             }
-            catch
+            catch (Exception ex)
             {
+                DbSettings.LogFailure(ex);
                 return false;
             }
         }

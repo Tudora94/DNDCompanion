@@ -70,6 +70,7 @@ namespace DndServer.Dal
             }
             catch (Exception ex)
             {
+                DbSettings.LogFailure(ex);
                 return (0, string.Empty);
             }
 
@@ -99,8 +100,9 @@ namespace DndServer.Dal
                 connections.SQLCloseConnection(conn);
                 return playerId;
             }
-            catch
+            catch (Exception ex)
             {
+                DbSettings.LogFailure(ex);
                 connections.SQLCloseConnection(conn);
                 return 0;
             }
@@ -130,7 +132,7 @@ namespace DndServer.Dal
             }
             catch (Exception ex)
             {
-                string msg = ex.Message;
+                DbSettings.LogFailure(ex);
                 return false;
             }
         }
@@ -160,8 +162,9 @@ namespace DndServer.Dal
                 command.ExecuteNonQuery();
                 return true;
             }
-            catch
+            catch (Exception ex)
             {
+                DbSettings.LogFailure(ex);
                 return false;
             }
         }
@@ -182,8 +185,9 @@ namespace DndServer.Dal
 
                 command.ExecuteNonQuery();
                 return true;
-            } catch
+            } catch (Exception ex)
             {
+                DbSettings.LogFailure(ex);
                 return false;
             }
         }

@@ -41,6 +41,7 @@ namespace DndServer.Dal
             }
             catch (Exception ex)
             {
+                DbSettings.LogFailure(ex);
                 return 0;
             }
 
@@ -135,6 +136,7 @@ WHERE Id = @itemId AND UserId = @userId";
             }
             catch (Exception ex)
             {
+                DbSettings.LogFailure(ex);
                 return false;
             }
         }
@@ -168,6 +170,7 @@ WHERE UserId = @userId AND CampaignId = @campaignId AND IsLibrary = 0";
             }
             catch (Exception ex)
             {
+                DbSettings.LogFailure(ex);
                 return null;
             }
         }
@@ -199,6 +202,7 @@ WHERE UserId = @userId AND Id = @itemId";
             }
             catch (Exception ex)
             {
+                DbSettings.LogFailure(ex);
                 return false;
             }
         }
@@ -228,6 +232,7 @@ WHERE UserId = @userId AND CampaignId = @campaignId AND Id = @itemId";
             }
             catch (Exception ex)
             {
+                DbSettings.LogFailure(ex);
                 return false;
             }
         }
@@ -258,6 +263,7 @@ WHERE PlayerId = @playerId AND CampaignId = @campaignId";
             }
             catch (Exception ex)
             {
+                DbSettings.LogFailure(ex);
                 return null;
             }
         }
@@ -312,8 +318,9 @@ WHERE Id = @i AND UserId = @u AND IsLibrary = 0 AND MaxCharges IS NOT NULL", req
                 var result = cmd.ExecuteScalar();
                 return result == null || result == DBNull.Value ? null : Convert.ToInt32(result);
             }
-            catch
+            catch (Exception ex)
             {
+                DbSettings.LogFailure(ex);
                 return null;
             }
         }
@@ -395,8 +402,9 @@ SELECT Id FROM @new;";
                 var result = cmd.ExecuteScalar();
                 return result == null || result == DBNull.Value ? 0 : Convert.ToInt32(result);
             }
-            catch
+            catch (Exception ex)
             {
+                DbSettings.LogFailure(ex);
                 return 0;
             }
         }
@@ -411,8 +419,9 @@ SELECT Id FROM @new;";
                 addParameters(cmd);
                 return cmd.ExecuteNonQuery();
             }
-            catch
+            catch (Exception ex)
             {
+                DbSettings.LogFailure(ex);
                 return 0;
             }
         }
@@ -429,8 +438,9 @@ SELECT Id FROM @new;";
                 new SqlDataAdapter(cmd).Fill(dt);
                 return dt;
             }
-            catch
+            catch (Exception ex)
             {
+                DbSettings.LogFailure(ex);
                 return null;
             }
         }
@@ -488,8 +498,9 @@ COMMIT;";
                 var result = cmd.ExecuteScalar();
                 return result == null || result == DBNull.Value ? 0 : Convert.ToInt32(result);
             }
-            catch
+            catch (Exception ex)
             {
+                DbSettings.LogFailure(ex);
                 return 0;
             }
         }
@@ -550,8 +561,9 @@ SELECT @changed;";
                 addParameters(cmd);
                 return Convert.ToInt32(cmd.ExecuteScalar()) > 0;
             }
-            catch
+            catch (Exception ex)
             {
+                DbSettings.LogFailure(ex);
                 return false;
             }
         }
@@ -569,8 +581,9 @@ SELECT @changed;";
                 new SqlDataAdapter(cmd).Fill(dt);
                 return dt;
             }
-            catch
+            catch (Exception ex)
             {
+                DbSettings.LogFailure(ex);
                 return null;
             }
         }

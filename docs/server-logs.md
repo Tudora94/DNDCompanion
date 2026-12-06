@@ -8,6 +8,7 @@ Where to look when the API returns errors on the server (#197).
 
 - **Every unhandled exception, with its stack trace** (`[ERR] ... An unhandled exception was thrown by the application`). This is what's behind a 500.
 - **SQL connection failures** (`[ERR] Couldn't open a SQL connection to ...`), with SQL Server's reason: login failed, instance not found, certificate rejected.
+- **Every database error the API recovers from** (`[ERR] GmSql.GetNpcs failed`, and so on). These requests don't 500: the app just gets "Couldn't ..." or an empty result, so this is the only place the real reason appears. A step the API deliberately carries on past (a notice, a presence check) is logged at `[WRN]`.
 - One line as each request starts and one as it finishes, with the status code and time taken. The request id at the start of each line ties a request to its errors.
 - A line at startup naming the SQL server it connects to.
 

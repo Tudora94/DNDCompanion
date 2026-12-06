@@ -37,8 +37,9 @@ WHERE S.CampaignId = @campaignId AND S.Status = 1";
                 using var r = cmd.ExecuteReader();
                 return r.Read() ? ReadSession(r) : null;
             }
-            catch
+            catch (Exception ex)
             {
+                DbSettings.LogFailure(ex);
                 return null;
             }
         }
@@ -56,8 +57,9 @@ WHERE S.Id = @sessionId";
                 using var r = cmd.ExecuteReader();
                 return r.Read() ? ReadSession(r) : null;
             }
-            catch
+            catch (Exception ex)
             {
+                DbSettings.LogFailure(ex);
                 return null;
             }
         }
@@ -182,8 +184,9 @@ WHERE N.SessionId = @sessionId AND N.Seen = 0 AND P.UserId = @userId ORDER BY N.
                 }
                 return true;
             }
-            catch
+            catch (Exception ex)
             {
+                DbSettings.LogFailure(ex);
                 return false;
             }
         }
@@ -230,8 +233,9 @@ SELECT @name;", conn, tx);
                 tx.Commit();
                 return sessionId;
             }
-            catch
+            catch (Exception ex)
             {
+                DbSettings.LogFailure(ex);
                 return -1;
             }
         }
@@ -248,8 +252,9 @@ WHERE A.SessionId = @s AND A.CharacterId = @c AND S.Status = 1", conn);
                 cmd.Parameters.Add("@c", SqlDbType.Int).Value = characterId;
                 return cmd.ExecuteScalar() != null;
             }
-            catch
+            catch (Exception ex)
             {
+                DbSettings.LogFailure(ex);
                 return false;
             }
         }
@@ -297,8 +302,9 @@ WHERE S.CharacterId = @c", conn, tx))
                 tx.Commit();
                 return null;
             }
-            catch
+            catch (Exception ex)
             {
+                DbSettings.LogFailure(ex);
                 return "Couldn't change HP";
             }
         }
@@ -353,8 +359,9 @@ UPDATE DndDb.dbo.PlayerCharacterName SET UpdateTime = @t WHERE Id = @c;", conn, 
                 tx.Commit();
                 return null;
             }
-            catch
+            catch (Exception ex)
             {
+                DbSettings.LogFailure(ex);
                 return "Couldn't change the condition";
             }
         }
@@ -378,8 +385,9 @@ UPDATE DndDb.dbo.PlayerCharacterName SET UpdateTime = @t WHERE Id = @c;", conn, 
                 tx.Commit();
                 return null;
             }
-            catch
+            catch (Exception ex)
             {
+                DbSettings.LogFailure(ex);
                 return "Couldn't give the item";
             }
         }
@@ -415,8 +423,9 @@ JOIN DndDb.dbo.PlayerCharacterName AS P ON A.CharacterId = P.Id WHERE A.SessionI
                 tx.Commit();
                 return null;
             }
-            catch
+            catch (Exception ex)
             {
+                DbSettings.LogFailure(ex);
                 return "Couldn't give the item";
             }
         }
@@ -454,8 +463,9 @@ UPDATE DndDb.dbo.PlayerCharacterName SET UpdateTime = @t WHERE Id = @c;", conn, 
                 tx.Commit();
                 return null;
             }
-            catch
+            catch (Exception ex)
             {
+                DbSettings.LogFailure(ex);
                 return "Couldn't take a long rest";
             }
         }
@@ -486,8 +496,9 @@ UPDATE DndDb.dbo.PlayerCharacterName SET UpdateTime = @t WHERE Id = @c;", conn, 
                 tx.Commit();
                 return lines;
             }
-            catch
+            catch (Exception ex)
             {
+                DbSettings.LogFailure(ex);
                 return null;
             }
         }
@@ -524,8 +535,9 @@ WHERE X.Id = @x AND X.IsRevealed = 1", conn, tx))
                 Touch(conn, tx, sessionId, now);
                 tx.Commit();
             }
-            catch
+            catch (Exception ex)
             {
+                DbSettings.LogSkipped(ex);
                 // The reveal is saved either way; a missed pop-up isn't worth failing it for.
             }
         }
@@ -585,8 +597,9 @@ LEFT JOIN DndDb.dbo.SessionAttendee AS A ON A.SessionId = S.Id WHERE S.CampaignI
                 tx.Commit();
                 return null;
             }
-            catch
+            catch (Exception ex)
             {
+                DbSettings.LogFailure(ex);
                 return "Couldn't give the item";
             }
         }
@@ -600,8 +613,9 @@ LEFT JOIN DndDb.dbo.SessionAttendee AS A ON A.SessionId = S.Id WHERE S.CampaignI
                 cmd.Parameters.Add("@x", SqlDbType.Int).Value = sectionId;
                 return cmd.ExecuteScalar() is bool b && b;
             }
-            catch
+            catch (Exception ex)
             {
+                DbSettings.LogFailure(ex);
                 return false;
             }
         }
@@ -620,8 +634,9 @@ WHERE N.SessionId = @s AND P.UserId = @u AND N.Id IN ({string.Join(",", noticeId
                 cmd.ExecuteNonQuery();
                 return true;
             }
-            catch
+            catch (Exception ex)
             {
+                DbSettings.LogFailure(ex);
                 return false;
             }
         }

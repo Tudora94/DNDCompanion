@@ -51,8 +51,9 @@ ORDER BY J.SessionDate DESC, J.CreatedTime DESC, J.Id DESC";
                 }
                 return entries;
             }
-            catch
+            catch (Exception ex)
             {
+                DbSettings.LogFailure(ex);
                 return null;
             }
         }
@@ -72,8 +73,9 @@ VALUES (@campaignId, @userId, @title, @body, @sessionDate, @isShared, @updateTim
                 AddFields(cmd, r);
                 return Convert.ToInt32(cmd.ExecuteScalar());
             }
-            catch
+            catch (Exception ex)
             {
+                DbSettings.LogFailure(ex);
                 return 0;
             }
         }
@@ -93,8 +95,9 @@ WHERE Id = @entryId AND AuthorUserId = @userId";
                 AddFields(cmd, r);
                 return cmd.ExecuteNonQuery() > 0;
             }
-            catch
+            catch (Exception ex)
             {
+                DbSettings.LogFailure(ex);
                 return false;
             }
         }
@@ -112,8 +115,9 @@ WHERE Id = @entryId AND AuthorUserId = @userId";
                 cmd.Parameters.Add("@userId", SqlDbType.Int).Value = userId;
                 return cmd.ExecuteNonQuery() > 0;
             }
-            catch
+            catch (Exception ex)
             {
+                DbSettings.LogFailure(ex);
                 return false;
             }
         }
