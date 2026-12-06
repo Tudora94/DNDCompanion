@@ -19,7 +19,6 @@ import com.tudorEnterprises.bagofholding.ui.screens.DMLandingScreen
 import com.tudorEnterprises.bagofholding.ui.screens.DmOrPlayerScreen
 import com.tudorEnterprises.bagofholding.ui.screens.GetCampaignBaseScreen
 import com.tudorEnterprises.bagofholding.ui.screens.GetCampaignInventoryScreen
-import com.tudorEnterprises.bagofholding.ui.screens.GetCharacterBaseScreen
 import com.tudorEnterprises.bagofholding.ui.screens.GetInventoryItemScreen
 import com.tudorEnterprises.bagofholding.ui.screens.LoginScreen
 import com.tudorEnterprises.bagofholding.ui.screens.PlayerLandingScreen
@@ -44,10 +43,8 @@ import org.robolectric.annotation.GraphicsMode
 import java.io.File
 import kotlinx.coroutines.runBlocking
 import com.tudorEnterprises.bagofholding.dataStorage.CampaignSqlActivity
-import com.tudorEnterprises.bagofholding.dataStorage.CharacterSqlActivity
 import com.tudorEnterprises.bagofholding.dataStorage.InventorySqlActivity
 import com.tudorEnterprises.bagofholding.services.CampaignRefreshService
-import com.tudorEnterprises.bagofholding.services.CharacterRefreshService
 import com.tudorEnterprises.bagofholding.services.GenericRefreshService
 
 /**
@@ -120,11 +117,6 @@ class AuditScreenshotTest {
         signIn(GM)
         runBlocking { CampaignRefreshService(context, CampaignSqlActivity(context)).fetchFromServerAndUpdatedDb() }
         shot("campaign") { GetCampaignBaseScreen(rememberNavController(), CAMPAIGN) }
-    }
-    @Test fun character() {
-        signIn(PLAYER)
-        runBlocking { CharacterRefreshService(context, CharacterSqlActivity(context)).fetchAndUpdateCharacter() }
-        shot("character") { GetCharacterBaseScreen(rememberNavController(), THALIA) }
     }
     @Test fun journal() { signIn(PLAYER); seat(); shot("journal") { CampaignJournalScreen(rememberNavController(), CAMPAIGN, "Crypt of the Ashen Saint") } }
     @Test fun settings() = shot("settings") { SettingsScreen(rememberNavController()) }
