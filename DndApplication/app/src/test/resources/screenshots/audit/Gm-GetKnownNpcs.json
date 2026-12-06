@@ -1,0 +1,12 @@
+{
+ "success": true,
+ "message": "known npcs",
+ "npcs": [
+  {
+   "id": 1,
+   "name": "Mother Ysolde",
+   "description": "Warm, sharp-eyed, and owed money by half the town.",
+   "sections": []
+  }
+ ]
+}

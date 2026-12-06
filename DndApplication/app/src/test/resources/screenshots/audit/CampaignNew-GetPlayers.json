@@ -1,0 +1,47 @@
+[
+ {
+  "id": 2,
+  "username": "player57601",
+  "firstName": "player",
+  "charachterName": "Thalia Brightwood",
+  "updateTime": 1796512655,
+  "hasSheet": true,
+  "className": "Wizard",
+  "level": 7,
+  "currentHp": 38,
+  "maxHp": 52,
+  "tempHp": 0,
+  "armorClass": 13,
+  "conditions": []
+ },
+ {
+  "id": 4,
+  "username": "player57601",
+  "firstName": "player",
+  "charachterName": "Wren Hollowbrook",
+  "updateTime": 1796512661,
+  "hasSheet": true,
+  "className": "Rogue",
+  "level": 5,
+  "currentHp": 30,
+  "maxHp": 41,
+  "tempHp": 0,
+  "armorClass": 15,
+  "conditions": []
+ },
+ {
+  "id": 3,
+  "username": "friend57601",
+  "firstName": "friend",
+  "charachterName": "Sir Aldric Vane",
+  "updateTime": 1796512658,
+  "hasSheet": true,
+  "className": "Paladin",
+  "level": 7,
+  "currentHp": 61,
+  "maxHp": 68,
+  "tempHp": 0,
+  "armorClass": 18,
+  "conditions": []
+ }
+]

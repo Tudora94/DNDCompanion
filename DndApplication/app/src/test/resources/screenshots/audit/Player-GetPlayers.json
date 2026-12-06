@@ -1,0 +1,26 @@
+{
+ "success": true,
+ "players": [
+  {
+   "id": 2,
+   "campaignId": 3,
+   "name": "Thalia Brightwood",
+   "updateTime": 1796512655,
+   "campaignName": "Crypt of the Ashen Saint"
+  },
+  {
+   "id": 4,
+   "campaignId": 3,
+   "name": "Wren Hollowbrook",
+   "updateTime": 1796512661,
+   "campaignName": "Crypt of the Ashen Saint"
+  },
+  {
+   "id": 5,
+   "campaignId": null,
+   "name": "Svalbard the Mighty",
+   "updateTime": 1796512663,
+   "campaignName": null
+  }
+ ]
+}

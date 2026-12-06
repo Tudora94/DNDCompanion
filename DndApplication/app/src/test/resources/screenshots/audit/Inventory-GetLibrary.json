@@ -1,0 +1,38 @@
+{
+ "items": [
+  {
+   "usedIn": [
+    "Crypt of the Ashen Saint"
+   ],
+   "id": 3,
+   "campaignId": null,
+   "playerId": null,
+   "itemName": "Potion of Healing",
+   "itemDescription": "A red liquid that glimmers when shaken.",
+   "itemDetail": "Drink to regain 2d4 + 2 HP.",
+   "updateTime": 1796512666,
+   "itemType": 0,
+   "sections": [],
+   "hiddenSectionCount": 0,
+   "details": {
+    "shownName": null,
+    "nameRevealed": true,
+    "category": 4,
+    "rarity": null,
+    "attunement": false,
+    "quantity": 2,
+    "maxCharges": null,
+    "charges": null,
+    "chargeRecovery": 0,
+    "damage": null,
+    "properties": null,
+    "armorClass": null,
+    "useEffect": 1,
+    "useRoll": "2d4+2"
+   },
+   "libraryItemId": null
+  }
+ ],
+ "message": "library retrieved",
+ "success": true
+}
