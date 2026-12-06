@@ -154,29 +154,15 @@ COMMIT;";
             }
         }
 
-        /// <summary>Fills in whether a level is waiting to be taken, and the class's Hit Die.</summary>
+        /// <summary>Fills in whether the GM has awarded a level that hasn't been taken yet. (GetSheet fills in the Hit Die.)</summary>
         public void AddLevelInfo(CharacterSheetModel sheet)
         {
-            const string sql = @"SELECT P.LevelUpPending,
-    COALESCE(
-        (SELECT TRY_CAST(JSON_VALUE(E.DataJson, '$.hitDie') AS int) FROM DndDb.dbo.CharacterBuild AS B
-            JOIN DndDb.dbo.RulesEntry AS E ON E.RulesVersion = B.RulesVersion AND E.Kind = 'class' AND E.EntryKey = B.ClassKey
-            WHERE B.CharacterId = P.Id),
-        (SELECT TOP 1 TRY_CAST(JSON_VALUE(E.DataJson, '$.hitDie') AS int) FROM DndDb.dbo.RulesEntry AS E
-            WHERE E.Kind = 'class' AND E.Name = @className ORDER BY E.RulesVersion DESC),
-        8)
-FROM DndDb.dbo.PlayerCharacterName AS P WHERE P.Id = @characterId";
+            const string sql = "SELECT LevelUpPending FROM DndDb.dbo.PlayerCharacterName WHERE Id = @characterId";
             using SqlConnection conn = new SqlConnection();
             connections.SqlOpenConnection(conn);
             using SqlCommand cmd = new SqlCommand(sql, conn);
             cmd.Parameters.Add("@characterId", SqlDbType.Int).Value = sheet.CharacterId;
-            cmd.Parameters.Add("@className", SqlDbType.NVarChar).Value = sheet.ClassName ?? "";
-            using SqlDataReader reader = cmd.ExecuteReader();
-            if (reader.Read())
-            {
-                sheet.LevelUpPending = reader.GetBoolean(0);
-                sheet.HitDie = reader.GetInt32(1);
-            }
+            sheet.LevelUpPending = cmd.ExecuteScalar() is bool pending && pending;
         }
 
         /// <summary>
