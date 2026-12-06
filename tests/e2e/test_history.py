@@ -114,7 +114,7 @@ check("someone else's token is refused", s == 400, str(r))
 # --- the recap page ---
 s, r = recap(dm_id, dm, s1)
 check("recap: number, recap entry and notes", s == 200 and r["success"] and r["sessionNumber"] == 1 and r["recapEntryId"] == recap_id
-      and r["recapTitle"] == "Session 1: Into the crypt" and r["recapShared"] is True and r["notesEntryId"] == notes_id
+      and r["recapTitle"] == "Session 1: Into the crypt" and r["recapShared"] is True and r["recapDate"] == "2026-11-28" and r["lootGold"] == 340 and r["notesEntryId"] == notes_id
       and r["notes"] == "Session 1: Into the crypt · GM notes body", str(r))
 check("recap: the fight and the coins", len(r["fights"]) == 1 and r["fights"][0]["summary"] == "0 of 2 monsters defeated"
       and any("340 gp" in l for l in r["loot"]), str(r))

@@ -71,6 +71,12 @@ object CanvasIcons {
     /** Back: a thin chevron pointing left, in every header. */
     val Back = icon("Back", 2f, "M15 5l-7 7 7 7")
 
+    /** Copy: two overlapping squares. */
+    val Copy = icon("Copy", 1.8f, "M8 8h12v12H8z M16 8V4H4v12h4")
+
+    /** Send or share: an arrow up out of a tray. */
+    val Upload = icon("Upload", 1.8f, "M12 3v12 M7 8l5-5 5 5 M5 14v6h14v-6")
+
     /** A tick, for something done. */
     val Check = icon("Check", 2.2f, "m5 12 5 5 9-10")
 

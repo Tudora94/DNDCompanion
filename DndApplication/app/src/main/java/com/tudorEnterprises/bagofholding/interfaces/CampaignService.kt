@@ -23,6 +23,9 @@ interface CampaignService {
     @DELETE("api/CampaignNew/DeleteCampaign/userId/{userId}/campaignId/{campaignId}")
     suspend fun deleteCampaignById(@Path("userId") userId: Int, @Path("campaignId") campaignId: Int): Response<BaseResponse>
 
+    @GET("api/CampaignNew/GetCampaignCode/{campaignId}")
+    suspend fun getCampaignCode(@Path("campaignId") campaignId: Int) : Response<GetRoomCodeResponse>
+
     @POST("api/CampaignNew/GenerateCampaignCode")
     suspend fun generateRoomCode(@Body request: GetRoomCodeRequest) : Response<GetRoomCodeResponse>
 

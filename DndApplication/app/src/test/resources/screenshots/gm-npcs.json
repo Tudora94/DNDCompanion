@@ -1,0 +1,89 @@
+{
+ "success": true,
+ "message": "",
+ "npcs": [
+  {
+   "id": 6,
+   "campaignId": 1,
+   "name": "Mother Ysolde",
+   "role": "Innkeeper",
+   "location": "The Gilded Stag",
+   "status": 1,
+   "attitude": 1,
+   "description": "Runs the Gilded Stag. Kind, nervous, not telling the whole truth.",
+   "introduced": true,
+   "sections": [
+    {
+     "id": 1,
+     "title": "Her brother",
+     "body": "x",
+     "isRevealed": false
+    }
+   ]
+  },
+  {
+   "id": 7,
+   "campaignId": 1,
+   "name": "Brother Caddoc",
+   "shownName": "The ash-grey monk",
+   "nameRevealed": false,
+   "role": "Ashen Choir",
+   "location": "Catacombs",
+   "status": 3,
+   "attitude": 3,
+   "description": "Fled the crypt fight. Wears the saint\u2019s ash-grey sigil.",
+   "introduced": true,
+   "sections": [
+    {
+     "id": 2,
+     "title": "Key",
+     "body": "x",
+     "isRevealed": true
+    },
+    {
+     "id": 3,
+     "title": "Plan",
+     "body": "x",
+     "isRevealed": false
+    }
+   ]
+  },
+  {
+   "id": 9,
+   "campaignId": 1,
+   "name": "Old Hemmet",
+   "role": "Gravedigger",
+   "location": "Crypt gate",
+   "status": 2,
+   "attitude": 1,
+   "description": "Let the party into the crypt. Always humming.",
+   "introduced": true,
+   "sections": []
+  },
+  {
+   "id": 8,
+   "campaignId": 1,
+   "name": "The drowned priest",
+   "role": "Ysolde\u2019s brother",
+   "location": "Flooded font",
+   "status": 1,
+   "attitude": 2,
+   "description": "Waits in the flooded chapel.",
+   "introduced": false,
+   "sections": [
+    {
+     "id": 4,
+     "title": "Identity",
+     "body": "x",
+     "isRevealed": false
+    }
+   ]
+  },
+  {
+   "id": 20,
+   "campaignId": 2,
+   "name": "Someone elsewhere",
+   "introduced": true
+  }
+ ]
+}

@@ -20,6 +20,11 @@ import com.tudorEnterprises.bagofholding.ui.screens.PlayerCombatScreen
 import com.tudorEnterprises.bagofholding.ui.screens.DiceScreen
 import com.tudorEnterprises.bagofholding.ui.screens.PlayerLandingScreen
 import com.tudorEnterprises.bagofholding.ui.screens.CampaignJournalScreen
+import com.tudorEnterprises.bagofholding.ui.screens.GetCampaignBaseScreen
+import com.tudorEnterprises.bagofholding.ui.screens.SessionRecapScreen
+import com.tudorEnterprises.bagofholding.ui.screens.CampaignNpcsScreen
+import com.tudorEnterprises.bagofholding.dataStorage.CampaignSqlActivity
+import com.tudorEnterprises.bagofholding.dataModels.responses.CreateCampaignResponse
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.hasSetTextAction
 import com.tudorEnterprises.bagofholding.objects.PlayerContext
@@ -246,4 +251,47 @@ class ScreenshotTest {
         compose.onAllNodes(androidx.compose.ui.test.hasContentDescription("Delete Session 5 · The Gilded Stag"))[0].performClick()
         compose.waitForIdle()
     })
+
+    /** The GM's campaign page: invite code, party, the four tiles, Start session 7 and the previous sessions. */
+    private fun campaign(name: String, before: () -> Unit = {}) {
+        answers["CampaignNew/GetPlayers"] = "campaign-players.json"
+        answers["GetCampaignCode"] = "campaign-code.json"
+        answers["GetSessionHistory"] = "session-history.json"
+        runBlocking {
+            CampaignSqlActivity(ApplicationProvider.getApplicationContext())
+                .upsertCampaign(CreateCampaignResponse(1, 1, "Crypt of the Ashen Saint", 1))
+        }
+        screen(name, "Into the crypt", before = {
+            compose.waitUntil(5000) { compose.onAllNodes(hasText("Wren Hollowbrook", substring = true)).fetchSemanticsNodes().isNotEmpty() }
+            before()
+        }) { GetCampaignBaseScreen(rememberNavController(), 1) }
+    }
+
+    @Test
+    fun gmCampaign() = campaign("gm-campaign")
+
+    @Test
+    fun gmCampaignInvite() = campaign("gm-campaign-invite", before = {
+        compose.onAllNodesWithText("Share")[0].performClick()
+        compose.waitForIdle()
+    })
+
+    @Test
+    fun gmCampaignStart() = campaign("gm-campaign-start", before = {
+        compose.onAllNodesWithText("Start session 7")[0].performClick()
+        compose.waitForIdle()
+    })
+
+    @Test
+    fun sessionRecap() {
+        answers["GetSessionRecap"] = "session-recap.json"
+        screen("session-recap", "Ghoul ambush") { SessionRecapScreen(rememberNavController(), 106) }
+    }
+
+    @Test
+    fun campaignNpcs() {
+        answers["GetNpcs"] = "gm-npcs.json"
+        answers["GetMonsters"] = "gm-monsters.json"
+        screen("campaign-npcs", "NPCs") { CampaignNpcsScreen(rememberNavController(), 1, "Crypt of the Ashen Saint") }
+    }
 }

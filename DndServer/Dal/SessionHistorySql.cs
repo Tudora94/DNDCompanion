@@ -64,7 +64,8 @@ FROM DndDb.dbo.CampaignSession WHERE CampaignId = @c;";
                 CampaignId = session.CampaignId, CampaignName = session.CampaignName, IsLive = session.Status == 1
             };
             FillRecap(session.Id, response);
-            const string sql = @"SELECT TOP (2) J.Id, J.Title, J.Body, J.IsShared
+            const string sql = @"SELECT ISNULL(SUM(Amount), 0) FROM DndDb.dbo.SessionEvent WHERE SessionId = @s AND Kind = 3 AND Amount IS NOT NULL;
+SELECT TOP (2) J.Id, J.Title, J.Body, J.IsShared, CONVERT(char(10), J.SessionDate, 23)
 FROM DndDb.dbo.CampaignJournalEntry AS J
 JOIN DndDb.dbo.CampaignName AS C ON J.CampaignId = C.Id
 WHERE J.SessionId = @s AND J.AuthorUserId = C.UserId
@@ -75,12 +76,15 @@ ORDER BY J.Id";
                 using var cmd = new SqlCommand(sql, conn);
                 cmd.Parameters.Add("@s", SqlDbType.Int).Value = session.Id;
                 using var r = cmd.ExecuteReader();
+                if (r.Read()) response.LootGold = r.GetInt32(0);
+                r.NextResult();
                 if (r.Read())
                 {
                     response.RecapEntryId = r.GetInt32(0);
                     response.RecapTitle = r.GetString(1);
                     response.RecapBody = r.GetString(2);
                     response.RecapShared = r.GetBoolean(3);
+                    response.RecapDate = r.GetString(4);
                 }
                 if (r.Read())
                 {

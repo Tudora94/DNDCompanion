@@ -345,6 +345,10 @@ namespace DndServer.Session.Models
         public bool IsLive { get; set; }
         public int? RecapEntryId { get; set; }
         public bool RecapShared { get; set; }
+        /// <summary>The recap entry's date (yyyy-MM-dd), so it can be shared or unshared without changing it.</summary>
+        public string RecapDate { get; set; } = "";
+        /// <summary>Gold handed out during the session (the sum of its coin awards).</summary>
+        public int LootGold { get; set; }
         /// <summary>The GM's private notes for the session; only ever sent to the GM.</summary>
         public int? NotesEntryId { get; set; }
         public string Notes { get; set; } = "";
