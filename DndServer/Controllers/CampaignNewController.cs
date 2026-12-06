@@ -203,6 +203,35 @@ namespace DndServer.Controllers
             return Ok(response);
         }
 
+        /// <summary>Renames a campaign. GM only.</summary>
+        [HttpPost("RenameCampaign")]
+        [Authorize]
+        public async Task<ActionResult<CampaignActionResponse>> renameCampaign(RenameCampaignRequest request)
+        {
+            var response = new CampaignActionResponse();
+            var userId = CurrentUser.GetUserId(User, accessSql);
+            if (!accessSql.IsCampaignOwner(userId, request.CampaignId))
+            {
+                response.Message = "Only the campaign's GM can rename it";
+                return StatusCode(StatusCodes.Status403Forbidden, response);
+            }
+            var name = (request.Name ?? "").Trim();
+            if (name.Length == 0 || name.Length > 255)
+            {
+                response.Message = "Give the campaign a name (up to 255 characters)";
+                return BadRequest(response);
+            }
+            var renamed = campaignSql.renameCampaign(request.CampaignId, name, request.UpdateTime);
+            response.Success = renamed == 1;
+            if (renamed == 0)
+            {
+                response.Message = "You already have a campaign with that name";
+                return BadRequest(response);
+            }
+            response.Message = response.Success ? "Campaign renamed" : "Couldn't rename the campaign";
+            return response.Success ? Ok(response) : StatusCode(StatusCodes.Status500InternalServerError, response);
+        }
+
         /// <summary>Takes a character out of the campaign. GM only.</summary>
         [HttpPost("RemovePlayer")]
         [Authorize]

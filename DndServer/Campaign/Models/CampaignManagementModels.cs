@@ -8,6 +8,13 @@ namespace DndServer.Campaign.Models
         public long UpdateTime { get; set; }
     }
 
+    public class RenameCampaignRequest
+    {
+        public int CampaignId { get; set; }
+        public string Name { get; set; } = "";
+        public long UpdateTime { get; set; }
+    }
+
     public class RemovePlayerRequest
     {
         public int CampaignId { get; set; }

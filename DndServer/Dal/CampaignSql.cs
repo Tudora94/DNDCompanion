@@ -266,6 +266,33 @@ WHERE CampaignId = @campaignId";
         /// Archives or restores a campaign. Archiving also ends a live session and drops the invite code,
         /// so no one new can join. Players keep reading its journal and recaps.
         /// </summary>
+        /// <summary>
+        /// Renames a campaign, leaving its other settings alone. Returns 1 if renamed, 0 if the GM already has another
+        /// campaign by that name, -1 on error.
+        /// </summary>
+        public int renameCampaign(int campaignId, string name, long updateTime)
+        {
+            const string sql = @"UPDATE C SET CampaignName = @name, UpdateTime = @updateTime
+FROM DndDb.dbo.CampaignName AS C
+WHERE C.Id = @campaignId AND NOT EXISTS
+    (SELECT 1 FROM DndDb.dbo.CampaignName AS O WHERE O.UserId = C.UserId AND O.CampaignName = @name AND O.Id <> C.Id)";
+            try
+            {
+                using SqlConnection conn = new SqlConnection();
+                connections.SqlOpenConnection(conn);
+                using SqlCommand cmd = new SqlCommand(sql, conn);
+                cmd.Parameters.Add("@campaignId", SqlDbType.Int).Value = campaignId;
+                cmd.Parameters.Add("@name", SqlDbType.VarChar, 255).Value = name;
+                cmd.Parameters.Add("@updateTime", SqlDbType.BigInt).Value = updateTime;
+                return cmd.ExecuteNonQuery() == 1 ? 1 : 0;
+            }
+            catch (Exception ex)
+            {
+                DbSettings.LogFailure(ex);
+                return -1;
+            }
+        }
+
         public bool setArchived(int campaignId, bool archived, long updateTime)
         {
             const string sql = @"SET XACT_ABORT ON;
@@ -288,8 +315,9 @@ COMMIT;";
                 cmd.ExecuteNonQuery();
                 return true;
             }
-            catch
+            catch (Exception ex)
             {
+                DbSettings.LogFailure(ex);
                 return false;
             }
         }
@@ -324,8 +352,9 @@ COMMIT;";
                 var result = cmd.ExecuteScalar();
                 return result != null && result != DBNull.Value;
             }
-            catch
+            catch (Exception ex)
             {
+                DbSettings.LogFailure(ex);
                 return false;
             }
         }
@@ -364,8 +393,9 @@ SELECT @n;";
                 cmd.Parameters.Add("@updateTime", SqlDbType.BigInt).Value = updateTime;
                 return Convert.ToInt32(cmd.ExecuteScalar());
             }
-            catch
+            catch (Exception ex)
             {
+                DbSettings.LogFailure(ex);
                 return -1;
             }
         }
