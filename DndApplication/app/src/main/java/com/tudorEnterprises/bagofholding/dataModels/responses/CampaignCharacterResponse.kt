@@ -15,4 +15,6 @@ data class CampaignCharacterResponse(
     val tempHp: Int = 0,
     val armorClass: Int = 0,
     val conditions: List<String>? = emptyList(),
+    /** The GM has awarded a level that the player hasn't taken yet. */
+    val levelUpPending: Boolean = false,
 )

@@ -1,5 +1,7 @@
 package com.tudorEnterprises.bagofholding.ui.screens
 
+import com.tudorEnterprises.bagofholding.ui.components.CanvasIcons
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -108,11 +110,13 @@ internal fun CharacterSheetView(
     onRoll: (SheetLogic.Attack) -> Unit,
     onAddItem: (() -> Unit)?,
     onAddNote: () -> Unit,
+    onLevelUp: (() -> Unit)? = null,
 ) {
     Column(Modifier.fillMaxSize()) {
         SheetHero(sheet, characterName, canEdit, onBack, onEdit)
         Column(Modifier.padding(start = 20.dp, end = 20.dp, top = 12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             if (message != null) Text(message, color = AppColors.Error, fontSize = 14.sp)
+            if (onLevelUp != null) LevelReadyBanner(sheet.level + 1, onLevelUp)
             if (!sheet.exists) {
                 Text(
                     if (canEdit) "No sheet filled in yet. Tap the pencil to add your stats." else "This player hasn't filled in their sheet yet.",
@@ -139,6 +143,22 @@ internal fun CharacterSheetView(
 }
 
 // ---------- header ----------
+
+/** "Level 8 is ready · Level up": the GM has awarded a level. */
+@Composable
+private fun LevelReadyBanner(level: Int, onClick: () -> Unit) {
+    val shape = RoundedCornerShape(12.dp)
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 48.dp).clip(shape).background(AppColors.CardRaised).border(1.dp, AppColors.Gold, shape)
+            .clickable(role = Role.Button, onClick = onClick).padding(horizontal = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Icon(CanvasIcons.Up, contentDescription = null, tint = AppColors.GoldLight, modifier = Modifier.size(18.dp))
+        Text("Level $level is ready", fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = AppColors.GoldLight, modifier = Modifier.weight(1f))
+        Text("Level up", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = AppColors.GoldLight)
+    }
+}
 
 @Composable
 private fun SheetHero(sheet: CharacterSheet, characterName: String, canEdit: Boolean, onBack: () -> Unit, onEdit: () -> Unit) {

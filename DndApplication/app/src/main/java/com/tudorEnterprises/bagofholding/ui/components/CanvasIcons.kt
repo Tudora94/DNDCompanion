@@ -81,6 +81,9 @@ object CanvasIcons {
     val Check = icon("Check", 2.2f, "m5 12 5 5 9-10")
 
     /** A chevron pointing right, at the end of a row that opens something. */
+    /** An arrow up, for "Level 8 is ready". */
+    val Up = icon("Up", 2f, "M12 19V5 M6 11l6-6 6 6")
+
     val Chevron = icon("Chevron", 2f, "M9 5l7 7-7 7")
 
     /** Settings: a gear outline. */

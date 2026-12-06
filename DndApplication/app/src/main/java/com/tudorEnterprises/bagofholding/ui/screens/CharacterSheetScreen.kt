@@ -22,6 +22,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
 import com.tudorEnterprises.bagofholding.constants.Screen
 import com.tudorEnterprises.bagofholding.constants.UserRole
+import com.tudorEnterprises.bagofholding.constants.levelUpRoute
 import com.tudorEnterprises.bagofholding.dataModels.CharacterSheet
 import com.tudorEnterprises.bagofholding.dataStorage.CharacterSqlActivity
 import com.tudorEnterprises.bagofholding.dataStorage.InventorySqlActivity
@@ -148,6 +149,8 @@ fun CharacterSheetScreen(
                         }
                     },
                     onAddNote = { openSheet = SheetPopup.Note },
+                    onLevelUp = { navController.navigate(levelUpRoute(characterId, characterName)) }
+                        .takeIf { canEdit && sheet.exists && sheet.levelUpPending },
                 )
             }
         }

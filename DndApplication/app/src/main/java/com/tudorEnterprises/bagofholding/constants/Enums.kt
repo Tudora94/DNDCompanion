@@ -10,6 +10,7 @@ enum class Screen(val route: String) {
     CampaignInventory("Campaign_Inventory"),
     InventoryItem("Inventory_Item"),
     CharacterSheet("Character_Sheet"),
+    LevelUp("Level_Up"),
     CampaignJournal("Campaign_Journal"),
     LiveSessionDm("Live_Session_Dm"),
     LiveSessionPlayer("Live_Session_Player"),
@@ -55,6 +56,10 @@ val STANDARD_CONDITIONS = listOf(
 /** Route to a character's sheet; the name is URL-encoded so names with spaces or slashes are safe. */
 fun characterSheetRoute(characterId: Int, characterName: String, canEdit: Boolean): String =
     Screen.CharacterSheet.route + "/$characterId/$canEdit?name=" + android.net.Uri.encode(characterName)
+
+/** Route to taking the level the GM awarded [characterId]. */
+fun levelUpRoute(characterId: Int, characterName: String): String =
+    Screen.LevelUp.route + "/$characterId?name=" + android.net.Uri.encode(characterName)
 
 /** Route to a campaign's journal; the name is URL-encoded. */
 fun campaignJournalRoute(campaignId: Int, campaignName: String): String =

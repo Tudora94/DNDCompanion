@@ -46,7 +46,8 @@ class CampaignCharacterSqlActivity(context: Context) {
                         maxHp = summary?.maxHp ?: 0,
                         tempHp = summary?.tempHp ?: 0,
                         armorClass = summary?.armorClass ?: 0,
-                        conditions = summary?.conditions?.joinToString(", ")
+                        conditions = summary?.conditions?.joinToString(", "),
+                        levelUpPending = summary?.levelUpPending ?: false
                     )
                 )
                 Log.d(this::class.java.simpleName, "character saved successfully with id $characterId")

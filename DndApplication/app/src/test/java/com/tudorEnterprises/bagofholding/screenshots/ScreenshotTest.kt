@@ -1,5 +1,11 @@
 package com.tudorEnterprises.bagofholding.screenshots
 
+import androidx.compose.foundation.layout.padding
+import com.tudorEnterprises.bagofholding.dataModels.responses.GetCharacterSheetResponse
+import com.tudorEnterprises.bagofholding.ui.screens.LevelUpChoices
+import com.tudorEnterprises.bagofholding.ui.screens.LevelUpStep
+import com.tudorEnterprises.bagofholding.ui.screens.LevelUpView
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -253,13 +259,13 @@ class ScreenshotTest {
     })
 
     /** The GM's campaign page: invite code, party, the four tiles, Start session 7 and the previous sessions. */
-    private fun campaign(name: String, before: () -> Unit = {}) {
+    private fun campaign(name: String, archived: Boolean = false, before: () -> Unit = {}) {
         answers["CampaignNew/GetPlayers"] = "campaign-players.json"
         answers["GetCampaignCode"] = "campaign-code.json"
         answers["GetSessionHistory"] = "session-history.json"
         runBlocking {
             CampaignSqlActivity(ApplicationProvider.getApplicationContext())
-                .upsertCampaign(CreateCampaignResponse(1, 1, "Crypt of the Ashen Saint", 1))
+                .upsertCampaign(CreateCampaignResponse(1, 1, "Crypt of the Ashen Saint", 1, archived = archived))
         }
         screen(name, "Into the crypt", before = {
             compose.waitUntil(5000) { compose.onAllNodes(hasText("Wren Hollowbrook", substring = true)).fetchSemanticsNodes().isNotEmpty() }
@@ -281,6 +287,56 @@ class ScreenshotTest {
         compose.onAllNodesWithText("Start session 7")[0].performClick()
         compose.waitForIdle()
     })
+
+    @Test
+    fun gmCampaignSettings() = campaign("gm-campaign-settings", before = {
+        compose.onNodeWithContentDescription("Campaign settings").performClick()
+        compose.waitForIdle()
+    })
+
+    @Test
+    fun gmCampaignRemove() = campaign("gm-campaign-remove", before = {
+        compose.onNodeWithContentDescription("Campaign settings").performClick()
+        compose.waitForIdle()
+        compose.onAllNodesWithText("Remove")[3].performClick()
+        compose.waitForIdle()
+    })
+
+    @Test
+    fun gmCampaignAward() = campaign("gm-campaign-award", before = {
+        compose.onAllNodesWithText("Award a level")[0].performClick()
+        compose.waitForIdle()
+    })
+
+    @Test
+    fun gmCampaignArchived() = campaign("gm-campaign-archived", archived = true)
+
+    @Test
+    fun sheetLevelReady() {
+        answers["GetCharacterSheet"] = "sheet-thalia-levelup.json"
+        answers["GetPlayerItems"] = "sheet-items.json"
+        screen("sheet-level-ready", "Level 8 is ready") { CharacterSheetScreen(rememberNavController(), 11, "Thalia Brightwood", canEdit = true) }
+    }
+
+    private fun levelUp(name: String, step: LevelUpStep, choices: LevelUpChoices = LevelUpChoices()) {
+        val sheet = com.google.gson.Gson().fromJson(javaClass.getResource("/screenshots/sheet-thalia-levelup.json")!!.readText(), GetCharacterSheetResponse::class.java).sheet!!
+        screen(name, "Level up to 8") {
+            com.tudorEnterprises.bagofholding.ui.theme.DndApplicationTheme {
+                androidx.compose.material3.Scaffold { padding ->
+                    LevelUpView(sheet, "Thalia Brightwood", step, choices, busy = false, error = null, modifier = androidx.compose.ui.Modifier.padding(padding), onBack = {}, onChoices = {}, onStep = {}, onFinish = {})
+                }
+            }
+        }
+    }
+
+    @Test
+    fun levelUpHp() = levelUp("level-up-hp", LevelUpStep.HitPoints)
+
+    @Test
+    fun levelUpAbilities() = levelUp("level-up-abilities", LevelUpStep.Abilities, LevelUpChoices(increases = mapOf("int" to 1)))
+
+    @Test
+    fun levelUpReview() = levelUp("level-up-review", LevelUpStep.Review, LevelUpChoices(average = false, roll = 5, increases = mapOf("int" to 1, "con" to 1)))
 
     @Test
     fun sessionRecap() {
