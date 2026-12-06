@@ -8,14 +8,14 @@
 -- LLC, available at https://www.dndbeyond.com/srd. The SRD 5.2.1 is licensed under the Creative Commons
 -- Attribution 4.0 International License, available at https://creativecommons.org/licenses/by/4.0/legalcode.
 --
--- Re-runnable: replaces every 'SRD 5.2.1' row of rules version 'srd-5.2.1' and leaves other sources (homebrew)
--- alone. Needs CreateRulesTables.sql first.
+-- Re-runnable: replaces the 'SRD 5.2.1' rows of these kinds in rules version 'srd-5.2.1' and leaves every other
+-- row alone (the reference content from SeedSrd521Reference.sql, homebrew). Needs CreateRulesTables.sql first.
 USE DndDb
 GO
 SET XACT_ABORT ON;
 BEGIN TRANSACTION;
 
-DELETE FROM dbo.RulesEntry WHERE RulesVersion = 'srd-5.2.1' AND Source = N'SRD 5.2.1';
+DELETE FROM dbo.RulesEntry WHERE RulesVersion = 'srd-5.2.1' AND Source = N'SRD 5.2.1' AND Kind IN ('ability', 'skill', 'tool', 'language', 'weapon', 'alignment', 'feat', 'class', 'background', 'species');
 
 INSERT INTO dbo.RulesEntry (RulesVersion, Kind, EntryKey, Name, Source, SortOrder, DataJson, UpdateTime) VALUES ('srd-5.2.1', 'ability', 'str', N'Strength', N'SRD 5.2.1', 0, N'{}', 1796342400);
 INSERT INTO dbo.RulesEntry (RulesVersion, Kind, EntryKey, Name, Source, SortOrder, DataJson, UpdateTime) VALUES ('srd-5.2.1', 'ability', 'dex', N'Dexterity', N'SRD 5.2.1', 1, N'{}', 1796342400);
