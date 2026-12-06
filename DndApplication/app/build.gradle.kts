@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
@@ -8,7 +10,7 @@ plugins {
 }
 
 // The API address for each build lives in environments.properties (#206).
-val environments = java.util.Properties().apply {
+val environments = Properties().apply {
     rootProject.file("environments.properties").inputStream().use { load(it) }
 }
 fun apiBaseUrl(name: String): String {
