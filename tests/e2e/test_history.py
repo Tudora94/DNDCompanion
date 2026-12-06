@@ -138,6 +138,14 @@ s, r = call("PUT", "/api/Journal/UpdateJournalEntry", dm, {"UserId": dm_id, "Ent
 s, r = recap(dm_id, dm, s1)
 check("unsharing keeps it as the session's recap", r["recapEntryId"] == recap_id and r["recapShared"] is False and r["notesEntryId"] == notes_id, str(r))
 
+# --- the invite code on the campaign page ---
+s, r = call("GET", f"/api/CampaignNew/GetCampaignCode/{camp}", dm)
+check("the GM reads the current invite code", s == 200 and r["campaignRoomCode"] == code["campaignRoomCode"], str(r))
+s, r = call("GET", f"/api/CampaignNew/GetCampaignCode/{camp}", a)
+check("a player can't read the invite code", s == 403, str(r))
+s, r = call("GET", f"/api/CampaignNew/GetCampaignCode/{other_camp}", out)
+check("a campaign without a code has none", s == 200 and r["campaignRoomCode"] == "", str(r))
+
 print(f"\n{sum(results)}/{len(results)} checks passed")
 
 sys.exit(0 if all(results) else 1)

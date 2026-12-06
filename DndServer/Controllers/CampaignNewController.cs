@@ -150,6 +150,21 @@ namespace DndServer.Controllers
             return BadRequest("Code generation failed");
         }
 
+        /// <summary>The campaign's current join code ("" if none, or it has expired), for the GM's campaign page.</summary>
+        [HttpGet("GetCampaignCode/{campaignId}")]
+        [Authorize]
+        public async Task<ActionResult<CampaignCode>> getCampaignCode([System.Web.Http.FromUri] int campaignId)
+        {
+            var userId = CurrentUser.GetUserId(User, accessSql);
+            if (!accessSql.IsCampaignOwner(userId, campaignId))
+            {
+                return StatusCode(StatusCodes.Status403Forbidden, "Only the campaign's GM can see its join code");
+            }
+            var code = new CampaignSql().GetRoomCode(campaignId);
+            if (code == null) return BadRequest("Couldn't look up the code");
+            return Ok(new CampaignCode { CampaignRoomCode = code });
+        }
+
         [HttpGet("GetPlayers/{campaignId}")]
         [Authorize]
         public async Task<ActionResult<List<CampaignPlayerModel>>> getPlayers([System.Web.Http.FromUri] int campaignId)
