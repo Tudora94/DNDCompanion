@@ -52,6 +52,24 @@ class SessionHttp(val context: Context) {
         null
     }
 
+    /** The campaign's ended sessions and the next session's number, for the GM; null when offline or refused. */
+    suspend fun getSessionHistory(campaignId: Int): com.tudorEnterprises.bagofholding.dataModels.responses.SessionHistoryResponse? = try {
+        val response = withContext(Dispatchers.IO) { service.getSessionHistory(userId, campaignId) }
+        response.body()?.takeIf { response.isSuccessful && it.success }
+    } catch (ex: Exception) {
+        Log.d(this::class.java.simpleName, "getSessionHistory failed: $ex")
+        null
+    }
+
+    /** One past session's recap, for the GM; null when offline or refused. */
+    suspend fun getSessionRecap(sessionId: Int): com.tudorEnterprises.bagofholding.dataModels.responses.SessionRecapResponse? = try {
+        val response = withContext(Dispatchers.IO) { service.getSessionRecap(userId, sessionId) }
+        response.body()?.takeIf { response.isSuccessful && it.success }
+    } catch (ex: Exception) {
+        Log.d(this::class.java.simpleName, "getSessionRecap failed: $ex")
+        null
+    }
+
     /** Returns the new session's id, or a message saying why it couldn't start. */
     suspend fun startSession(campaignId: Int, characterIds: List<Int>): Pair<Int?, String?> = try {
         val response = withContext(Dispatchers.IO) { service.startSession(StartSessionRequest(userId, campaignId, characterIds)) }

@@ -1,0 +1,1 @@
+{ "success": true, "message": "sheet retrieved", "sheet": { "characterId": 13, "className": "Rogue", "race": "Halfling", "level": 5, "maxHp": 33, "currentHp": 30, "exists": true } }

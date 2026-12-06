@@ -29,8 +29,8 @@ class JournalHttp(val context: Context) {
     }
 
     /** Each of these returns null on success, otherwise a message saying why it failed. */
-    suspend fun createEntry(campaignId: Int, title: String, body: String, sessionDate: String, isShared: Boolean, updateTime: Long): String? =
-        send { journalService.createEntry(CreateJournalEntryRequest(userId, updateTime, campaignId, title, body, sessionDate, isShared)) }
+    suspend fun createEntry(campaignId: Int, title: String, body: String, sessionDate: String, isShared: Boolean, updateTime: Long, sessionId: Int? = null): String? =
+        send { journalService.createEntry(CreateJournalEntryRequest(userId, updateTime, campaignId, title, body, sessionDate, isShared, sessionId)) }
 
     suspend fun updateEntry(entryId: Int, title: String, body: String, sessionDate: String, isShared: Boolean, updateTime: Long): String? =
         send { journalService.updateEntry(UpdateJournalEntryRequest(userId, updateTime, entryId, title, body, sessionDate, isShared)) }

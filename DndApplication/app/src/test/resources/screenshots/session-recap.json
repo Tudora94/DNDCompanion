@@ -1,0 +1,36 @@
+{
+ "success": true,
+ "message": "",
+ "sessionId": 106,
+ "sessionNumber": 6,
+ "campaignId": 1,
+ "campaignName": "Crypt of the Ashen Saint",
+ "isLive": false,
+ "startedTime": 1795892400000,
+ "endedTime": 1795905600000,
+ "recapEntryId": 9,
+ "recapTitle": "Session 6: Into the crypt",
+ "recapBody": "The party broke the seal on the lower vault. Wren set off a dart trap in the antechamber, and Sir Aldric held the door against three ghouls while Thalia burned them down. Brother Caddoc fled deeper into the crypt with the reliquary key.",
+ "recapShared": true,
+ "recapDate": "2026-11-28",
+ "notesEntryId": 10,
+ "notes": "Caddoc is heading for the ossuary. Ysolde\u2019s brother is the drowned priest; reveal next session if they search the font.",
+ "lootGold": 340,
+ "fights": [
+  {
+   "name": "Ghoul ambush",
+   "rounds": 4,
+   "summary": "3 of 3 monsters defeated"
+  },
+  {
+   "name": "Vault guardians",
+   "rounds": 3,
+   "summary": "4 of 4 monsters defeated"
+  }
+ ],
+ "loot": [
+  "340 gp split between Thalia Brightwood, Sir Aldric Vane, Wren Hollowbrook, Svalbard (85 gp each).",
+  "Wren Hollowbrook received the Silvered dagger.",
+  "Sir Aldric Vane received the Scroll of Revivify."
+ ]
+}

@@ -28,6 +28,7 @@ import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
@@ -128,25 +129,31 @@ fun LiveCard(modifier: Modifier = Modifier, content: @Composable ColumnScope.() 
     )
 }
 
-enum class TagStyle { Gold, Info, Live, Muted }
+enum class TagStyle { Gold, Info, Live, Muted, Note, Danger }
 
 /** A small rounded tag such as "Live", "Shared by GM" or "My note". */
 @Composable
-fun Tag(text: String, style: TagStyle = TagStyle.Muted, modifier: Modifier = Modifier) {
+fun Tag(text: String, style: TagStyle = TagStyle.Muted, modifier: Modifier = Modifier, outlined: Boolean = true) {
     val (fill, edge, ink) = when (style) {
         TagStyle.Gold -> Triple(AppColors.GoldDim, AppColors.Gold, AppColors.GoldLight)
         TagStyle.Info -> Triple(AppColors.Info, AppColors.InfoBorder, AppColors.InfoText)
         TagStyle.Live -> Triple(AppColors.Live, AppColors.LiveBright, AppColors.LiveText)
         TagStyle.Muted -> Triple(AppColors.CardRaised, AppColors.Border, AppColors.Muted)
+        TagStyle.Note -> Triple(AppColors.CardRaised, AppColors.Border, AppColors.GoldLight)
+        TagStyle.Danger -> Triple(AppColors.Danger, AppColors.DangerText, AppColors.OnDanger)
     }
     Box(
         modifier
             .clip(ChipShape)
             .background(fill)
-            .border(1.dp, edge, ChipShape)
+            .then(if (outlined) Modifier.border(1.dp, edge, ChipShape) else Modifier)
             .padding(horizontal = 10.dp, vertical = 3.dp),
     ) {
-        Text(text, color = ink, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        // The canvas draws its journal tags without an outline, smaller and bolder.
+        Text(
+            text, color = ink, fontSize = if (outlined) 12.sp else 11.sp, fontWeight = if (outlined) null else FontWeight.SemiBold,
+            maxLines = 1, overflow = TextOverflow.Ellipsis,
+        )
     }
 }
 

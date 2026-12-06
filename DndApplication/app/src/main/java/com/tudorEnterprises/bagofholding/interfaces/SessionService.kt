@@ -35,6 +35,12 @@ interface SessionService {
     @GET("api/Session/GetLiveSession/{userId}/{campaignId}")
     suspend fun getLiveSession(@Path("userId") userId: Int, @Path("campaignId") campaignId: Int): Response<LiveSessionState>
 
+    @GET("api/Session/GetSessionHistory/{userId}/{campaignId}")
+    suspend fun getSessionHistory(@Path("userId") userId: Int, @Path("campaignId") campaignId: Int): Response<com.tudorEnterprises.bagofholding.dataModels.responses.SessionHistoryResponse>
+
+    @GET("api/Session/GetSessionRecap/{userId}/{sessionId}")
+    suspend fun getSessionRecap(@Path("userId") userId: Int, @Path("sessionId") sessionId: Int): Response<com.tudorEnterprises.bagofholding.dataModels.responses.SessionRecapResponse>
+
     @POST("api/Session/StartSession")
     suspend fun startSession(@Body request: StartSessionRequest): Response<SessionActionResponse>
 
