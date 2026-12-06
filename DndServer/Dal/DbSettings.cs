@@ -31,6 +31,23 @@ namespace DndServer.Dal
         public static void LogSkipped(Exception ex, [CallerMemberName] string operation = "", [CallerFilePath] string file = "") =>
             Log.LogWarning(ex, "{Dal}.{Operation}: a non-essential step failed and was skipped", Path.GetFileNameWithoutExtension(file), operation);
 
+        /// <summary>How many times a live-session write runs before a deadlock counts as a failure (#199).</summary>
+        public const int DeadlockAttempts = 3;
+
+        /// <summary>
+        /// True if SQL Server chose this transaction as a deadlock victim (error 1205). Its transaction was rolled
+        /// back, so the whole thing can safely run again.
+        /// </summary>
+        public static bool IsDeadlock(Exception ex) => ex is SqlException sql && sql.Number == 1205;
+
+        /// <summary>Logs a deadlock that's about to be retried, then waits a moment so the other transaction can finish.</summary>
+        public static void BeforeDeadlockRetry(Exception ex, int attempt, [CallerMemberName] string operation = "", [CallerFilePath] string file = "")
+        {
+            Log.LogWarning(ex, "{Dal}.{Operation} was a deadlock victim (attempt {Attempt} of {Attempts}); retrying",
+                Path.GetFileNameWithoutExtension(file), operation, attempt, DeadlockAttempts);
+            Thread.Sleep(Random.Shared.Next(10, 50) * attempt);
+        }
+
         /// <summary>The server the API connects to, for log messages (never the password).</summary>
         public static string DataSource { get; private set; } = "";
 

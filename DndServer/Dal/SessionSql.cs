@@ -267,102 +267,122 @@ WHERE A.SessionId = @s AND A.CharacterId = @c AND S.Status = 1", conn);
         public string? AdjustHp(AdjustHpRequest req, bool byDm)
         {
             if (req.Delta == 0) return null;
-            try
+            for (var attempt = 1; ; attempt++)
             {
-                using var conn = Open();
-                using var tx = conn.BeginTransaction();
-                if (!AttendingLive(conn, tx, req.SessionId, req.CharacterId)) return "That character isn't in this live session";
-                EnsureSheet(conn, tx, req.CharacterId);
-                var before = SnapSheet(conn, tx, req.SessionId, req.CharacterId);
+                try
+                {
+                    using var conn = Open();
+                    using var tx = conn.BeginTransaction();
+                    LastUndoEventId = null; LastUndoText = null; // nothing offered by an attempt that was rolled back
+                    // Lock the sheet row first: a tap that has to wait then holds no other locks, so concurrent taps
+                    // queue up instead of deadlocking (#199). A non-attending character's new sheet is rolled back.
+                    EnsureSheet(conn, tx, req.CharacterId);
+                    if (!AttendingLive(conn, tx, req.SessionId, req.CharacterId)) return "That character isn't in this live session";
+                    var before = SnapSheet(conn, tx, req.SessionId, req.CharacterId);
 
-                string name; int hp, max, temp;
-                using (var cmd = new SqlCommand(@"SELECT P.CharacterName, S.CurrentHp, S.MaxHp, S.TempHp
+                    string name; int hp, max, temp;
+                    using (var cmd = new SqlCommand(@"SELECT P.CharacterName, S.CurrentHp, S.MaxHp, S.TempHp
 FROM DndDb.dbo.CharacterSheet AS S WITH (UPDLOCK, HOLDLOCK) JOIN DndDb.dbo.PlayerCharacterName AS P ON S.CharacterId = P.Id
 WHERE S.CharacterId = @c", conn, tx))
-                {
-                    cmd.Parameters.Add("@c", SqlDbType.Int).Value = req.CharacterId;
-                    using var r = cmd.ExecuteReader();
-                    r.Read();
-                    name = r.GetString(0); hp = r.GetInt32(1); max = r.GetInt32(2); temp = r.GetInt32(3);
-                }
-                var wasUp = hp > 0;
-                var left = req.Delta;
-                if (left < 0 && temp > 0) { var absorbed = Math.Min(temp, -left); temp -= absorbed; left += absorbed; }
-                hp = Math.Max(0, max > 0 ? Math.Min(max, hp + left) : hp + left);
-                SaveHp(conn, tx, req.CharacterId, hp, temp);
-                // Death saves start again whenever they drop to 0, and stop when they're back up.
-                if (hp > 0 || wasUp) ResetDeathSaves(conn, tx, req.SessionId, req.CharacterId);
+                    {
+                        cmd.Parameters.Add("@c", SqlDbType.Int).Value = req.CharacterId;
+                        using var r = cmd.ExecuteReader();
+                        r.Read();
+                        name = r.GetString(0); hp = r.GetInt32(1); max = r.GetInt32(2); temp = r.GetInt32(3);
+                    }
+                    var wasUp = hp > 0;
+                    var left = req.Delta;
+                    if (left < 0 && temp > 0) { var absorbed = Math.Min(temp, -left); temp -= absorbed; left += absorbed; }
+                    hp = Math.Max(0, max > 0 ? Math.Min(max, hp + left) : hp + left);
+                    SaveHp(conn, tx, req.CharacterId, hp, temp);
+                    // Death saves start again whenever they drop to 0, and stop when they're back up.
+                    if (hp > 0 || wasUp) ResetDeathSaves(conn, tx, req.SessionId, req.CharacterId);
 
-                var now = NowMs();
-                string Line(int net) => $"{name} {(net < 0 ? $"took {-net} damage" : $"healed {net}")}{(byDm ? "" : " (on their phone)")} → {hp}/{max}";
-                var eventId = LogHpChange(conn, tx, req.SessionId, req.CharacterId, null, req.UserId, req.Delta, now, wasUp, hp,
-                    Line, $"{name} dropped to 0 HP.", ToJson(new List<Snap> { before }));
-                if (eventId != null) Offer(eventId.Value, wasUp && hp == 0 ? $"{name} is down" : Line(MergedAmount(conn, tx, eventId.Value)));
-                Touch(conn, tx, req.SessionId, now);
-                tx.Commit();
-                return null;
-            }
-            catch (Exception ex)
-            {
-                DbSettings.LogFailure(ex);
-                return "Couldn't change HP";
+                    var now = NowMs();
+                    string Line(int net) => $"{name} {(net < 0 ? $"took {-net} damage" : $"healed {net}")}{(byDm ? "" : " (on their phone)")} → {hp}/{max}";
+                    var eventId = LogHpChange(conn, tx, req.SessionId, req.CharacterId, null, req.UserId, req.Delta, now, wasUp, hp,
+                        Line, $"{name} dropped to 0 HP.", ToJson(new List<Snap> { before }));
+                    if (eventId != null) Offer(eventId.Value, wasUp && hp == 0 ? $"{name} is down" : Line(MergedAmount(conn, tx, eventId.Value)));
+                    Touch(conn, tx, req.SessionId, now);
+                    tx.Commit();
+                    return null;
+                }
+                catch (Exception ex) when (DbSettings.IsDeadlock(ex) && attempt < DbSettings.DeadlockAttempts)
+                {
+                    DbSettings.BeforeDeadlockRetry(ex, attempt);
+                }
+                catch (Exception ex)
+                {
+                    DbSettings.LogFailure(ex);
+                    return "Couldn't change HP";
+                }
             }
         }
 
         public string? SetCondition(SetConditionRequest req)
         {
-            try
+            for (var attempt = 1; ; attempt++)
             {
-                using var conn = Open();
-                using var tx = conn.BeginTransaction();
-                if (!AttendingLive(conn, tx, req.SessionId, req.CharacterId)) return "That character isn't in this live session";
-                EnsureSheet(conn, tx, req.CharacterId);
-                var before = SnapSheet(conn, tx, req.SessionId, req.CharacterId);
-                string name, stored;
-                using (var cmd = new SqlCommand(@"SELECT P.CharacterName, S.Conditions FROM DndDb.dbo.CharacterSheet AS S WITH (UPDLOCK, HOLDLOCK)
+                try
+                {
+                    using var conn = Open();
+                    using var tx = conn.BeginTransaction();
+                    LastUndoEventId = null; LastUndoText = null; // nothing offered by an attempt that was rolled back
+                    // Lock the sheet row first: a tap that has to wait then holds no other locks, so concurrent taps
+                    // queue up instead of deadlocking (#199). A non-attending character's new sheet is rolled back.
+                    EnsureSheet(conn, tx, req.CharacterId);
+                    if (!AttendingLive(conn, tx, req.SessionId, req.CharacterId)) return "That character isn't in this live session";
+                    var before = SnapSheet(conn, tx, req.SessionId, req.CharacterId);
+                    string name, stored;
+                    using (var cmd = new SqlCommand(@"SELECT P.CharacterName, S.Conditions FROM DndDb.dbo.CharacterSheet AS S WITH (UPDLOCK, HOLDLOCK)
 JOIN DndDb.dbo.PlayerCharacterName AS P ON S.CharacterId = P.Id WHERE S.CharacterId = @c", conn, tx))
-                {
-                    cmd.Parameters.Add("@c", SqlDbType.Int).Value = req.CharacterId;
-                    using var r = cmd.ExecuteReader();
-                    r.Read(); name = r.GetString(0); stored = r.GetString(1);
-                }
-                var conditions = CharacterSheetSql.SplitConditions(stored);
-                var condition = req.Condition.Trim();
-                var has = conditions.Contains(condition, StringComparer.OrdinalIgnoreCase);
-                var combatantId = before.Combatant;
-                if (has == req.On)
-                {
-                    // Already on: only the number of rounds can change.
-                    if (!req.On || combatantId == null) return null;
-                }
-                if (has != req.On) conditions = req.On ? conditions.Append(condition).ToList() : conditions.Where(c => !c.Equals(condition, StringComparison.OrdinalIgnoreCase)).ToList();
-                var joined = CharacterSheetSql.JoinConditions(conditions);
-                if (joined.Length > 500) return "Too many conditions";
-                using (var cmd = new SqlCommand(@"UPDATE DndDb.dbo.CharacterSheet SET Conditions = @v, UpdateTime = @t WHERE CharacterId = @c;
+                    {
+                        cmd.Parameters.Add("@c", SqlDbType.Int).Value = req.CharacterId;
+                        using var r = cmd.ExecuteReader();
+                        r.Read(); name = r.GetString(0); stored = r.GetString(1);
+                    }
+                    var conditions = CharacterSheetSql.SplitConditions(stored);
+                    var condition = req.Condition.Trim();
+                    var has = conditions.Contains(condition, StringComparer.OrdinalIgnoreCase);
+                    var combatantId = before.Combatant;
+                    if (has == req.On)
+                    {
+                        // Already on: only the number of rounds can change.
+                        if (!req.On || combatantId == null) return null;
+                    }
+                    if (has != req.On) conditions = req.On ? conditions.Append(condition).ToList() : conditions.Where(c => !c.Equals(condition, StringComparison.OrdinalIgnoreCase)).ToList();
+                    var joined = CharacterSheetSql.JoinConditions(conditions);
+                    if (joined.Length > 500) return "Too many conditions";
+                    using (var cmd = new SqlCommand(@"UPDATE DndDb.dbo.CharacterSheet SET Conditions = @v, UpdateTime = @t WHERE CharacterId = @c;
 UPDATE DndDb.dbo.PlayerCharacterName SET UpdateTime = @t WHERE Id = @c;", conn, tx))
-                {
-                    cmd.Parameters.Add("@v", SqlDbType.VarChar).Value = joined;
-                    cmd.Parameters.Add("@t", SqlDbType.BigInt).Value = NextSheetTime(conn, tx, req.CharacterId);
-                    cmd.Parameters.Add("@c", SqlDbType.Int).Value = req.CharacterId;
-                    cmd.ExecuteNonQuery();
+                    {
+                        cmd.Parameters.Add("@v", SqlDbType.VarChar).Value = joined;
+                        cmd.Parameters.Add("@t", SqlDbType.BigInt).Value = NextSheetTime(conn, tx, req.CharacterId);
+                        cmd.Parameters.Add("@c", SqlDbType.Int).Value = req.CharacterId;
+                        cmd.ExecuteNonQuery();
+                    }
+                    if (combatantId != null)
+                    {
+                        if (req.On && req.Rounds > 0) SetTimer(conn, tx, combatantId.Value, condition, req.Rounds);
+                        else ClearTimer(conn, tx, combatantId.Value, condition);
+                    }
+                    var now = NowMs();
+                    var text = req.On ? $"{name} is now {condition.ToLowerInvariant()}{RoundsText(combatantId != null ? req.Rounds : 0)}." : $"{name} is no longer {condition.ToLowerInvariant()}.";
+                    var eventId = AddEvent(conn, tx, req.SessionId, SessionEventKind.Condition, req.CharacterId, req.UserId, null, text, req.On, now, null, ToJson(new List<Snap> { before }));
+                    Offer(eventId, text.TrimEnd('.'));
+                    Touch(conn, tx, req.SessionId, now);
+                    tx.Commit();
+                    return null;
                 }
-                if (combatantId != null)
+                catch (Exception ex) when (DbSettings.IsDeadlock(ex) && attempt < DbSettings.DeadlockAttempts)
                 {
-                    if (req.On && req.Rounds > 0) SetTimer(conn, tx, combatantId.Value, condition, req.Rounds);
-                    else ClearTimer(conn, tx, combatantId.Value, condition);
+                    DbSettings.BeforeDeadlockRetry(ex, attempt);
                 }
-                var now = NowMs();
-                var text = req.On ? $"{name} is now {condition.ToLowerInvariant()}{RoundsText(combatantId != null ? req.Rounds : 0)}." : $"{name} is no longer {condition.ToLowerInvariant()}.";
-                var eventId = AddEvent(conn, tx, req.SessionId, SessionEventKind.Condition, req.CharacterId, req.UserId, null, text, req.On, now, null, ToJson(new List<Snap> { before }));
-                Offer(eventId, text.TrimEnd('.'));
-                Touch(conn, tx, req.SessionId, now);
-                tx.Commit();
-                return null;
-            }
-            catch (Exception ex)
-            {
-                DbSettings.LogFailure(ex);
-                return "Couldn't change the condition";
+                catch (Exception ex)
+                {
+                    DbSettings.LogFailure(ex);
+                    return "Couldn't change the condition";
+                }
             }
         }
 
