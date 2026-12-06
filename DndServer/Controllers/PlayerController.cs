@@ -297,6 +297,7 @@ namespace DndServer.Controllers
             }
 
             response.Sheet = characterSheetSql.GetSheet(characterId);
+            if (response.Sheet != null) characterSheetSql.AddLevelInfo(response.Sheet);
             response.Success = response.Sheet != null;
             response.Message = response.Success ? "sheet retrieved" : "unable to retrieve sheet";
             return Ok(response);
@@ -329,5 +330,50 @@ namespace DndServer.Controllers
             response.Message = response.Success ? "Character sheet saved" : "Character sheet failed to save";
             return Ok(response);
         }
-    }
+    
+        /// <summary>Takes the level the GM awarded: hit points, and an Ability Score Improvement where the level gives one. Owner only.</summary>
+        [HttpPost("LevelUp")]
+        public async Task<ActionResult<LevelUpResponse>> LevelUp(LevelUpRequest request)
+        {
+            var response = new LevelUpResponse();
+            var token = HttpContext.Request.Headers["Authorization"].ToString().Replace("Bearer ", "");
+            if (!claimValidator.validateClaimUser(request.UserId, token, authSql))
+            {
+                response.Message = "Invalid user";
+                return BadRequest(response);
+            }
+            if (!accessSql.OwnsCharacter(request.UserId, request.CharacterId))
+            {
+                response.Message = "You can only level up your own characters";
+                return StatusCode(StatusCodes.Status403Forbidden, response);
+            }
+            var sheet = characterSheetSql.GetSheet(request.CharacterId);
+            if (sheet == null)
+            {
+                response.Message = "Couldn't read the character sheet";
+                return StatusCode(StatusCodes.Status500InternalServerError, response);
+            }
+            characterSheetSql.AddLevelInfo(sheet);
+            if (!sheet.LevelUpPending)
+            {
+                response.Message = "Your GM hasn't awarded a level yet";
+                return BadRequest(response);
+            }
+            if (!sheet.Exists)
+            {
+                response.Message = "Fill in the character sheet first";
+                return BadRequest(response);
+            }
+            var invalid = LevelUpRules.Apply(sheet, sheet.HitDie, request, out var result);
+            if (invalid != null)
+            {
+                response.Message = invalid;
+                return BadRequest(response);
+            }
+            response.Success = characterSheetSql.SaveLevelUp(request.CharacterId, sheet.Level, result, request.UpdateTime);
+            response.Message = response.Success ? $"Level {result.Level}" : "The sheet changed meanwhile. Open it again and retry.";
+            response.Result = response.Success ? result : null;
+            return response.Success ? Ok(response) : StatusCode(StatusCodes.Status409Conflict, response);
+        }
+}
 }

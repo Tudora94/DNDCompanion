@@ -153,6 +153,17 @@ fun NavigationController() {
                 campaignName = backStackEntry.arguments?.getString("name") ?: ""
             )
         }
+        composable(route = Screen.LevelUp.route + "/{characterId}?name={name}",
+            arguments = listOf(
+                navArgument("characterId") { type = NavType.IntType },
+                navArgument("name") { type = NavType.StringType; defaultValue = "" }
+            )) { backStackEntry ->
+            com.tudorEnterprises.bagofholding.ui.screens.LevelUpScreen(
+                navController = navController,
+                characterId = backStackEntry.arguments?.getInt("characterId") ?: 0,
+                characterName = backStackEntry.arguments?.getString("name") ?: "",
+            )
+        }
         composable(route = Screen.CharacterSheet.route + "/{characterId}/{canEdit}?name={name}",
             arguments = listOf(
                 navArgument("characterId") { type = NavType.IntType },

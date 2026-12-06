@@ -1,0 +1,43 @@
+{
+ "success": true,
+ "message": "sheet retrieved",
+ "sheet": {
+  "characterId": 11,
+  "className": "Wizard",
+  "race": "Half-Elf",
+  "level": 7,
+  "maxHp": 52,
+  "currentHp": 38,
+  "tempHp": 5,
+  "armorClass": 13,
+  "speed": 30,
+  "strength": 8,
+  "dexterity": 14,
+  "constitution": 12,
+  "intelligence": 18,
+  "wisdom": 12,
+  "charisma": 10,
+  "gold": 87,
+  "copper": 34,
+  "silver": 120,
+  "electrum": 0,
+  "platinum": 2,
+  "conditions": [
+   "Blessed"
+  ],
+  "notes": "## Backstory\nRaised in the archive-city of Vellmoor. Left after the burning of the east stacks.\n\n## Bonds\nOwes Sir Aldric a life-debt from the bridge at Corran Ford.\n\n## Leads\nThe innkeeper at the Gilded Stag knows more than she says about the crypt.",
+  "updateTime": 100,
+  "exists": true,
+  "hitDie": 6,
+  "hitDiceSpent": 2,
+  "proficiencies": [
+   "save:int",
+   "save:wis",
+   "skill:arcana",
+   "skill:history",
+   "skill:investigation",
+   "skill:insight"
+  ],
+  "levelUpPending": true
+ }
+}

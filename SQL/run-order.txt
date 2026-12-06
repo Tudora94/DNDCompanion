@@ -25,3 +25,4 @@ CreateNpcAndMonsterTables.sql
 CreateLiveTableTables.sql
 AddCharacterSheetDetails.sql
 AddJournalEntrySession.sql
+AddCampaignArchiveAndLevelUp.sql

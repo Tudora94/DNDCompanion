@@ -70,6 +70,7 @@ import com.tudorEnterprises.bagofholding.dataStorage.tables.CampaignNameData
 import com.tudorEnterprises.bagofholding.networking.CampaignHttp
 import com.tudorEnterprises.bagofholding.networking.SessionHttp
 import com.tudorEnterprises.bagofholding.objects.SessionHistory
+import com.tudorEnterprises.bagofholding.services.CampaignRefreshService
 import com.tudorEnterprises.bagofholding.services.GenericRefreshService
 import com.tudorEnterprises.bagofholding.ui.components.CanvasIcons
 import com.tudorEnterprises.bagofholding.ui.components.EmptyState
@@ -104,6 +105,32 @@ fun GetCampaignBaseScreen(navController: NavController, campaignId: Int) {
         var showInvite by remember { mutableStateOf(false) }
         var showStartSession by remember { mutableStateOf(false) }
         var startError by remember { mutableStateOf<String?>(null) }
+        var settingsStep by remember { mutableStateOf<SettingsStep?>(null) }
+        var showAward by remember { mutableStateOf(false) }
+        var awardDone by remember { mutableStateOf(false) }
+        var busy by remember { mutableStateOf(false) }
+        var actionError by remember { mutableStateOf<String?>(null) }
+        val http = remember { CampaignHttp(context) }
+
+        /** Runs a settings call; [then] runs when it worked. */
+        fun act(call: suspend () -> String?, then: suspend () -> Unit) {
+            busy = true
+            actionError = null
+            scope.launch {
+                val error = call()
+                if (error == null) then() else actionError = error
+                busy = false
+            }
+        }
+        suspend fun refreshCampaign() = CampaignRefreshService(context, campaignSql).fetchFromServerAndUpdatedDb()
+        suspend fun refreshParty() = GenericRefreshService(context).fetchAndUpdateCampaignCharacters(characterSql, campaignId)
+        fun leaveDeleted() {
+            settingsStep = null
+            scope.launch {
+                campaignSql.deleteCampaignById(campaignId)
+                navController.navigateUp()
+            }
+        }
 
         LaunchedEffect(campaignId) {
             CampaignHttp(context).getCurrentRoomCode(campaignId)?.let { roomCode = it }
@@ -123,12 +150,21 @@ fun GetCampaignBaseScreen(navController: NavController, campaignId: Int) {
         Scaffold { innerPadding ->
             CampaignPageView(
                 campaignName = campaign.campaignName,
+                archived = campaign.archived,
                 roomCode = roomCode,
                 characters = characters,
                 history = history,
                 historyFailed = historyFailed,
                 modifier = Modifier.padding(innerPadding),
                 onBack = { navController.navigateUp() },
+                onSettings = { actionError = null; settingsStep = SettingsStep.Main },
+                onAwardLevel = { actionError = null; awardDone = false; showAward = true },
+                onRestore = {
+                    act({ http.setArchived(campaignId, false) }) {
+                        refreshCampaign()
+                        http.getCurrentRoomCode(campaignId)?.let { roomCode = it }
+                    }
+                },
                 onShare = { showInvite = true },
                 onMakeCode = ::newCode,
                 onCharacter = { c -> navController.navigate(characterSheetRoute(c.playerId ?: 0, c.characterName.orEmpty(), canEdit = false)) },
@@ -150,6 +186,44 @@ fun GetCampaignBaseScreen(navController: NavController, campaignId: Int) {
                 onCopy = { copyRoomCode(context, code) },
                 onSend = { shareRoomCode(context, campaign.campaignName, code) },
                 onNewCode = ::newCode,
+            )
+        }
+
+        settingsStep?.let { step ->
+            val deleted = step == SettingsStep.Deleted
+            CampaignSettingsSheet(
+                campaignName = campaign.campaignName,
+                archived = campaign.archived,
+                characters = characters,
+                step = step,
+                busy = busy,
+                error = actionError,
+                onStep = { actionError = null; settingsStep = it },
+                onDismiss = { if (deleted) leaveDeleted() else settingsStep = null },
+                onRename = { name -> act({ http.renameCampaign(campaignId, name) }) { refreshCampaign() } },
+                onRemove = { c -> act({ http.removePlayer(campaignId, c.playerId ?: 0) }) { refreshParty(); settingsStep = SettingsStep.Main } },
+                onArchive = { archive ->
+                    act({ http.setArchived(campaignId, archive) }) {
+                        refreshCampaign()
+                        if (archive) roomCode = "" else http.getCurrentRoomCode(campaignId)?.let { roomCode = it }
+                        settingsStep = if (archive) SettingsStep.Archived else SettingsStep.Main
+                    }
+                },
+                onDelete = {
+                    act({ if (http.deleteCampaign(campaignId)) null else "Couldn't delete the campaign. Try again." }) { settingsStep = SettingsStep.Deleted }
+                },
+                onBackToCampaigns = { if (deleted) leaveDeleted() else { settingsStep = null; navController.navigateUp() } },
+            )
+        }
+
+        if (showAward) {
+            AwardLevelSheet(
+                characters = characters,
+                done = awardDone,
+                busy = busy,
+                error = actionError,
+                onDismiss = { showAward = false },
+                onAward = { ids -> act({ http.awardLevel(campaignId, ids) }) { refreshParty(); awardDone = true } },
             )
         }
 
@@ -176,12 +250,16 @@ fun GetCampaignBaseScreen(navController: NavController, campaignId: Int) {
 @Composable
 internal fun CampaignPageView(
     campaignName: String,
+    archived: Boolean = false,
     roomCode: String?,
     characters: List<CampaignCharactersData>,
     history: SessionHistoryResponse?,
     historyFailed: Boolean,
     modifier: Modifier = Modifier,
     onBack: () -> Unit,
+    onSettings: () -> Unit = {},
+    onAwardLevel: () -> Unit = {},
+    onRestore: () -> Unit = {},
     onShare: () -> Unit,
     onMakeCode: () -> Unit,
     onCharacter: (CampaignCharactersData) -> Unit,
@@ -203,12 +281,18 @@ internal fun CampaignPageView(
                 campaignName, fontFamily = Cinzel, fontWeight = FontWeight.Bold, fontSize = 21.sp, color = AppColors.Gold,
                 maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f),
             )
+            HeaderIconButton(CanvasIcons.Sliders, "Campaign settings", onSettings)
         }
 
-        InviteCodeCard(roomCode, onShare, onMakeCode)
+        if (archived) ArchivedCard(onRestore) else InviteCodeCard(roomCode, onShare, onMakeCode)
 
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("PARTY", style = LabelStyle)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("PARTY", style = LabelStyle, modifier = Modifier.weight(1f))
+                if (!archived && characters.isNotEmpty()) {
+                    OutlineAction("Award a level", onAwardLevel, color = AppColors.GoldLight, border = AppColors.Gold, modifier = Modifier.heightIn(max = 36.dp))
+                }
+            }
             if (characters.isEmpty()) EmptyState("No characters have joined yet. Share the invite code with your players.")
             characters.chunked(2).forEach { pair ->
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.height(IntrinsicSize.Min)) {
@@ -227,7 +311,7 @@ internal fun CampaignPageView(
 
         val live = history?.liveSessionNumber
         if (live != null) ResumeSessionButton(live, onResume)
-        else StartSessionButton(history?.nextSessionNumber, onStart)
+        else if (!archived) StartSessionButton(history?.nextSessionNumber, onStart)
 
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text("PREVIOUS SESSIONS", style = LabelStyle)
@@ -239,6 +323,23 @@ internal fun CampaignPageView(
             }
             sessions.forEach { s -> PastSessionRow(s, campaignName) { onSession(s) } }
         }
+    }
+}
+
+/** In place of the invite code on an archived campaign: what that means, and the way back. */
+@Composable
+private fun ArchivedCard(onRestore: () -> Unit) {
+    val shape = RoundedCornerShape(16.dp)
+    Row(
+        Modifier.fillMaxWidth().clip(shape).background(AppColors.Card).border(1.dp, AppColors.Border, shape).padding(horizontal = 16.dp, vertical = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text("ARCHIVED", style = LabelStyle)
+            Text("No new sessions. The journal and recaps stay open to everyone.", fontSize = 14.sp, lineHeight = 20.sp, color = AppColors.Text)
+        }
+        OutlineAction("Restore", onRestore, color = AppColors.GoldLight, border = AppColors.Gold, fontSize = 14)
     }
 }
 
@@ -284,8 +385,8 @@ internal fun PartyTile(c: CampaignCharactersData, modifier: Modifier = Modifier,
         }
         Column(Modifier.weight(1f)) {
             Text(c.characterName.orEmpty(), fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = AppColors.Text, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            val cls = if (c.hasSheet) listOfNotNull(c.className?.takeIf { it.isNotBlank() }, c.level.takeIf { it > 0 }?.toString()).joinToString(" ") else ""
-            Text(cls.ifEmpty { "No sheet yet" }, fontSize = 12.sp, color = AppColors.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (c.levelUpPending) Text("Levelling up", fontSize = 12.sp, color = AppColors.LiveBright, maxLines = 1)
+            else Text(c.classLine().ifEmpty { "No sheet yet" }, fontSize = 12.sp, color = AppColors.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
 }

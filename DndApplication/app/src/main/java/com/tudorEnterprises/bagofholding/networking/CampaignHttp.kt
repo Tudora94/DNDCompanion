@@ -1,5 +1,11 @@
 package com.tudorEnterprises.bagofholding.networking
 
+import com.google.gson.Gson
+import com.tudorEnterprises.bagofholding.dataModels.requests.ArchiveCampaignRequest
+import com.tudorEnterprises.bagofholding.dataModels.requests.AwardLevelRequest
+import com.tudorEnterprises.bagofholding.dataModels.requests.RemovePlayerRequest
+import com.tudorEnterprises.bagofholding.dataModels.requests.RenameCampaignRequest
+import com.tudorEnterprises.bagofholding.dataModels.responses.CampaignActionResponse
 import android.content.Context
 import android.util.Log
 import com.tudorEnterprises.bagofholding.dataModels.requests.CreateCampaignRequest
@@ -95,5 +101,30 @@ class CampaignHttp(val context: Context) {
             return response.body()
         }
         return null
+    }
+
+    suspend fun renameCampaign(campaignId: Int, name: String): String? =
+        action { campaignService.renameCampaign(RenameCampaignRequest(campaignId, name, System.currentTimeMillis())) }
+
+    suspend fun setArchived(campaignId: Int, archived: Boolean): String? =
+        action { campaignService.archiveCampaign(ArchiveCampaignRequest(campaignId, archived, System.currentTimeMillis())) }
+
+    suspend fun removePlayer(campaignId: Int, characterId: Int): String? =
+        action { campaignService.removePlayer(RemovePlayerRequest(campaignId, characterId, System.currentTimeMillis())) }
+
+    suspend fun awardLevel(campaignId: Int, characterIds: List<Int>): String? =
+        action { campaignService.awardLevel(AwardLevelRequest(campaignId, characterIds, System.currentTimeMillis())) }
+
+    /** Runs a campaign settings call: null if it worked, else the message to show. */
+    private suspend fun action(call: suspend () -> Response<CampaignActionResponse>): String? = try {
+        val response = withContext(Dispatchers.IO) { call() }
+        val body = response.body() ?: response.errorBody()?.string()?.let {
+            runCatching { Gson().fromJson(it, CampaignActionResponse::class.java) }.getOrNull()
+        }
+        if (response.isSuccessful && body?.success == true) null
+        else body?.message?.takeIf { it.isNotBlank() } ?: "Something went wrong. Try again."
+    } catch (ex: Exception) {
+        Log.d(this::class.java.simpleName, "campaign action failed: $ex")
+        "Couldn't reach the server. Check your connection and try again."
     }
 }

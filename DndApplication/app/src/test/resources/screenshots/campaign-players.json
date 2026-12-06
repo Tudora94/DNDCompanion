@@ -49,6 +49,7 @@
   "level": 3,
   "currentHp": 21,
   "maxHp": 21,
-  "armorClass": 13
+  "armorClass": 13,
+  "levelUpPending": true
  }
 ]

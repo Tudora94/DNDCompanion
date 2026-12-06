@@ -33,4 +33,6 @@ data class CharacterSheet(
     val platinum: Int = 0,
     /** Proficiencies set by hand ("save:wis", "skill:arcana", "expertise:stealth"). Null: use the build's. */
     val proficiencies: List<String>? = null,
+    /** The GM has awarded a level that hasn't been taken yet (set by the server; never sent back). */
+    val levelUpPending: Boolean = false,
 )
