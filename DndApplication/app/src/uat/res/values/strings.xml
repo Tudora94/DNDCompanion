@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The UAT build's name on the home screen, so it can't be mistaken for the store app (#206). -->
+<resources>
+    <string name="app_name">Bag Of Holding UAT</string>
+</resources>

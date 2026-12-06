@@ -60,7 +60,9 @@ cd DndApplication && ./gradlew :app:assembleDebug :app:testDebugUnitTest
 | Tag | Workflow | Does |
 |---|---|---|
 | `api_v*` | `Publish-Dnd-server.yml` | Publishes the API, writes the `JWT_SIGNING_KEY` and `SQL_PASS` secrets into `appsettings.json`, deploys to IIS. |
+| `api_uat_v*` | `Publish-Dnd-server.yml` | The same as `api_v*`, deployed to the UAT server (`uat.tudor-enterprises.com`), with `Sql:DataSource` set to UAT's own SQL Server (#206). |
 | `app_v*` | `android-sign-release.yml` | Builds and signs the release AAB (for Google Play) and APK (for sideloading) with the upload key, as artifacts. Use the app's `versionName` as the version, and raise `versionCode` for every Play upload. |
+| `app_uat_v*` | `android-sign-release.yml` | Instead of the AAB and release APK: a signed APK of the `uat` build type: talks to the UAT API and installs next to the store app as "Bag Of Holding UAT". |
 | `portal_v*` | `deploy-portal.yml` | Deploys `Portal/site` to `/portal`. |
 
 ```bash
@@ -68,5 +70,7 @@ git tag api_v1.0.0 origin/Main && git push origin api_v1.0.0
 ```
 
 - Only Alex creates release tags. Claude sessions never push tags unless asked to in that conversation.
-- **Run any new `SQL/` scripts on production before pushing an `api_v*` tag.**
+- **Run any new `SQL/` scripts on production before pushing an `api_v*` tag** (on UAT's database before an `api_uat_v*` tag).
+- Each build's API address is in `DndApplication/environments.properties`; the app reads it as `BuildConfig.API_BASE_URL`.
+- Deploy jobs run in the GitHub environments `production` and `uat`. They use the repository secrets for now; a secret with the same name saved on an environment overrides it there.
 - A deploy refuses a tag whose commit isn't on `Main`. A manual run (Actions → Run workflow) must pick a tag under "Use workflow from".

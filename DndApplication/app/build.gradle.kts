@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
@@ -5,6 +7,17 @@ plugins {
     id("kotlin-kapt")
     kotlin("kapt")
     id("com.google.devtools.ksp")
+}
+
+// The API address for each build lives in environments.properties (#206).
+val environments = Properties().apply {
+    rootProject.file("environments.properties").inputStream().use { load(it) }
+}
+fun apiBaseUrl(name: String): String {
+    val url = environments.getProperty("$name.apiBaseUrl")
+        ?: error("environments.properties has no $name.apiBaseUrl")
+    require(url.startsWith("https://") && url.endsWith("/")) { "$name.apiBaseUrl must start with https:// and end with /: $url" }
+    return "\"$url\""
 }
 
 android {
@@ -19,6 +32,8 @@ android {
         versionName = "0.3.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        // Release and debug builds use the production API; the uat build type overrides it.
+        buildConfigField("String", "API_BASE_URL", apiBaseUrl("release"))
     }
 
     buildFeatures {
@@ -37,6 +52,15 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
+        }
+        // The UAT app (#206): a release build pointed at the UAT server, with its own application id and name
+        // ("Bag Of Holding UAT", src/uat/res) so it installs next to the store app. Built by an app_uat_v* tag.
+        create("uat") {
+            initWith(getByName("release"))
+            applicationIdSuffix = ".uat"
+            versionNameSuffix = "-uat"
+            buildConfigField("String", "API_BASE_URL", apiBaseUrl("uat"))
+            matchingFallbacks += listOf("release")
         }
     }
 
