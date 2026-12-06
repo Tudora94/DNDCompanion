@@ -7,7 +7,7 @@ using Microsoft.AspNetCore.Mvc;
 namespace DndServer.Controllers
 {
     /// <summary>
-    /// The campaign journal: DM session recaps and player notes. Anyone in the campaign (the DM or a player with a
+    /// The campaign journal: GM session recaps and player notes. Anyone in the campaign (the DM or a player with a
     /// character in it) can read shared entries and write their own; only an entry's author can change or delete it.
     /// </summary>
     [Route("api/[controller]")]
@@ -19,6 +19,7 @@ namespace DndServer.Controllers
         AccessSql accessSql = new AccessSql();
         ClaimValidator claimValidator = new ClaimValidator();
         JournalSql journalSql = new JournalSql();
+        SessionSql sessionSql = new SessionSql();
 
         [HttpGet("GetJournal/{userId}/{campaignId}")]
         public async Task<ActionResult<GetJournalResponse>> GetJournal([System.Web.Http.FromUri] int userId, [System.Web.Http.FromUri] int campaignId)
@@ -61,6 +62,16 @@ namespace DndServer.Controllers
             {
                 response.Message = "Not a member of this campaign";
                 return StatusCode(StatusCodes.Status403Forbidden, response);
+            }
+            if (request.SessionId != null)
+            {
+                // Only the GM files recaps under a session, and only under one of this campaign's.
+                var session = sessionSql.GetSession(request.SessionId.Value);
+                if (session == null || session.CampaignId != request.CampaignId || !accessSql.IsCampaignOwner(request.UserId, request.CampaignId))
+                {
+                    response.Message = "Only the campaign's GM can link an entry to one of its sessions";
+                    return StatusCode(StatusCodes.Status403Forbidden, response);
+                }
             }
 
             response.EntryId = journalSql.CreateEntry(request);

@@ -21,8 +21,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
@@ -66,6 +64,7 @@ import com.tudorEnterprises.bagofholding.objects.PlayerContext
 import com.tudorEnterprises.bagofholding.objects.PlayerTab
 import com.tudorEnterprises.bagofholding.objects.TableStatus
 import com.tudorEnterprises.bagofholding.ui.components.CanvasIcons
+import com.tudorEnterprises.bagofholding.ui.components.HeaderIconButton
 import com.tudorEnterprises.bagofholding.ui.navigation.PlayerBottomNav
 import com.tudorEnterprises.bagofholding.ui.theme.AppColors
 import com.tudorEnterprises.bagofholding.ui.theme.Cinzel
@@ -115,6 +114,7 @@ fun PlayerCombatScreen(navController: NavController, campaignId: Int, characterI
                 characterId = characterId,
                 offline = failures >= 2,
                 modifier = Modifier.padding(innerPadding),
+                onBack = { navController.navigateUp() },
                 onSendInitiative = { combatantId, value ->
                     val sessionId = state?.session?.id ?: return@PlayerCombatView
                     scope.launch {
@@ -134,6 +134,7 @@ internal fun PlayerCombatView(
     characterId: Int,
     offline: Boolean,
     modifier: Modifier = Modifier,
+    onBack: (() -> Unit)? = null,
     onSendInitiative: (combatantId: Int, value: Int) -> Unit,
 ) {
     val session = state?.session
@@ -151,7 +152,7 @@ internal fun PlayerCombatView(
         modifier.fillMaxSize().padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 16.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        PlayerPageHeader("Combat", subtitle, live = session != null, offline = offline)
+        PlayerPageHeader("Combat", subtitle, live = session != null, offline = offline, onBack = onBack)
         val body = Modifier.weight(1f).fillMaxWidth()
         when {
             state == null -> Text("Connecting…", fontSize = 14.sp, color = AppColors.Muted)
@@ -174,17 +175,7 @@ internal fun PlayerCombatView(
 @Composable
 internal fun PlayerPageHeader(title: String, subtitle: String, live: Boolean, offline: Boolean, onBack: (() -> Unit)? = null) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        if (onBack != null) {
-            OutlinedButton(
-                onClick = onBack,
-                shape = RoundedCornerShape(12.dp),
-                border = androidx.compose.foundation.BorderStroke(1.dp, AppColors.Border),
-                contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp),
-                modifier = Modifier.size(44.dp).semantics { contentDescription = "Back" },
-            ) {
-                Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, contentDescription = null, tint = AppColors.Text)
-            }
-        }
+        if (onBack != null) HeaderIconButton(CanvasIcons.Back, "Back", onBack)
         Column(Modifier.weight(1f)) {
             Text(title, fontFamily = Cinzel, fontWeight = FontWeight.Bold, fontSize = 22.sp, lineHeight = 28.sp, letterSpacing = 1.3.sp, color = AppColors.GoldLight, maxLines = 1, overflow = TextOverflow.Ellipsis)
             if (subtitle.isNotBlank()) Text(subtitle, fontSize = 13.sp, lineHeight = 17.sp, color = AppColors.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)

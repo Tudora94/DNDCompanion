@@ -1,0 +1,8 @@
+{
+  "success": true, "message": "",
+  "entries": [
+    { "id": 1, "campaignId": 1, "authorUserId": 2, "authorName": "Sam", "isDmEntry": true, "title": "Session 6 · Into the crypt", "body": "Broke the seal on the lower vault. Wren triggered a dart trap; Aldric held the door against three ghouls.", "sessionDate": "2026-11-28", "isShared": true },
+    { "id": 2, "campaignId": 1, "authorUserId": 1, "authorName": "Me", "isDmEntry": false, "title": "Session 5 · The Gilded Stag", "body": "Met Mother Ysolde. She paid 50 gp up front and lied about her brother.", "sessionDate": "2026-11-21", "isShared": false },
+    { "id": 3, "campaignId": 1, "authorUserId": 1, "authorName": "Me", "isDmEntry": false, "title": "Session 4 · Corran Ford", "body": "Bridge collapsed mid-fight. Aldric pulled me out of the river.", "sessionDate": "2026-11-14", "isShared": true }
+  ]
+}

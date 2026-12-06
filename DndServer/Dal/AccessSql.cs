@@ -70,6 +70,13 @@ WHERE P.Id = @characterId AND C.UserId = @userId";
             return Exists(sql, ("@userId", userId), ("@characterId", characterId));
         }
 
+        /// <summary>True if the campaign has been archived: no new sessions and no one new can join.</summary>
+        public bool IsCampaignArchived(int campaignId)
+        {
+            const string sql = @"SELECT 1 FROM DndDb.dbo.CampaignName WHERE Id = @campaignId AND Archived = 1";
+            return Exists(sql, ("@campaignId", campaignId));
+        }
+
         private bool Exists(string sql, params (string name, int value)[] parameters)
         {
             using SqlConnection conn = new SqlConnection();

@@ -1,5 +1,8 @@
 package com.tudorEnterprises.bagofholding.networking
 
+import com.tudorEnterprises.bagofholding.dataModels.LevelUpRequest
+import com.tudorEnterprises.bagofholding.dataModels.LevelUpResponse
+import com.tudorEnterprises.bagofholding.dataModels.LevelUpResult
 import android.content.Context
 import android.util.Log
 import com.tudorEnterprises.bagofholding.dataModels.requests.AddPlayerToCampaignRequest
@@ -186,5 +189,21 @@ class CharacterHttp(val context: Context) {
             Log.d(this::class.java.simpleName, "getBuildProficiencies failed with exception: $ex")
             null
         }
+    }
+
+    /**
+     * Takes the level the GM awarded. Returns the new values, or the message to show when it didn't work (for
+     * example the sheet changed meanwhile, or the GM hasn't awarded a level).
+     */
+    suspend fun levelUp(characterId: Int, hpMethod: String, hpRoll: Int, increases: Map<String, Int>, updateTime: Long): Pair<LevelUpResult?, String?> = try {
+        val request = LevelUpRequest(SecureStorage.getUserId(context).toInt(), characterId, updateTime, hpMethod, hpRoll, increases)
+        val response = withContext(Dispatchers.IO) { characterService.levelUp(request) }
+        val body = response.body() ?: response.errorBody()?.string()?.let { runCatching { Gson().fromJson(it, LevelUpResponse::class.java) }.getOrNull() }
+        val result = body?.result
+        if (response.isSuccessful && body?.success == true && result != null) result to null
+        else null to (body?.message?.takeIf { it.isNotBlank() } ?: "Couldn't take the level. Try again.")
+    } catch (ex: Exception) {
+        Log.d(this::class.java.simpleName, "levelUp failed with exception: $ex")
+        null to "Couldn't reach the server. Check your connection and try again."
     }
 }

@@ -1,5 +1,7 @@
 package com.tudorEnterprises.bagofholding.ui.screens
 
+import com.tudorEnterprises.bagofholding.ui.theme.LabelStyle
+import androidx.compose.material3.Text
 import androidx.compose.material.icons.filled.Build
 import androidx.compose.material.icons.Icons
 import com.tudorEnterprises.bagofholding.constants.gmToolsRoute
@@ -93,7 +95,7 @@ fun DMLandingScreen(navController: NavController) {
                     .padding(innerPadding)
                     .fillMaxSize(),
             ) {
-                ScreenHeader("Your campaigns", modifier = Modifier.padding(horizontal = 16.dp), actions = { SettingsButton(onClick = { navController.navigate(Screen.Settings.route) }) })
+                ScreenHeader("Your campaigns", modifier = Modifier.padding(horizontal = 16.dp), onBack = { navController.navigateUp() }, actions = { SettingsButton(onClick = { navController.navigate(Screen.Settings.route) }) })
                 LazyColumn(
                     modifier = Modifier
                         .weight(1f)
@@ -104,7 +106,8 @@ fun DMLandingScreen(navController: NavController) {
                     if (campaigns.isEmpty()) {
                         item { EmptyState("No campaigns yet. Start one and share its code with your players.") }
                     }
-                    items(campaigns, key = { it.syncCampaignId }) { campaignName ->
+                    val (archived, active) = campaigns.partition { it.archived }
+                    items(active, key = { it.syncCampaignId }) { campaignName ->
                         val party by partySql.getPlayersForCampaign(campaignName.syncCampaignId)
                             .collectAsStateWithLifecycle(initialValue = emptyList())
                         GetCampaignButtons(
@@ -116,6 +119,20 @@ fun DMLandingScreen(navController: NavController) {
                         )
                     }
                     item { DashedAddCard("Create new campaign", onClick = { showDialog = true }) }
+                    if (archived.isNotEmpty()) {
+                        item { Text("ARCHIVED", style = LabelStyle, modifier = Modifier.padding(top = 8.dp)) }
+                        items(archived, key = { it.syncCampaignId }) { campaignName ->
+                            val party by partySql.getPlayersForCampaign(campaignName.syncCampaignId)
+                                .collectAsStateWithLifecycle(initialValue = emptyList())
+                            GetCampaignButtons(
+                                campaignName,
+                                { deleteCampaign(campaignName, sql, context) },
+                                navController,
+                                partyNames = party.mapNotNull { it.characterName },
+                                live = false,
+                            )
+                        }
+                    }
                     item {
                         NavCard(
                             title = "GM tools",

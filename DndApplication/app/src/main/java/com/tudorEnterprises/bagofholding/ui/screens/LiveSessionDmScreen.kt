@@ -253,9 +253,9 @@ fun LiveSessionDmScreen(navController: NavController, campaignId: Int) {
                                     val journal = JournalHttp(context)
                                     val date = LocalDate.now().toString()
                                     val nowSeconds = Instant.now().epochSecond
-                                    val error = journal.createEntry(campaignId, recapTitle.trim(), recapBody, date, true, nowSeconds)
+                                    val error = journal.createEntry(campaignId, recapTitle.trim(), recapBody, date, true, nowSeconds, sessionId = draft.sessionId)
                                         ?: recapNotes.takeIf { it.isNotBlank() }?.let {
-                                            journal.createEntry(campaignId, "${recapTitle.trim()} · GM notes".take(255), it, date, false, nowSeconds)
+                                            journal.createEntry(campaignId, "${recapTitle.trim()} · GM notes".take(255), it, date, false, nowSeconds, sessionId = draft.sessionId)
                                         }
                                     if (error == null) { recap = null; navController.popBackStack() } else snackbar.showSnackbar(error)
                                 }
@@ -569,15 +569,6 @@ internal fun ConnectionPill(offline: Boolean, modifier: Modifier = Modifier) {
     else LivePill(modifier)
 }
 
-/** A strip under the header while the app can't reach the server. */
-@Composable
-internal fun OfflineBanner(title: String, text: String) {
-    Column(Modifier.fillMaxWidth().background(AppColors.Danger).padding(horizontal = 16.dp, vertical = 8.dp)) {
-        Text(title, color = AppColors.OnDanger, fontWeight = FontWeight.SemiBold)
-        Text(text, color = AppColors.DangerText, fontSize = 13.sp)
-    }
-}
-
 @Composable
 private fun LiveColumn(modifier: Modifier, content: LazyListScope.() -> Unit) {
     LazyColumn(
@@ -597,13 +588,5 @@ internal data class HpTarget(val characterId: Int? = null, val combatantId: Int?
 
 /** The canvas's reconnecting note, inside the page rather than a strip across it. */
 @Composable
-internal fun GmOfflineNote() {
-    Column(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(AppColors.GoldDim).border(1.dp, AppColors.GoldLight, RoundedCornerShape(10.dp)).padding(horizontal = 12.dp, vertical = 10.dp),
-        verticalArrangement = Arrangement.spacedBy(2.dp)
-    ) {
-        Text("Reconnecting…", fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = AppColors.Text)
-        Text("Keep going. Changes you make here are saved and reach the players when you're back online.", fontSize = 13.sp, color = AppColors.Muted)
-    }
-}
+internal fun GmOfflineNote() = ReconnectingNote("Keep going. Changes you make here are saved and reach the players when you're back online.")
 

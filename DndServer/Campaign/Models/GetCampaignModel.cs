@@ -11,5 +11,7 @@
         public int userId { get => _userId; set => _userId = value; }
         public string Name { get => _Name; set => _Name = value; }
         public long UpdateTime { get => _updateTime; set => _updateTime = value; }
+        /// <summary>Archived campaigns can't start sessions; the GM can restore them.</summary>
+        public bool Archived { get; set; }
     }
 }

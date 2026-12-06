@@ -1,0 +1,1 @@
+{ "success": true, "message": "sheet retrieved", "sheet": { "characterId": 12, "className": "Bard", "race": "", "level": 3, "maxHp": 21, "currentHp": 21, "exists": true } }

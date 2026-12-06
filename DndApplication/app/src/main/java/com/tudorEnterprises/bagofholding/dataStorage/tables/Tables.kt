@@ -9,7 +9,9 @@ data class CampaignNameData (
     @ColumnInfo(name = "campaign_name") val campaignName: String,
     @PrimaryKey @ColumnInfo(name = "sync_Campaign_Id") val syncCampaignId: Int = 0,
     @ColumnInfo(name = "userId") val userId: Int = 0,
-    @ColumnInfo(name = "updateTime") val updateTime: Long = 0
+    @ColumnInfo(name = "updateTime") val updateTime: Long = 0,
+    /** Archived campaigns can't start sessions; they're listed under Archived. */
+    @ColumnInfo(name = "archived") val archived: Boolean = false
 )
 
 @Entity
@@ -38,7 +40,9 @@ data class CampaignCharactersData (
     val maxHp: Int = 0,
     val tempHp: Int = 0,
     val armorClass: Int = 0,
-    val conditions: String? = null
+    val conditions: String? = null,
+    /** The GM has awarded a level that the player hasn't taken yet. */
+    val levelUpPending: Boolean = false
 )
 
 /** A cached character sheet, stored as the server's JSON (see CharacterSheetStore.kt). */
