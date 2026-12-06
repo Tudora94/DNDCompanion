@@ -1,12 +1,18 @@
 # Rules data and character builds
 
-How the rules content (SRD 5.2.1 now, homebrew later) and the choices a character is created with are stored and sent. Decided in #133, built for the character creation wizard (#162).
+How the rules content (SRD 5.2.1 now, homebrew later) and the choices a character is created with are stored and sent. Decided in #133, built for the character creation wizard (#162); the reference kinds (monsters, spells, conditions, equipment, magic items, class level tables) were added in #204.
 
 ## Where it lives
 
 - **`RulesEntry`** (SQL, `SQL/CreateRulesTables.sql`): one row per class, background, species, feat, skill, tool, language, weapon, ability or alignment. `Kind` says which, `EntryKey` is its stable key (e.g. `wizard`, `sleight-of-hand`), and `DataJson` holds the details in the shapes below. `RulesVersion` is `srd-5.2.1`. `Source` is `SRD 5.2.1` for seeded rows and something else (e.g. `Homebrew`) for anything added by hand.
-- **Seed:** `SQL/SeedSrd521Level1Rules.sql` is **generated** by `tools/srd/build_level1_seed.py`. Change the script, never the SQL, and bump `SEED_TIME` in it. Re-running the seed replaces the `SRD 5.2.1` rows of that version and leaves other sources alone. The same script with `--json` writes `DndApplication/app/src/test/resources/srd-5.2.1-rules.json`, which the app's unit tests parse, so the app and the data can't drift apart unnoticed.
-- **API:** `GET api/Rules/GetRules/{userId}/{rulesVersion}?revision=...` returns every entry, with `data` as a JSON object. `revision` changes whenever an entry is added, changed or removed (latest `UpdateTime` and entry count). Pass the revision you have and the response is `upToDate: true` with no entries.
+- **Reference kinds** (#204): `monster`, `spell`, `condition`, `equipment`, `magic-item` and `class-level` rows sit in the same table, `Source` `SRD 5.2.1`. They're for looking things up during play, so `GetRules` leaves them out (see API below).
+- **Seed:** `SQL/SeedSrd521Level1Rules.sql` is **generated** by `tools/srd/build_level1_seed.py`. Change the script, never the SQL, and bump `SEED_TIME` in it. Re-running the seed replaces the `SRD 5.2.1` rows of its own kinds and leaves every other row alone. The same script with `--json` writes `DndApplication/app/src/test/resources/srd-5.2.1-rules.json`, which the app's unit tests parse, so the app and the data can't drift apart unnoticed.
+- **Reference seed:** `SQL/SeedSrd521Reference.sql` is **generated** by `tools/srd/build_reference_seed.py` from the open [5e-bits/5e-database](https://github.com/5e-bits/5e-database) 2024 files (MIT) at a pinned commit; the script checks each file's SHA-256, so it gives the same SQL every time. Its docstring says how to run it and how to move to a newer commit. Like the level 1 seed, it replaces only its own kinds. Long values are written in pieces of at most 2,000 bytes per line, because `sqlcmd` breaks lines longer than 4,096 bytes (which put a line break inside a monster's JSON).
+- **API** (any signed-in user; the token must match `userId`):
+  - `GET api/Rules/GetRules/{userId}/{rulesVersion}?revision=...` returns every entry **except the reference kinds**, with `data` as a JSON object. `revision` changes whenever one of those entries is added, changed or removed (latest `UpdateTime` and entry count). Pass the revision you have and the response is `upToDate: true` with no entries.
+  - `GET api/Rules/GetKind/{userId}/{rulesVersion}/{kind}?revision=...` is the same for one kind (any kind, e.g. `monster` or `class`), with that kind's own revision, so the app can cache e.g. the spells for offline use (about 400 KB for spells, 500 KB for monsters, before compression).
+  - `GET api/Rules/Search/{userId}/{rulesVersion}/{kind}?q=&spellClass=&spellLevel=&limit=` lists entries whose name contains `q` (any case; empty lists them all), in `SortOrder` order, as `key`, `name`, `source` and `line` (the one-line summary below) without `data`. `spellClass` (e.g. `wizard`) and `spellLevel` (0 for cantrips) narrow spells. `limit` is 1-200, default 50.
+  - `GET api/Rules/GetEntry/{userId}/{rulesVersion}/{kind}/{key}` returns one entry with its `data`, or 404.
 - **App:** `wizard/RulesRepository.kt` caches the last response in the app's files and uses it when offline. `wizard/RulesBook.kt` parses it; a field that's missing or the wrong type gets a default rather than failing.
 - **`CharacterBuild`** (SQL, `SQL/CreateCharacterBuildTables.sql`): one row per character made in the wizard, with its class, background and species keys and `BuildJson`, every choice (below). Characters made with only a name have none. Deleting a character or an account deletes its build.
 
@@ -35,6 +41,21 @@ A choice, used by classes, species and feats:
 | `background` | `abilities` (3), `feat` {`key`, `label`, `fixed`: {choice key: [option keys]}}, `skills` (2), `tool` {`fixed`} or {`categories`, `label`}, `equipment`; or `custom: true` with `description` and `equipment` |
 | `species` | `sizes`, `speed`, `darkvision`, `hpPerLevel`, `traits` [{`name`, `description`}], `choices` |
 
+## Reference kinds (`DataJson`, #204)
+
+Every reference kind except `condition` and `class-level` has `line`, a one-line summary for search results and lists. Text fields keep the SRD's wording, including its `**bold**` markdown and line breaks. Fields that would be empty are left out.
+
+| Kind | Key example | Fields |
+|---|---|---|
+| `monster` | `goblin-warrior` | `line` ("CR 1/4 · Small fey · 10 HP · AC 15"), `size`, `type`, `alignment`, `ac`, `acNote` (armour worn), `hp`, `hpDice` ("3d6"), `speed` (text), `abilities` {`str`..`cha`: score}, `initiativeBonus` (DEX modifier), `cr` ("1/4"), `xp`, `proficiencyBonus`, `passivePerception`, `languages`, `saves` {ability: bonus}, `skills` {name: bonus}, `vulnerabilities`, `resistances`, `immunities`, `conditionImmunities`, `senses` (text), `gear`; and the lists `traits`, `actions`, `bonusActions`, `reactions`, `legendaryActions`, each [{`name`, `desc`, `usage` ("3/Day", "Recharge 5–6"), `attackBonus`, `damage` ["1d6+2 slashing"]}] |
+| `spell` | `fireball` | `line` ("Level 3 evocation · Sorcerer, Wizard"), `level` (0 = cantrip), `school`, `classes` (class keys), `castingTime`, `ritual`, `range`, `components` ("V, S, M (a ball of bat guano and sulfur)"), `duration`, `concentration`, `description`, `higherLevel`, `attackType` (`melee`/`ranged`), `damageType` |
+| `condition` | `prone` | `description` |
+| `equipment` | `longsword` | `line`, `categories`, `cost` ("15 gp"), `weight` (lb), `description`; weapons: `damage` ("1d8 slashing"), `twoHandedDamage`, `range`, `throwRange` ("20/60 ft."), `properties`, `mastery`; armour: `armorClass` {`base`, `dexBonus`, `maxBonus`}, `stealthDisadvantage`, `strengthMinimum`; packs: `contents` [{`key`, `name`, `quantity`}]; ammunition: `quantity` |
+| `magic-item` | `bag-of-holding` | `line`, `category`, `rarity` (text, e.g. "Uncommon (+1), Rare (+2), or Very Rare (+3)"), `attunement`, `attunementBy` ("Cleric or Paladin"), `description`, `variants` (keys of the specific items), `variant` (true for those) |
+| `class-level` | `wizard-5` | `class`, `level` (also `SortOrder`), `proficiencyBonus`, `features` (names), `spellcasting` {`cantrips`, `prepared`, `slots` [9 numbers, levels 1-9], `pactMagic` (warlock: slots return on a Short Rest)}, `classSpecific` (as 5e-bits has it, e.g. `rage_count`, `arcane_recovery_levels`). Subclass levels aren't included. |
+
+Monsters are shared, read-only rules entries. When the GM picks one for an encounter (#134), the app copies it into the GM's own monster library (`Monster`), where it can be changed.
+
 ## Character build (`BuildJson`)
 
 Sent as `build` in `POST api/Player/CreateCharacterFromBuild` and returned by `GET api/Player/GetCharacterBuild/{userId}/{characterId}` (owner, or the GM of the character's campaign). The app's `wizard/CharacterBuild.kt` is the source; every field is optional when reading.
@@ -60,4 +81,4 @@ Sent as `build` in `POST api/Player/CreateCharacterFromBuild` and returned by `G
 
 ## Not covered yet
 
-Spells (cantrips, prepared spells, Magic Initiate and species spells; #136), levels above 1, multiclassing, homebrew editing, portraits.
+Choosing spells in the wizard (cantrips, prepared spells, Magic Initiate and species spells; #136: the spell data is now in the reference kinds), levels above 1 in the wizard, multiclassing, homebrew editing, portraits.
