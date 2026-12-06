@@ -7,7 +7,17 @@ The API needs two secrets. Neither is in the repository; the server **refuses to
 | `AppSettings:Token` | Key that signs and checks login tokens (HMAC-SHA512, at least 64 characters) | GitHub secret `JWT_SIGNING_KEY` | `AppSettings__Token` |
 | `Sql:Password` | Password of the SQL login the API uses | GitHub secret `SQL_PASS` | `Sql__Password` |
 
-Optional, not secret (defaults in `DndServer/appsettings.json`): `Sql:DataSource` (blank means this machine's name, as before), `Sql:Database` (`Master`), `Sql:UserId` (`DnDLogin`).
+Not secret (in `DndServer/appsettings.json`):
+
+| Setting | Production | Blank or missing means |
+|---|---|---|
+| `Sql:DataSource` | `WIN-3J08I5JCCBG\SQLEXPRESS`, the hosted server (#192) | this machine's name |
+| `Sql:Database` | `Master` (the API names `DndDb` in its queries) | `Master` |
+| `Sql:UserId` | `DnDLogin` | `DnDLogin` |
+| `Sql:Encrypt` | `true` | `false` |
+| `Sql:TrustServerCertificate` | `true`: SQL Express uses its own self-signed certificate, the same as ticking "Trust server certificate" in SSMS | `false` |
+
+`appsettings.Development.json` sets the data source back to blank and turns encryption off, so local runs use the SQL Server on your own machine. Override any of these with environment variables, e.g. `Sql__DataSource`.
 
 ## Production
 

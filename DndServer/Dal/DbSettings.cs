@@ -34,8 +34,14 @@ namespace DndServer.Dal
                 UserID = string.IsNullOrWhiteSpace(sql["UserId"]) ? "DnDLogin" : sql["UserId"],
                 Password = password,
                 PersistSecurityInfo = true,
+                // The hosted server's SQL Express uses its own self-signed certificate, so production encrypts the
+                // connection and trusts that certificate (#192). Both default to off.
+                Encrypt = IsOn(sql["Encrypt"]),
+                TrustServerCertificate = IsOn(sql["TrustServerCertificate"]),
             };
             connectionString = builder.ConnectionString;
         }
+
+        private static bool IsOn(string? value) => bool.TryParse(value, out var on) && on;
     }
 }
