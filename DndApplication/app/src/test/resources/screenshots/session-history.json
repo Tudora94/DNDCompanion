@@ -1,0 +1,44 @@
+{
+ "success": true,
+ "message": "",
+ "nextSessionNumber": 7,
+ "liveSessionNumber": null,
+ "sessions": [
+  {
+   "id": 106,
+   "sessionNumber": 6,
+   "startedTime": 1795892400000,
+   "endedTime": 1795905600000,
+   "title": "Session 6: Into the crypt",
+   "combats": 2,
+   "lootGold": 340
+  },
+  {
+   "id": 105,
+   "sessionNumber": 5,
+   "startedTime": 1795287600000,
+   "endedTime": 1795298100000,
+   "title": "Session 5: The Gilded Stag",
+   "combats": 0,
+   "lootGold": 0
+  },
+  {
+   "id": 104,
+   "sessionNumber": 4,
+   "startedTime": 1794682800000,
+   "endedTime": 1794697800000,
+   "title": "Session 4: Corran Ford",
+   "combats": 1,
+   "lootGold": 0
+  },
+  {
+   "id": 103,
+   "sessionNumber": 3,
+   "startedTime": 1794078000000,
+   "endedTime": 1794089100000,
+   "title": "Road to Vellmoor",
+   "combats": 1,
+   "lootGold": 0
+  }
+ ]
+}

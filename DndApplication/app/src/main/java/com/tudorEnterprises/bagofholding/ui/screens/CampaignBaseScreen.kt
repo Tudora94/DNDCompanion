@@ -1,36 +1,32 @@
 package com.tudorEnterprises.bagofholding.ui.screens
 
-import androidx.compose.material.icons.filled.Person
-import com.tudorEnterprises.bagofholding.constants.gmToolsRoute
-import com.tudorEnterprises.bagofholding.ui.theme.LabelStyle
-import com.tudorEnterprises.bagofholding.ui.components.SecondaryButton
-import com.tudorEnterprises.bagofholding.ui.components.ShortcutTile
-import com.tudorEnterprises.bagofholding.ui.components.InitialTile
-import com.tudorEnterprises.bagofholding.ui.components.LiveCard
-import com.tudorEnterprises.bagofholding.ui.components.InfoCard
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.IntrinsicSize
-import android.content.Intent
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.Context
-import android.util.Log
+import android.content.Intent
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Build
-import androidx.compose.material.icons.filled.DateRange
-import androidx.compose.material.icons.filled.ShoppingCart
-import androidx.compose.material3.Button
-import androidx.compose.material3.Checkbox
-import androidx.compose.material3.CheckboxDefaults
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -42,321 +38,440 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
-import androidx.navigation.compose.rememberNavController
-import com.tudorEnterprises.bagofholding.ui.components.FormSheet
 import com.tudorEnterprises.bagofholding.constants.Screen
 import com.tudorEnterprises.bagofholding.constants.UserRole
 import com.tudorEnterprises.bagofholding.constants.campaignJournalRoute
+import com.tudorEnterprises.bagofholding.constants.campaignNpcsRoute
 import com.tudorEnterprises.bagofholding.constants.characterSheetRoute
 import com.tudorEnterprises.bagofholding.constants.liveSessionDmRoute
 import com.tudorEnterprises.bagofholding.constants.preparedEncountersRoute
+import com.tudorEnterprises.bagofholding.constants.sessionRecapRoute
+import com.tudorEnterprises.bagofholding.dataModels.responses.SessionHistoryResponse
+import com.tudorEnterprises.bagofholding.dataModels.responses.SessionSummary
 import com.tudorEnterprises.bagofholding.dataStorage.CampaignCharacterSqlActivity
 import com.tudorEnterprises.bagofholding.dataStorage.CampaignSqlActivity
 import com.tudorEnterprises.bagofholding.dataStorage.tables.CampaignCharactersData
 import com.tudorEnterprises.bagofholding.dataStorage.tables.CampaignNameData
 import com.tudorEnterprises.bagofholding.networking.CampaignHttp
 import com.tudorEnterprises.bagofholding.networking.SessionHttp
+import com.tudorEnterprises.bagofholding.objects.SessionHistory
 import com.tudorEnterprises.bagofholding.services.GenericRefreshService
-import com.tudorEnterprises.bagofholding.ui.components.AppCard
-import com.tudorEnterprises.bagofholding.ui.components.BodyText
+import com.tudorEnterprises.bagofholding.ui.components.CanvasIcons
 import com.tudorEnterprises.bagofholding.ui.components.EmptyState
+import com.tudorEnterprises.bagofholding.ui.components.HeaderIconButton
 import com.tudorEnterprises.bagofholding.ui.components.MutedText
-import com.tudorEnterprises.bagofholding.ui.components.PrimaryButton
-import com.tudorEnterprises.bagofholding.ui.components.ScreenHeader
-import com.tudorEnterprises.bagofholding.ui.components.SectionHeader
 import com.tudorEnterprises.bagofholding.ui.theme.AppColors
+import com.tudorEnterprises.bagofholding.ui.theme.Cinzel
 import com.tudorEnterprises.bagofholding.ui.theme.DndApplicationTheme
-import com.tudorEnterprises.bagofholding.ui.theme.HeadingStyle
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
+import com.tudorEnterprises.bagofholding.ui.theme.LabelStyle
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
+/**
+ * The GM's page for one campaign, as the design canvas has it: the invite code, the party, Inventory / Journal /
+ * Encounters / NPCs, "Start session 7" (or "Resume live session 7"), and the previous sessions, each opening its recap.
+ */
 @Composable
 fun GetCampaignBaseScreen(navController: NavController, campaignId: Int) {
     val context = LocalContext.current
-    val campaignSql = CampaignSqlActivity(context)
-    val characterSql = CampaignCharacterSqlActivity(context)
+    val campaignSql = remember { CampaignSqlActivity(context) }
+    val characterSql = remember { CampaignCharacterSqlActivity(context) }
+    val scope = rememberCoroutineScope()
 
     DndApplicationTheme {
+        val campaign by campaignSql.getCampaignByIdFlow(campaignId).collectAsStateWithLifecycle(initialValue = CampaignNameData(""))
+        val characters by characterSql.getPlayersForCampaign(campaignId).collectAsStateWithLifecycle(initialValue = emptyList())
 
-        val campaign by campaignSql.getCampaignByIdFlow(campaignId)
-            .collectAsStateWithLifecycle(initialValue = CampaignNameData(""))
-
-        var roomCode by remember { mutableStateOf("") }
-
-        val characters by characterSql.getPlayersForCampaign(campaignId)
-            .collectAsStateWithLifecycle(initialValue = emptyList())
-
-        fun setRoomCode() {
-            CoroutineScope(Dispatchers.IO).launch {
-                roomCode = ""
-                roomCode = getRoomCode(context, campaignId)
-            }
-        }
-
-        var liveSessionId by remember { mutableStateOf<Int?>(null) }
+        // null until the server answers; "" when the campaign has no code (or it expired).
+        var roomCode by remember { mutableStateOf<String?>(null) }
+        var history by remember { mutableStateOf<SessionHistoryResponse?>(null) }
+        var historyFailed by remember { mutableStateOf(false) }
+        var showInvite by remember { mutableStateOf(false) }
         var showStartSession by remember { mutableStateOf(false) }
         var startError by remember { mutableStateOf<String?>(null) }
-        val sessionScope = rememberCoroutineScope()
 
-        LaunchedEffect(Unit) {
+        LaunchedEffect(campaignId) {
+            CampaignHttp(context).getCurrentRoomCode(campaignId)?.let { roomCode = it }
             while (true) {
                 GenericRefreshService(context).fetchAndUpdateCampaignCharacters(characterSql, campaignId)
-                SessionHttp(context).getLiveSession(campaignId)?.let { liveSessionId = it.session?.id }
+                val h = SessionHttp(context).getSessionHistory(campaignId)
+                historyFailed = h == null
+                h?.let { history = it }
                 delay(5000)
             }
         }
 
+        fun newCode() {
+            scope.launch { CampaignHttp(context).getRoomCode(campaignId)?.takeIf { it.isNotBlank() }?.let { roomCode = it } }
+        }
+
         Scaffold { innerPadding ->
-            Column(
-                modifier = Modifier
-                    .padding(innerPadding)
-                    .fillMaxSize()
-                    .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                ScreenHeader(campaign.campaignName, onBack = { navController.navigateUp() })
+            CampaignPageView(
+                campaignName = campaign.campaignName,
+                roomCode = roomCode,
+                characters = characters,
+                history = history,
+                historyFailed = historyFailed,
+                modifier = Modifier.padding(innerPadding),
+                onBack = { navController.navigateUp() },
+                onShare = { showInvite = true },
+                onMakeCode = ::newCode,
+                onCharacter = { c -> navController.navigate(characterSheetRoute(c.playerId ?: 0, c.characterName.orEmpty(), canEdit = false)) },
+                onInventory = { navController.navigate(Screen.CampaignInventory.route + "/$campaignId/${campaign.campaignName}/${UserRole.DUNGEON_MASTER.role}") },
+                onJournal = { navController.navigate(campaignJournalRoute(campaignId, campaign.campaignName)) },
+                onEncounters = { navController.navigate(preparedEncountersRoute(campaignId, campaign.campaignName)) },
+                onNpcs = { navController.navigate(campaignNpcsRoute(campaignId, campaign.campaignName)) },
+                onStart = { startError = null; showStartSession = true },
+                onResume = { navController.navigate(liveSessionDmRoute(campaignId)) },
+                onSession = { navController.navigate(sessionRecapRoute(it.id)) },
+            )
+        }
 
-                if (liveSessionId != null) {
-                    LiveCard {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            LivePill()
-                            Text("A session is running.", color = AppColors.LiveText, fontSize = 15.sp, modifier = Modifier.padding(start = 10.dp))
-                        }
-                        PrimaryButton(
-                            "Resume live session",
-                            onClick = { navController.navigate(liveSessionDmRoute(campaignId)) },
-                            modifier = Modifier.padding(top = 10.dp),
-                        )
-                    }
-                } else {
-                    AppCard(modifier = Modifier.fillMaxWidth()) {
-                        BodyText("Ready to play? Pick who's at the table and start the session.")
-                        PrimaryButton(
-                            "Start session",
-                            onClick = { startError = null; showStartSession = true },
-                            modifier = Modifier.padding(top = 8.dp),
-                        )
-                    }
-                }
-
-                InfoCard {
-                    Text("INVITE CODE", style = LabelStyle.copy(color = AppColors.InfoText))
-                    if (roomCode.isNotBlank()) {
-                        Text(
-                            roomCode,
-                            style = HeadingStyle.copy(fontSize = 28.sp, letterSpacing = 4.sp, color = AppColors.InfoText),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.padding(top = 4.dp),
-                        )
-                    } else {
-                        Text(
-                            "Make a code and share it with your players so they can join.",
-                            color = AppColors.InfoText,
-                            fontSize = 14.sp,
-                            modifier = Modifier.padding(top = 4.dp),
-                        )
-                    }
-                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.padding(top = 10.dp)) {
-                        if (roomCode.isNotBlank()) {
-                            PrimaryButton(
-                                "Share",
-                                onClick = { shareRoomCode(context, campaign.campaignName, roomCode) },
-                                modifier = Modifier.weight(1f),
-                            )
-                        }
-                        SecondaryButton(
-                            if (roomCode.isNotBlank()) "New code" else "Make a code",
-                            onClick = { setRoomCode() },
-                            modifier = Modifier.weight(1f),
-                        )
-                    }
-                }
-
-                SectionHeader("Party", if (characters.isEmpty()) "" else characters.size.toString())
-                if (characters.isEmpty()) {
-                    EmptyState("No characters have joined yet. Share the invite code with your players.")
-                }
-                characters.chunked(2).forEach { pair ->
-                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.height(IntrinsicSize.Min)) {
-                        pair.forEach { character ->
-                            PartyMemberTile(character, Modifier.weight(1f).fillMaxHeight()) {
-                                navController.navigate(
-                                    characterSheetRoute(character.playerId ?: 0, character.characterName ?: "", canEdit = false)
-                                )
-                            }
-                        }
-                        if (pair.size == 1) Spacer(Modifier.weight(1f))
-                    }
-                }
-
-                SectionHeader("Campaign")
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    ShortcutTile(
-                        "Inventory",
-                        Icons.Filled.ShoppingCart,
-                        onClick = { navController.navigate(Screen.CampaignInventory.route + "/${campaignId}/${campaign.campaignName}/${UserRole.DUNGEON_MASTER.role}") },
-                        modifier = Modifier.weight(1f),
-                    )
-                    ShortcutTile(
-                        "Journal",
-                        Icons.Filled.DateRange,
-                        onClick = { navController.navigate(campaignJournalRoute(campaignId, campaign.campaignName)) },
-                        modifier = Modifier.weight(1f),
-                    )
-                    ShortcutTile(
-                        "Encounters",
-                        Icons.Filled.Build,
-                        onClick = { navController.navigate(preparedEncountersRoute(campaignId, campaign.campaignName)) },
-                        modifier = Modifier.weight(1f),
-                    )
-                    ShortcutTile(
-                        "NPCs",
-                        Icons.Filled.Person,
-                        onClick = { navController.navigate(gmToolsRoute("npcs", campaignId)) },
-                        modifier = Modifier.weight(1f),
-                    )
-                }
-                Spacer(Modifier.height(16.dp))
-            }
+        val code = roomCode
+        if (showInvite && !code.isNullOrBlank()) {
+            InviteSheet(
+                code = code,
+                onDismiss = { showInvite = false },
+                onCopy = { copyRoomCode(context, code) },
+                onSend = { shareRoomCode(context, campaign.campaignName, code) },
+                onNewCode = ::newCode,
+            )
         }
 
         if (showStartSession) {
-            StartSessionDialog(
+            StartSessionSheet(
+                sessionNumber = history?.nextSessionNumber,
                 characters = characters,
                 error = startError,
                 onDismiss = { showStartSession = false },
                 onStart = { ids ->
-                    sessionScope.launch {
+                    scope.launch {
                         val (sessionId, error) = SessionHttp(context).startSession(campaignId, ids)
                         if (sessionId != null) {
-                            liveSessionId = sessionId
                             showStartSession = false
                             navController.navigate(liveSessionDmRoute(campaignId))
                         } else startError = error
                     }
-                }
+                },
             )
         }
     }
 }
 
-/** Choose who's at the table, then start the session. Everyone in the campaign starts ticked. */
 @Composable
-private fun StartSessionDialog(
+internal fun CampaignPageView(
+    campaignName: String,
+    roomCode: String?,
+    characters: List<CampaignCharactersData>,
+    history: SessionHistoryResponse?,
+    historyFailed: Boolean,
+    modifier: Modifier = Modifier,
+    onBack: () -> Unit,
+    onShare: () -> Unit,
+    onMakeCode: () -> Unit,
+    onCharacter: (CampaignCharactersData) -> Unit,
+    onInventory: () -> Unit,
+    onJournal: () -> Unit,
+    onEncounters: () -> Unit,
+    onNpcs: () -> Unit,
+    onStart: () -> Unit,
+    onResume: () -> Unit,
+    onSession: (SessionSummary) -> Unit,
+) {
+    Column(
+        modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 24.dp),
+        verticalArrangement = Arrangement.spacedBy(18.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            HeaderIconButton(CanvasIcons.Back, "Back to campaigns", onBack)
+            Text(
+                campaignName, fontFamily = Cinzel, fontWeight = FontWeight.Bold, fontSize = 21.sp, color = AppColors.Gold,
+                maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f),
+            )
+        }
+
+        InviteCodeCard(roomCode, onShare, onMakeCode)
+
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text("PARTY", style = LabelStyle)
+            if (characters.isEmpty()) EmptyState("No characters have joined yet. Share the invite code with your players.")
+            characters.chunked(2).forEach { pair ->
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.height(IntrinsicSize.Min)) {
+                    pair.forEach { c -> PartyTile(c, Modifier.weight(1f).fillMaxHeight()) { onCharacter(c) } }
+                    if (pair.size == 1) Spacer(Modifier.weight(1f))
+                }
+            }
+        }
+
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.height(IntrinsicSize.Min)) {
+            CampaignTile("Inventory", CanvasIcons.Bag, onInventory, Modifier.weight(1f).fillMaxHeight())
+            CampaignTile("Journal", CanvasIcons.Journal, onJournal, Modifier.weight(1f).fillMaxHeight())
+            CampaignTile("Encounters", CanvasIcons.Sword, onEncounters, Modifier.weight(1f).fillMaxHeight())
+            CampaignTile("NPCs", CanvasIcons.People, onNpcs, Modifier.weight(1f).fillMaxHeight())
+        }
+
+        val live = history?.liveSessionNumber
+        if (live != null) ResumeSessionButton(live, onResume)
+        else StartSessionButton(history?.nextSessionNumber, onStart)
+
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text("PREVIOUS SESSIONS", style = LabelStyle)
+            val sessions = history?.sessions.orEmpty()
+            when {
+                history == null && historyFailed -> MutedText("Couldn't load past sessions. Check your connection.")
+                history == null -> MutedText("Loading…")
+                sessions.isEmpty() -> MutedText("None yet. Each session you end shows up here with its recap.")
+            }
+            sessions.forEach { s -> PastSessionRow(s, campaignName) { onSession(s) } }
+        }
+    }
+}
+
+/** The blue invite code card: the code and Share, or a button to make one. */
+@Composable
+private fun InviteCodeCard(code: String?, onShare: () -> Unit, onMakeCode: () -> Unit) {
+    val shape = RoundedCornerShape(16.dp)
+    Row(
+        Modifier.fillMaxWidth().clip(shape).background(AppColors.Info).border(1.dp, AppColors.InfoBorder, shape).padding(horizontal = 16.dp, vertical = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text("INVITE CODE", style = LabelStyle.copy(color = AppColors.InfoText))
+            when {
+                code == null -> Text("…", fontSize = 14.sp, color = AppColors.InfoText)
+                code.isEmpty() -> Text("Make a code and share it so players can join.", fontSize = 14.sp, lineHeight = 20.sp, color = AppColors.Text)
+                else -> Text(code, fontFamily = Cinzel, fontWeight = FontWeight.Bold, fontSize = 22.sp, letterSpacing = 4.sp, color = AppColors.Text, maxLines = 1)
+            }
+        }
+        if (code != null) {
+            OutlineAction(
+                if (code.isEmpty()) "Make a code" else "Share",
+                if (code.isEmpty()) onMakeCode else onShare,
+                color = AppColors.InfoText, border = AppColors.InfoBright, fontSize = 14,
+                modifier = Modifier.padding(start = 4.dp),
+            )
+        }
+    }
+}
+
+/** A party member as the canvas's compact tile: initial, name, "Wizard 7". Opens their sheet, read-only. */
+@Composable
+internal fun PartyTile(c: CampaignCharactersData, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    val shape = RoundedCornerShape(12.dp)
+    Row(
+        modifier.clip(shape).background(AppColors.Card).clickable(role = Role.Button, onClick = onClick).padding(10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Box(Modifier.size(36.dp).clip(RoundedCornerShape(10.dp)).background(AppColors.CardRaised), contentAlignment = Alignment.Center) {
+            Text(c.characterName?.trim()?.firstOrNull()?.uppercase() ?: "?", fontFamily = Cinzel, fontWeight = FontWeight.Bold, color = AppColors.GoldLight)
+        }
+        Column(Modifier.weight(1f)) {
+            Text(c.characterName.orEmpty(), fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = AppColors.Text, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            val cls = if (c.hasSheet) listOfNotNull(c.className?.takeIf { it.isNotBlank() }, c.level.takeIf { it > 0 }?.toString()).joinToString(" ") else ""
+            Text(cls.ifEmpty { "No sheet yet" }, fontSize = 12.sp, color = AppColors.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+    }
+}
+
+/** One of the four shortcuts: a gold canvas icon over its name. */
+@Composable
+private fun CampaignTile(label: String, icon: ImageVector, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val shape = RoundedCornerShape(12.dp)
+    Column(
+        modifier.heightIn(min = 64.dp).clip(shape).background(AppColors.Card).border(1.dp, AppColors.Border, shape)
+            .clickable(role = Role.Button, onClick = onClick).padding(vertical = 10.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterVertically),
+    ) {
+        Icon(icon, contentDescription = null, tint = AppColors.GoldLight, modifier = Modifier.size(20.dp))
+        Text(label, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = AppColors.Text, maxLines = 1)
+    }
+}
+
+@Composable
+private fun StartSessionButton(number: Int?, onClick: () -> Unit) {
+    val shape = RoundedCornerShape(16.dp)
+    Row(
+        Modifier.fillMaxWidth().height(60.dp).clip(shape).background(AppColors.Gold).border(1.dp, AppColors.GoldLight, shape)
+            .clickable(role = Role.Button, onClick = onClick),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
+    ) {
+        Icon(Icons.Filled.PlayArrow, contentDescription = null, tint = AppColors.OnGold, modifier = Modifier.size(22.dp))
+        Text(if (number != null) "Start session $number" else "Start session", fontSize = 17.sp, fontWeight = FontWeight.SemiBold, color = AppColors.OnGold)
+    }
+}
+
+@Composable
+private fun ResumeSessionButton(number: Int, onClick: () -> Unit) {
+    val shape = RoundedCornerShape(16.dp)
+    Row(
+        Modifier.fillMaxWidth().height(60.dp).clip(shape).background(AppColors.Live).border(1.dp, AppColors.LiveBright, shape)
+            .clickable(role = Role.Button, onClick = onClick),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
+    ) {
+        Box(Modifier.size(10.dp).clip(CircleShape).background(AppColors.LiveBright))
+        Text("Resume live session $number", fontSize = 17.sp, fontWeight = FontWeight.SemiBold, color = AppColors.LiveText)
+    }
+}
+
+/** "6 · Into the crypt / Nov 28 · 3 h 40 m · 2 combats · 340 gp loot", opening the recap. */
+@Composable
+private fun PastSessionRow(s: SessionSummary, campaignName: String, onClick: () -> Unit) {
+    val shape = RoundedCornerShape(12.dp)
+    Row(
+        Modifier.fillMaxWidth().clip(shape).background(AppColors.Card).clickable(role = Role.Button, onClick = onClick)
+            .padding(horizontal = 14.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Text(s.sessionNumber.toString(), fontFamily = Cinzel, fontWeight = FontWeight.Bold, fontSize = 18.sp, color = AppColors.GoldLight, modifier = Modifier.padding(end = 4.dp))
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(SessionHistory.title(s.title, s.sessionNumber, campaignName), fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = AppColors.Text, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(SessionHistory.meta(s), fontSize = 12.sp, color = AppColors.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+        Icon(CanvasIcons.Chevron, contentDescription = null, tint = AppColors.Dim, modifier = Modifier.size(16.dp))
+    }
+}
+
+/** The canvas's "Invite players" sheet: the code, how players use it, copy, send, or make a new one. */
+@Composable
+private fun InviteSheet(code: String, onDismiss: () -> Unit, onCopy: () -> Unit, onSend: () -> Unit, onNewCode: () -> Unit) {
+    var copied by remember(code) { mutableStateOf(false) }
+    GmSheet("Invite players", onDismiss) {
+        val shape = RoundedCornerShape(16.dp)
+        Column(
+            Modifier.fillMaxWidth().clip(shape).background(AppColors.Info).border(1.dp, AppColors.InfoBorder, shape).padding(18.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            Text("INVITE CODE", style = LabelStyle.copy(color = AppColors.InfoText))
+            Text(code, fontFamily = Cinzel, fontWeight = FontWeight.Bold, fontSize = 34.sp, letterSpacing = 6.sp, color = AppColors.Text, maxLines = 1)
+        }
+        Text(
+            buildAnnotatedString {
+                append("Players open Bag of Holding, go to ")
+                withStyle(SpanStyle(color = AppColors.Text, fontWeight = FontWeight.SemiBold)) { append("Your characters › Enter campaign code") }
+                append(", and pick a character to bring.")
+            },
+            fontSize = 14.sp, lineHeight = 21.sp, color = AppColors.Muted,
+        )
+        InviteAction(if (copied) "Copied" else "Copy code", CanvasIcons.Copy) { onCopy(); copied = true }
+        InviteAction("Send the code", CanvasIcons.Upload, onSend)
+        Text(
+            "Make a new code (the old one stops working)",
+            fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = AppColors.Warning,
+            modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp).clickable(role = Role.Button) { copied = false; onNewCode() }
+                .padding(vertical = 12.dp),
+            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+        )
+    }
+}
+
+@Composable
+private fun InviteAction(text: String, icon: ImageVector, onClick: () -> Unit) {
+    val shape = RoundedCornerShape(12.dp)
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 52.dp).clip(shape).background(AppColors.Background).border(1.dp, AppColors.Border, shape)
+            .clickable(role = Role.Button, onClick = onClick).padding(horizontal = 14.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Icon(icon, contentDescription = null, tint = AppColors.GoldLight, modifier = Modifier.size(20.dp))
+        Text(text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = AppColors.Text)
+    }
+}
+
+/** The canvas's "Who's at the table?": tick who's playing, then start. Everyone in the campaign starts ticked. */
+@Composable
+private fun StartSessionSheet(
+    sessionNumber: Int?,
     characters: List<CampaignCharactersData>,
     error: String?,
     onDismiss: () -> Unit,
-    onStart: (List<Int>) -> Unit
+    onStart: (List<Int>) -> Unit,
 ) {
     var chosen by remember(characters) { mutableStateOf(characters.mapNotNull { it.playerId }.toSet()) }
-    FormSheet(
-        title = "Who's at the table?",
-        onDismiss = onDismiss,
-        confirmText = "Start session",
-        onConfirm = { onStart(chosen.toList()) },
-        confirmEnabled = chosen.isNotEmpty(),
-    ) {
-        if (characters.isEmpty()) BodyText("No characters have joined this campaign yet. Share a room code first.")
+    GmSheet("Who’s at the table?", onDismiss) {
+        Text(
+            "Only these characters join the live session, and their players get a notification. Anyone left out sees “Not at the table”.",
+            fontSize = 14.sp, lineHeight = 21.sp, color = AppColors.Muted,
+        )
+        if (characters.isEmpty()) EmptyState("No characters have joined this campaign yet. Share the invite code first.")
         characters.forEach { c ->
             val id = c.playerId ?: return@forEach
+            val on = id in chosen
+            val shape = RoundedCornerShape(12.dp)
             Row(
+                Modifier.fillMaxWidth().heightIn(min = 56.dp).clip(shape)
+                    .background(if (on) AppColors.CardSelected else AppColors.Background)
+                    .border(1.dp, if (on) AppColors.Gold else AppColors.Border, shape)
+                    .semantics { selected = on }
+                    .clickable(role = Role.Checkbox) { chosen = if (on) chosen - id else chosen + id }
+                    .padding(horizontal = 14.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.fillMaxWidth().clickable { chosen = if (id in chosen) chosen - id else chosen + id }
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                Checkbox(
-                    checked = id in chosen,
-                    onCheckedChange = { chosen = if (it) chosen + id else chosen - id },
-                    colors = CheckboxDefaults.colors(checkedColor = AppColors.Gold, checkmarkColor = AppColors.OnGold),
-                )
-                Text(c.characterName.orEmpty())
+                val box = RoundedCornerShape(6.dp)
+                Box(
+                    Modifier.size(22.dp).clip(box).background(if (on) AppColors.Gold else AppColors.Background)
+                        .border(2.dp, if (on) AppColors.Gold else AppColors.Outline, box),
+                    contentAlignment = Alignment.Center,
+                ) { if (on) Text("✓", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = AppColors.OnGold) }
+                Column(Modifier.weight(1f)) {
+                    Text(c.characterName.orEmpty(), fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = AppColors.Text)
+                    if (c.hasSheet) {
+                        Text(listOfNotNull(c.className?.takeIf { it.isNotBlank() }, c.level.takeIf { it > 0 }?.toString()).joinToString(" "), fontSize = 12.sp, color = AppColors.Muted)
+                    }
+                }
             }
         }
-        if (error != null) Text(error, color = AppColors.Error)
+        if (error != null) Text(error, fontSize = 14.sp, color = AppColors.Warning)
+        GoldAction(
+            when (chosen.size) { 0 -> "Choose who’s playing"; else -> if (sessionNumber != null) "Start session $sessionNumber" else "Start session" },
+            { onStart(chosen.toList()) },
+            enabled = chosen.isNotEmpty(),
+        )
+        Text(
+            "Cancel", fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = AppColors.Muted,
+            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+            modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp).clickable(role = Role.Button, onClick = onDismiss).padding(vertical = 12.dp),
+        )
     }
 }
 
-/** One party member: name, level and class, an HP bar, HP and AC, and any conditions. Tapping opens their sheet. */
-@Composable
-internal fun PartyMemberTile(character: CampaignCharactersData, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    AppCard(modifier = modifier, onClick = onClick, role = Role.Button) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            InitialTile(character.characterName.orEmpty(), size = 40.dp)
-            Text(
-                text = character.characterName.orEmpty(),
-                color = AppColors.Text,
-                fontSize = 16.sp,
-                fontWeight = FontWeight.SemiBold,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.padding(start = 10.dp),
-            )
-        }
-        if (character.hasSheet) {
-            MutedText(
-                listOf("Lvl ${character.level}", character.className.orEmpty()).filter { it.isNotBlank() }.joinToString(" · "),
-                Modifier.padding(top = 6.dp),
-            )
-            HpBar(character.currentHp, character.maxHp, Modifier.padding(vertical = 4.dp))
-            val hp = "HP ${character.currentHp}/${character.maxHp}" + if (character.tempHp > 0) " (+${character.tempHp})" else ""
-            BodyText("$hp · AC ${character.armorClass}")
-            if (!character.conditions.isNullOrBlank()) {
-                Text(text = character.conditions, fontSize = 13.sp, color = AppColors.Warning)
-            }
-        } else {
-            MutedText("No character sheet yet", Modifier.padding(top = 6.dp))
-        }
-    }
-}
-
-@Preview(showBackground = true, backgroundColor = 0xFF1E1220, name = "Party member row")
-@Composable
-internal fun PartyMemberRowPreview() {
-    DndApplicationTheme {
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            PartyMemberTile(CampaignCharactersData(1, "1", 1, 1, "Svalbard the Mighty", 0, true, "Bard", 3, 12, 20, 3, 14, "Poisoned")) {}
-            PartyMemberTile(CampaignCharactersData(2, "1", 1, 2, "Newcomer", 0)) {}
-        }
-    }
+/** Copies the invite code to the clipboard. */
+private fun copyRoomCode(context: Context, roomCode: String) {
+    val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager ?: return
+    clipboard.setPrimaryClip(ClipData.newPlainText("Invite code", roomCode))
 }
 
 /** Opens Android's share sheet with the campaign's invite code. */
 private fun shareRoomCode(context: Context, campaignName: String, roomCode: String) {
     val send = Intent(Intent.ACTION_SEND).apply {
         type = "text/plain"
-        putExtra(Intent.EXTRA_TEXT, "Join my campaign \"$campaignName\" in Bag of Holding with the room code $roomCode")
+        putExtra(
+            Intent.EXTRA_TEXT,
+            "Join my campaign \"$campaignName\" in Bag of Holding: go to Your characters › Enter campaign code and enter $roomCode",
+        )
     }
-    context.startActivity(Intent.createChooser(send, "Share invite code"))
-}
-
-private suspend fun getRoomCode(context: Context, campaignId: Int) : String {
-    var response : String? = ""
-    try {
-        response = CampaignHttp(context).getRoomCode(campaignId)
-    } catch (ex: Exception) {
-        Log.d("CampaignBaseScreen", "exception calling roomcode: $ex")
-    }
-    if(response == null)
-        return ""
-    return response
-}
-
-
-@Preview
-@Composable
-private fun GEtCampaignScreen() {
-    val navController = rememberNavController()
-    GetCampaignBaseScreen(navController, 1)
+    context.startActivity(Intent.createChooser(send, "Send the invite code"))
 }

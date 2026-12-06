@@ -18,6 +18,15 @@ import com.tudorEnterprises.bagofholding.ui.screens.LiveSessionDmScreen
 import com.tudorEnterprises.bagofholding.ui.screens.LiveSessionPlayerScreen
 import com.tudorEnterprises.bagofholding.ui.screens.PlayerCombatScreen
 import com.tudorEnterprises.bagofholding.ui.screens.DiceScreen
+import com.tudorEnterprises.bagofholding.ui.screens.PlayerLandingScreen
+import com.tudorEnterprises.bagofholding.ui.screens.CampaignJournalScreen
+import com.tudorEnterprises.bagofholding.ui.screens.GetCampaignBaseScreen
+import com.tudorEnterprises.bagofholding.ui.screens.SessionRecapScreen
+import com.tudorEnterprises.bagofholding.ui.screens.CampaignNpcsScreen
+import com.tudorEnterprises.bagofholding.dataStorage.CampaignSqlActivity
+import com.tudorEnterprises.bagofholding.dataModels.responses.CreateCampaignResponse
+import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.hasSetTextAction
 import com.tudorEnterprises.bagofholding.objects.PlayerContext
 import com.tudorEnterprises.bagofholding.objects.PlayerSeat
 import com.tudorEnterprises.bagofholding.objects.TableStatus
@@ -181,4 +190,108 @@ class ScreenshotTest {
 
     @Test
     fun sheetNotes() = sheet("sheet-notes", "Notes")
+
+    /** The Characters list as the canvas has it: three characters, one at a live session. */
+    private fun characters(name: String, before: () -> Unit = {}) {
+        answers["GetPlayers"] = "players.json"
+        answers["GetCharacterSheet/1/11"] = "sheet-thalia.json"
+        answers["GetCharacterSheet/1/12"] = "sheet-svalbard.json"
+        answers["GetCharacterSheet/1/13"] = "sheet-wren.json"
+        answers["GetLiveSession"] = "live-player.json"
+        answers["AddPlayerToCampaign"] = "joined.json"
+        screen(name, "Session live", before = {
+            compose.waitUntil(5000) { compose.onAllNodes(hasText("Halfling Rogue", substring = true)).fetchSemanticsNodes().isNotEmpty() }
+            before()
+        }) { PlayerLandingScreen(rememberNavController()) }
+    }
+
+    @Test
+    fun charactersList() = characters("characters")
+
+    @Test
+    fun charactersJoin() = characters("characters-join", before = {
+        compose.onAllNodesWithText("Enter campaign code")[0].performClick()
+        compose.waitForIdle()
+        compose.onAllNodes(hasSetTextAction())[0].performTextInput("ASH-7K2")
+    })
+
+    @Test
+    fun charactersJoined() = characters("characters-joined", before = {
+        compose.onAllNodesWithText("Enter campaign code")[0].performClick()
+        compose.waitForIdle()
+        compose.onAllNodes(hasSetTextAction())[0].performTextInput("ASH-7K2")
+        compose.onAllNodesWithText("Join campaign")[0].performClick()
+        compose.waitUntil(5000) { compose.onAllNodes(hasText("is now at the table", substring = true)).fetchSemanticsNodes().isNotEmpty() }
+    })
+
+    private fun journal(name: String, before: () -> Unit = {}) {
+        seatPlayer(sessionLive = false, fighting = false)
+        answers["GetJournal"] = "journal.json"
+        answers["GetKnownNpcs"] = "known-npcs.json"
+        screen(name, "Into the crypt", before = before) { CampaignJournalScreen(rememberNavController(), 1, "Crypt of the Ashen Saint") }
+    }
+
+    @Test
+    fun journalSessions() = journal("journal")
+
+    @Test
+    fun journalNpcs() = journal("journal-npcs", before = {
+        compose.onAllNodesWithText("NPCs", substring = true)[0].performClick()
+        compose.waitForIdle()
+    })
+
+    @Test
+    fun journalNew() = journal("journal-new", before = {
+        compose.onAllNodes(androidx.compose.ui.test.hasContentDescription("New entry"))[0].performClick()
+        compose.waitForIdle()
+    })
+
+    @Test
+    fun journalDelete() = journal("journal-delete", before = {
+        compose.onAllNodes(androidx.compose.ui.test.hasContentDescription("Delete Session 5 · The Gilded Stag"))[0].performClick()
+        compose.waitForIdle()
+    })
+
+    /** The GM's campaign page: invite code, party, the four tiles, Start session 7 and the previous sessions. */
+    private fun campaign(name: String, before: () -> Unit = {}) {
+        answers["CampaignNew/GetPlayers"] = "campaign-players.json"
+        answers["GetCampaignCode"] = "campaign-code.json"
+        answers["GetSessionHistory"] = "session-history.json"
+        runBlocking {
+            CampaignSqlActivity(ApplicationProvider.getApplicationContext())
+                .upsertCampaign(CreateCampaignResponse(1, 1, "Crypt of the Ashen Saint", 1))
+        }
+        screen(name, "Into the crypt", before = {
+            compose.waitUntil(5000) { compose.onAllNodes(hasText("Wren Hollowbrook", substring = true)).fetchSemanticsNodes().isNotEmpty() }
+            before()
+        }) { GetCampaignBaseScreen(rememberNavController(), 1) }
+    }
+
+    @Test
+    fun gmCampaign() = campaign("gm-campaign")
+
+    @Test
+    fun gmCampaignInvite() = campaign("gm-campaign-invite", before = {
+        compose.onAllNodesWithText("Share")[0].performClick()
+        compose.waitForIdle()
+    })
+
+    @Test
+    fun gmCampaignStart() = campaign("gm-campaign-start", before = {
+        compose.onAllNodesWithText("Start session 7")[0].performClick()
+        compose.waitForIdle()
+    })
+
+    @Test
+    fun sessionRecap() {
+        answers["GetSessionRecap"] = "session-recap.json"
+        screen("session-recap", "Ghoul ambush") { SessionRecapScreen(rememberNavController(), 106) }
+    }
+
+    @Test
+    fun campaignNpcs() {
+        answers["GetNpcs"] = "gm-npcs.json"
+        answers["GetMonsters"] = "gm-monsters.json"
+        screen("campaign-npcs", "NPCs") { CampaignNpcsScreen(rememberNavController(), 1, "Crypt of the Ashen Saint") }
+    }
 }

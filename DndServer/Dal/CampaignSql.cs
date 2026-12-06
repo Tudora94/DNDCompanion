@@ -131,6 +131,24 @@ namespace DndServer.Dal
 
         }
 
+        /// <summary>The campaign's join code if it hasn't expired, "" if there isn't one, or null if the lookup failed.</summary>
+        public string? GetRoomCode(int campaignId)
+        {
+            try
+            {
+                using var conn = new SqlConnection();
+                connections.SqlOpenConnection(conn);
+                using var cmd = new SqlCommand("SELECT TOP (1) CampaignCode FROM DndDb.dbo.CampaignRoomCode WHERE CampaignId = @CampaignId AND ExpiryDateTime > GETDATE()", conn);
+                cmd.Parameters.Add("@CampaignId", SqlDbType.Int).Value = campaignId;
+                return cmd.ExecuteScalar() as string ?? "";
+            }
+            catch (Exception ex)
+            {
+                DbSettings.LogFailure(ex);
+                return null;
+            }
+        }
+
         public string setCampaignAttributes(CampaignModel model)
         {
             try

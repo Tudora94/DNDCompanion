@@ -44,7 +44,8 @@ These came after the original schema. Every one must run on the production datab
 | 11 | `CreateNpcAndMonsterTables.sql` | #176 GM tools | `Npc`, `NpcSection`, `Monster`, `MonsterAttack`; `PreparedMonster`: `MonsterId`, `NpcId`, `ShownName`; `Combatant`: `RealName`, `NpcId`, `MonsterId` |
 | 12 | `CreateLiveTableTables.sql` | #176 Live table, combat, player session | `CombatCondition`, `RollRequest`, `RollResult`, `PartyFund`; `SessionAttendee`: `LastSeenTime`, `DeathSuccesses`, `DeathFailures`; `SessionNotice.Kind`; `SessionEvent.UndoJson`; `Combatant`: `HpDice`, `Fate`, `Removed` |
 | 13 | `AddCharacterSheetDetails.sql` | #185 Character sheet | `CharacterSheet`: `HitDiceSpent`, `Copper`, `Silver`, `Electrum`, `Platinum`, `Proficiencies` |
-| 14 | `AddCampaignArchiveAndLevelUp.sql` | #176 Campaign management and level up | `CampaignName.Archived`, `PlayerCharacterName.LevelUpPending` |
+| 14 | `AddJournalEntrySession.sql` | #187 Session history | `CampaignJournalEntry.SessionId` (links the GM's recap to its session) |
+| 15 | `AddCampaignArchiveAndLevelUp.sql` | #176 Campaign management and level up | `CampaignName.Archived`, `PlayerCharacterName.LevelUpPending` |
 
 ## Checking what a database already has
 
@@ -73,8 +74,9 @@ FROM (VALUES
   ('Combatant.Fate',                '12', CASE WHEN COL_LENGTH('dbo.Combatant','Fate') IS NULL THEN 0 ELSE 1 END),
   ('CharacterSheet.HitDiceSpent',   '13', CASE WHEN COL_LENGTH('dbo.CharacterSheet','HitDiceSpent') IS NULL THEN 0 ELSE 1 END),
   ('CharacterSheet.Proficiencies',  '13', CASE WHEN COL_LENGTH('dbo.CharacterSheet','Proficiencies') IS NULL THEN 0 ELSE 1 END),
-  ('CampaignName.Archived',         '14', CASE WHEN COL_LENGTH('dbo.CampaignName','Archived') IS NULL THEN 0 ELSE 1 END),
-  ('PlayerCharacterName.LevelUpPending', '14', CASE WHEN COL_LENGTH('dbo.PlayerCharacterName','LevelUpPending') IS NULL THEN 0 ELSE 1 END)
+  ('CampaignJournalEntry.SessionId','14', CASE WHEN COL_LENGTH('dbo.CampaignJournalEntry','SessionId') IS NULL THEN 0 ELSE 1 END),
+  ('CampaignName.Archived',         '15', CASE WHEN COL_LENGTH('dbo.CampaignName','Archived') IS NULL THEN 0 ELSE 1 END),
+  ('PlayerCharacterName.LevelUpPending', '15', CASE WHEN COL_LENGTH('dbo.PlayerCharacterName','LevelUpPending') IS NULL THEN 0 ELSE 1 END)
 ) AS x(Item, Script, Present)
 ORDER BY x.Script;
 ```

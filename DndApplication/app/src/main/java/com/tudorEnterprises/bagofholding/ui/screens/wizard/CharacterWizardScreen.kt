@@ -47,6 +47,9 @@ import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import com.google.gson.Gson
 import com.tudorEnterprises.bagofholding.constants.Screen
+import com.tudorEnterprises.bagofholding.objects.PlayerSeat
+import com.tudorEnterprises.bagofholding.objects.PlayerContext
+import com.tudorEnterprises.bagofholding.constants.characterSheetRoute
 import com.tudorEnterprises.bagofholding.dataStorage.CharacterSqlActivity
 import com.tudorEnterprises.bagofholding.networking.CharacterHttp
 import com.tudorEnterprises.bagofholding.services.CharacterRefreshService
@@ -132,7 +135,9 @@ fun CharacterWizardScreen(navController: NavController) {
                 val sql = CharacterSqlActivity(context)
                 sql.insertCharacterData(name.trim(), result.playerId, updateTime)
                 if (result.joinedCampaign) CharacterRefreshService(context, sql).fetchAndUpdateCharacter()
-                navController.navigate(Screen.Character.route + "/${result.playerId}") {
+                val made = sql.getCharacterById(result.playerId)
+                PlayerContext.open(PlayerSeat(result.playerId, name.trim(), made?.campaignId, made?.campaignName))
+                navController.navigate(characterSheetRoute(result.playerId, name.trim(), canEdit = true)) {
                     popUpTo(Screen.CharacterWizard.route) { inclusive = true }
                 }
             } else {

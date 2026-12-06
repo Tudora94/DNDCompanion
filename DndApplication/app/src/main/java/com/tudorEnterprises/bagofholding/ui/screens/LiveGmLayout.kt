@@ -427,7 +427,7 @@ internal fun SessionLogSheet(events: List<SessionLogEntry>, onUndo: (SessionLogE
 
 /** Two or more options in a dark track, the chosen one gold. */
 @Composable
-internal fun Segmented(options: List<String>, selected: Int, onSelect: (Int) -> Unit) {
+internal fun Segmented(options: List<String>, selected: Int, quiet: Boolean = false, onSelect: (Int) -> Unit) {
     Row(
         Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(AppColors.Field).padding(4.dp),
         horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -435,10 +435,17 @@ internal fun Segmented(options: List<String>, selected: Int, onSelect: (Int) -> 
         options.forEachIndexed { i, label ->
             val on = i == selected
             Box(
-                Modifier.weight(1f).height(40.dp).clip(RoundedCornerShape(9.dp)).background(if (on) AppColors.Gold else Color.Transparent)
+                Modifier.weight(1f).height(40.dp).clip(RoundedCornerShape(9.dp))
+                    .background(if (!on) Color.Transparent else if (quiet) AppColors.CardRaised else AppColors.Gold)
                     .clickable(role = Role.RadioButton, onClick = { onSelect(i) }).semantics { this.selected = on },
                 contentAlignment = Alignment.Center,
-            ) { Text(label, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = if (on) AppColors.OnGold else AppColors.Text) }
+            ) {
+                val ink = when {
+                    quiet -> if (on) AppColors.GoldLight else AppColors.Muted
+                    else -> if (on) AppColors.OnGold else AppColors.Text
+                }
+                Text(label, fontSize = if (quiet) 14.sp else 13.sp, fontWeight = FontWeight.SemiBold, color = ink)
+            }
         }
     }
 }

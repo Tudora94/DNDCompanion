@@ -308,3 +308,49 @@ namespace DndServer.Session.Models
         public List<string> Loot { get; set; } = new List<string>();
     }
 }
+
+namespace DndServer.Session.Models
+{
+    /// <summary>A past session on the campaign page: "6 · Into the crypt · Nov 28 · 3 h 40 m · 2 combats · 340 gp loot".</summary>
+    public class SessionSummary
+    {
+        public int Id { get; set; }
+        public int SessionNumber { get; set; }
+        public long StartedTime { get; set; }
+        public long EndedTime { get; set; }
+        /// <summary>The title of the GM's recap, or "" if they didn't save one.</summary>
+        public string Title { get; set; } = "";
+        public int Combats { get; set; }
+        /// <summary>Gold handed out with Give coins during the session.</summary>
+        public int LootGold { get; set; }
+    }
+
+    public class GetSessionHistoryResponse
+    {
+        public bool Success { get; set; }
+        public string Message { get; set; } = "";
+        /// <summary>The number the next session will get, for "Start session 7".</summary>
+        public int NextSessionNumber { get; set; } = 1;
+        /// <summary>The live session's number, or null when none is running.</summary>
+        public int? LiveSessionNumber { get; set; }
+        public List<SessionSummary> Sessions { get; set; } = new List<SessionSummary>();
+    }
+
+    /// <summary>A past session's recap page. RecapTitle and RecapBody are the GM's saved recap, if any.</summary>
+    public class GetSessionRecapResponse : EndSessionResponse
+    {
+        public int SessionNumber { get; set; }
+        public int CampaignId { get; set; }
+        public string CampaignName { get; set; } = "";
+        public bool IsLive { get; set; }
+        public int? RecapEntryId { get; set; }
+        public bool RecapShared { get; set; }
+        /// <summary>The recap entry's date (yyyy-MM-dd), so it can be shared or unshared without changing it.</summary>
+        public string RecapDate { get; set; } = "";
+        /// <summary>Gold handed out during the session (the sum of its coin awards).</summary>
+        public int LootGold { get; set; }
+        /// <summary>The GM's private notes for the session; only ever sent to the GM.</summary>
+        public int? NotesEntryId { get; set; }
+        public string Notes { get; set; } = "";
+    }
+}
