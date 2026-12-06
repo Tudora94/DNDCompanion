@@ -46,6 +46,8 @@ namespace DndServer.Journal.Models
     public class CreateJournalEntryRequest : JournalEntryFields
     {
         public int CampaignId { get; set; }
+        /// <summary>The session this entry recaps. Only the campaign's GM may set it, to one of the campaign's sessions.</summary>
+        public int? SessionId { get; set; }
     }
 
     public class UpdateJournalEntryRequest : JournalEntryFields
