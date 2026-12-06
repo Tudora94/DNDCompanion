@@ -103,8 +103,8 @@ fun PlayerBottomNav(
                                 PlayerTab.Journal -> campaignJournalRoute(seatCampaignId, seat.campaignName.orEmpty())
                             }
                             navController.navigate(route) {
-                                // Tabs replace each other above the character screen, so Back goes to the character.
-                                popUpTo(Screen.Character.route + "/{characterId}")
+                                // Tabs replace each other above Your characters, so Back goes to the list.
+                                popUpTo(Screen.PlayerLanding.route)
                                 launchSingleTop = true
                             }
                         },
