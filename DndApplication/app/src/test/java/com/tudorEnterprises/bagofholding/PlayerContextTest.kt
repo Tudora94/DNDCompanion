@@ -9,6 +9,7 @@ import org.junit.Test
 
 class PlayerContextTest {
     private val seated = PlayerSeat(characterId = 7, characterName = "Mira", campaignId = 3, campaignName = "Ashes")
+    private val away = listOf(PlayerTab.Sheet, PlayerTab.Dice, PlayerTab.Combat, PlayerTab.Journal)
 
     @Test
     fun noCharacterOpenShowsNoTabs() {
@@ -21,13 +22,21 @@ class PlayerContextTest {
     }
 
     @Test
-    fun sameCharacterShowsAllTabs() {
-        assertEquals(PlayerTab.entries, playerTabsFor(seated, characterId = 7))
+    fun sameCharacterShowsTheTabs() {
+        assertEquals(away, playerTabsFor(seated, characterId = 7))
     }
 
     @Test
-    fun sameCampaignShowsAllTabs() {
-        assertEquals(PlayerTab.entries, playerTabsFor(seated, campaignId = 3))
+    fun sameCampaignShowsTheTabs() {
+        assertEquals(away, playerTabsFor(seated, campaignId = 3))
+    }
+
+    @Test
+    fun aLiveSessionSwapsTheJournalForTheTable() {
+        assertEquals(
+            listOf(PlayerTab.Table, PlayerTab.Sheet, PlayerTab.Dice, PlayerTab.Combat),
+            playerTabsFor(seated, characterId = 7, sessionLive = true),
+        )
     }
 
     @Test

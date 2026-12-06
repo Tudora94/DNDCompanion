@@ -16,6 +16,11 @@ import com.tudorEnterprises.bagofholding.dataStorage.CharacterSqlActivity
 import com.tudorEnterprises.bagofholding.ui.screens.CharacterSheetScreen
 import com.tudorEnterprises.bagofholding.ui.screens.LiveSessionDmScreen
 import com.tudorEnterprises.bagofholding.ui.screens.LiveSessionPlayerScreen
+import com.tudorEnterprises.bagofholding.ui.screens.PlayerCombatScreen
+import com.tudorEnterprises.bagofholding.ui.screens.DiceScreen
+import com.tudorEnterprises.bagofholding.objects.PlayerContext
+import com.tudorEnterprises.bagofholding.objects.PlayerSeat
+import com.tudorEnterprises.bagofholding.objects.TableStatus
 import com.tudorEnterprises.bagofholding.ui.screens.RollResultsPreview
 import okhttp3.Interceptor
 import okhttp3.MediaType
@@ -68,6 +73,7 @@ class ScreenshotTest {
     @After
     fun tearDown() {
         fakeServerForTests = null
+        PlayerContext.clear()
     }
 
     private fun screen(name: String, waitFor: String, before: () -> Unit = {}, content: @Composable () -> Unit) {
@@ -97,6 +103,7 @@ class ScreenshotTest {
 
     @Test
     fun playerSession() {
+        seatPlayer()
         answers["GetLiveSession"] = "live-player.json"
         screen("player", "Wisdom") { LiveSessionPlayerScreen(rememberNavController(), 1, 11) }
     }
@@ -117,10 +124,39 @@ class ScreenshotTest {
         }) { LiveSessionDmScreen(rememberNavController(), 1) }
     }
 
+    /** The player's tabs show once they've opened a character in a campaign. */
+    private fun seatPlayer(sessionLive: Boolean = true, fighting: Boolean = true) {
+        PlayerContext.open(PlayerSeat(11, "Thalia Brightwood", 1, "Crypt of the Ashen Saint"))
+        PlayerContext.tableSeen(TableStatus(sessionLive, fighting))
+    }
+
     @Test
     fun playerCombat() {
+        seatPlayer()
         answers["GetLiveSession"] = "live-player-combat.json"
-        screen("player-combat", "Hooded") { LiveSessionPlayerScreen(rememberNavController(), 1, 11) }
+        screen("player-combat", "Hooded") { PlayerCombatScreen(rememberNavController(), 1, 11) }
+    }
+
+    @Test
+    fun playerRollInitiative() {
+        seatPlayer()
+        answers["GetLiveSession"] = "live-player-rolling.json"
+        screen("player-roll-initiative", "Send to the GM") { PlayerCombatScreen(rememberNavController(), 1, 11) }
+    }
+
+    @Test
+    fun playerWaiting() {
+        seatPlayer()
+        answers["GetLiveSession"] = "live-player-waiting.json"
+        screen("player-waiting", "Waiting") { PlayerCombatScreen(rememberNavController(), 1, 11) }
+    }
+
+    @Test
+    fun dice() {
+        seatPlayer(sessionLive = false, fighting = false)
+        screen("dice", "Dice Tray", before = {
+            compose.onAllNodesWithText("Roll d20")[0].performClick()
+        }) { DiceScreen(rememberNavController(), 11, "Thalia Brightwood") }
     }
 
     /** The character sheet's three tabs, for a character in a campaign holding a few items. */

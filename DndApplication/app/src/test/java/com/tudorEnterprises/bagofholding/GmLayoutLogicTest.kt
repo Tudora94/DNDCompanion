@@ -94,8 +94,16 @@ class LootAndInitiativeLogicTest {
         val me = CombatantState(id = 1, kind = 0, characterId = 11, name = "Thalia", initiative = 21, hp = 38, maxHp = 52, conditions = listOf("Blessed"), conditionRounds = mapOf("Blessed" to 3))
         val ghoul = CombatantState(id = 2, kind = 1, name = "Ghoul", initiative = 4, hpStatus = "Unhurt")
         val fight = com.tudorEnterprises.bagofholding.dataModels.EncounterState(9, 2, round = 2, currentCombatantId = 2, combatants = listOf(me, ghoul))
-        assertEquals("Get ready" to "You're next · after Ghoul", LiveSessionLogic.playerTurnBanner(fight, 11))
-        assertEquals("Your turn" to "Round 2", LiveSessionLogic.playerTurnBanner(fight.copy(currentCombatantId = 1), 11))
+        fun banner(f: com.tudorEnterprises.bagofholding.dataModels.EncounterState, id: Int) = LiveSessionLogic.playerTurnBanner(f, id)?.let { it.label to it.title }
+        assertEquals("Get ready" to "You're next · after Ghoul", banner(fight, 11))
+        assertEquals("Your turn" to "You're up!", banner(fight.copy(currentCombatantId = 1), 11))
+        // Three more in the order: the one after the next waits two turns, and a defeated monster doesn't count.
+        val aldric = me.copy(id = 3, characterId = 12, name = "Sir Aldric")
+        val dead = ghoul.copy(id = 4, name = "Skeleton", hpStatus = "Down")
+        val wren = me.copy(id = 5, characterId = 13, name = "Wren")
+        val long = fight.copy(currentCombatantId = 1, combatants = listOf(me, ghoul, aldric, dead, wren))
+        assertEquals("Now acting" to "Thalia · you in 3 turns", banner(long, 13))
+        assertEquals("Now acting" to "Thalia", banner(long, 99))
         assertEquals(null, LiveSessionLogic.playerTurnBanner(fight.copy(status = 1), 11))
         assertEquals("Blessed · 3 rounds", LiveSessionLogic.playerRowStatus(me))
         assertEquals("38 / 52", LiveSessionLogic.playerRowRight(me))

@@ -16,6 +16,8 @@ import com.tudorEnterprises.bagofholding.ui.screens.GetCampaignBaseScreen
 import com.tudorEnterprises.bagofholding.ui.screens.CampaignJournalScreen
 import com.tudorEnterprises.bagofholding.ui.screens.LiveSessionDmScreen
 import com.tudorEnterprises.bagofholding.ui.screens.LiveSessionPlayerScreen
+import com.tudorEnterprises.bagofholding.ui.screens.PlayerCombatScreen
+import com.tudorEnterprises.bagofholding.ui.screens.DiceScreen
 import com.tudorEnterprises.bagofholding.ui.screens.PreparedEncountersScreen
 import com.tudorEnterprises.bagofholding.ui.screens.CharacterSheetScreen
 import com.tudorEnterprises.bagofholding.ui.screens.GetCharacterBaseScreen
@@ -81,6 +83,28 @@ fun NavigationController() {
                 navController = navController,
                 campaignId = backStackEntry.arguments?.getInt("campaignId") ?: 0,
                 characterId = backStackEntry.arguments?.getInt("characterId") ?: 0
+            )
+        }
+        composable(route = Screen.PlayerCombat.route + "/{campaignId}/{characterId}",
+            arguments = listOf(
+                navArgument("campaignId") { type = NavType.IntType },
+                navArgument("characterId") { type = NavType.IntType }
+            )) { backStackEntry ->
+            PlayerCombatScreen(
+                navController = navController,
+                campaignId = backStackEntry.arguments?.getInt("campaignId") ?: 0,
+                characterId = backStackEntry.arguments?.getInt("characterId") ?: 0
+            )
+        }
+        composable(route = Screen.Dice.route + "/{characterId}?name={name}",
+            arguments = listOf(
+                navArgument("characterId") { type = NavType.IntType },
+                navArgument("name") { type = NavType.StringType; defaultValue = "" }
+            )) { backStackEntry ->
+            DiceScreen(
+                navController = navController,
+                characterId = backStackEntry.arguments?.getInt("characterId") ?: 0,
+                characterName = backStackEntry.arguments?.getString("name") ?: ""
             )
         }
         composable(route = Screen.PreparedEncounters.route + "/{campaignId}?name={name}",

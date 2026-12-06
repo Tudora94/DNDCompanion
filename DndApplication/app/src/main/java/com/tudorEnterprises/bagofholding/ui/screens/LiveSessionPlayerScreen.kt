@@ -57,13 +57,17 @@ import com.tudorEnterprises.bagofholding.networking.InventoryHttp
 import com.tudorEnterprises.bagofholding.networking.SessionHttp
 import com.tudorEnterprises.bagofholding.networking.SessionResult
 import com.tudorEnterprises.bagofholding.objects.LiveSessionLogic
+import com.tudorEnterprises.bagofholding.constants.Screen
+import com.tudorEnterprises.bagofholding.constants.campaignJournalRoute
+import com.tudorEnterprises.bagofholding.constants.characterSheetRoute
+import com.tudorEnterprises.bagofholding.objects.PlayerContext
 import com.tudorEnterprises.bagofholding.objects.PlayerTab
+import com.tudorEnterprises.bagofholding.objects.TableStatus
 import com.tudorEnterprises.bagofholding.ui.components.AppCard
 import com.tudorEnterprises.bagofholding.ui.components.AppChip
 import com.tudorEnterprises.bagofholding.ui.components.BodyText
 import com.tudorEnterprises.bagofholding.ui.components.EmptyState
 import com.tudorEnterprises.bagofholding.ui.components.FormSheet
-import com.tudorEnterprises.bagofholding.ui.components.HeaderIconButton
 import com.tudorEnterprises.bagofholding.ui.components.MutedText
 import com.tudorEnterprises.bagofholding.ui.components.ScreenHeader
 import com.tudorEnterprises.bagofholding.ui.components.SecondaryButton
@@ -103,7 +107,11 @@ fun LiveSessionPlayerScreen(navController: NavController, campaignId: Int, chara
 
         suspend fun refresh() {
             val live = http.getLiveSession(campaignId)
-            if (live == null) failures++ else { failures = 0; state = live }
+            if (live == null) failures++ else {
+                failures = 0
+                state = live
+                PlayerContext.tableSeen(TableStatus(live.session != null, live.session != null && live.encounter != null))
+            }
         }
 
         LaunchedEffect(campaignId) {
@@ -129,28 +137,22 @@ fun LiveSessionPlayerScreen(navController: NavController, campaignId: Int, chara
 
         Scaffold(
             snackbarHost = { SnackbarHost(snackbar) },
-            bottomBar = { PlayerBottomNav(navController, PlayerTab.Table, characterId = characterId) }
+            bottomBar = { PlayerBottomNav(navController, PlayerTab.Table, characterId = characterId, watchTable = false) }
         ) { innerPadding ->
             Column(Modifier.padding(innerPadding).fillMaxSize()) {
-                Row(
-                    Modifier.fillMaxWidth().background(AppColors.Card).padding(horizontal = 12.dp, vertical = 10.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    HeaderIconButton(Icons.AutoMirrored.Filled.ArrowBack, "Back", { navController.navigateUp() })
-                    Spacer(Modifier.width(10.dp))
-                    if (session != null) ConnectionPill(offline)
-                    Text(
-                        session?.campaignName.orEmpty().ifBlank { "Live session" },
-                        color = AppColors.Text,
-                        style = MaterialTheme.typography.labelLarge,
-                        modifier = Modifier.weight(1f).padding(start = 10.dp)
+                Box(Modifier.padding(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 8.dp)) {
+                    PlayerPageHeader(
+                        title = "Live session",
+                        subtitle = listOfNotNull(session?.campaignName?.takeIf { it.isNotBlank() }, session?.let { "Session ${it.sessionNumber}" }).joinToString(" · "),
+                        live = session != null,
+                        offline = offline,
+                        onBack = { navController.navigateUp() },
                     )
-                    if (session != null) MutedText("Session ${session.sessionNumber}")
                 }
                 if (offline && session != null) OfflineBanner("Reconnecting…", "What you see may be out of date. Changes you make won't reach the GM until you're back online.")
                 LazyColumn(
                     Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+                    contentPadding = PaddingValues(horizontal = 20.dp, vertical = 8.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     when {
@@ -159,7 +161,18 @@ fun LiveSessionPlayerScreen(navController: NavController, campaignId: Int, chara
                             Column(Modifier.padding(top = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                                 ScreenHeader("No live session right now")
                                 EmptyState("If the GM has just ended the session, the recap is in the campaign journal.")
-                                SecondaryButton("Back", onClick = { navController.popBackStack() })
+                                PlayerContext.seat?.takeIf { it.characterId == characterId }?.let { seat ->
+                                    OutlineAction("Open the journal", {
+                                        navController.navigate(campaignJournalRoute(campaignId, seat.campaignName.orEmpty())) {
+                                            popUpTo(Screen.Character.route + "/{characterId}")
+                                        }
+                                    }, color = AppColors.GoldLight, border = AppColors.Gold, fontSize = 15)
+                                    OutlineAction("Back to the sheet", {
+                                        navController.navigate(characterSheetRoute(characterId, seat.characterName, canEdit = true)) {
+                                            popUpTo(Screen.Character.route + "/{characterId}")
+                                        }
+                                    }, fontSize = 15)
+                                } ?: SecondaryButton("Back", onClick = { navController.popBackStack() })
                             }
                         }
                         me == null -> item {
@@ -183,11 +196,6 @@ fun LiveSessionPlayerScreen(navController: NavController, campaignId: Int, chara
                                         lastDeathSave = roll
                                         run { http.deathSave(it, characterId, roll) }
                                     }
-                                }
-                            }
-                            state?.encounter?.let { fight ->
-                                item {
-                                    PlayerCombatCard(fight, characterId) { combatantId, value -> run { http.setInitiative(it, combatantId, value) } }
                                 }
                             }
                             item {
@@ -226,7 +234,7 @@ fun LiveSessionPlayerScreen(navController: NavController, campaignId: Int, chara
                                     }
                                 }
                             }
-                            if (others.isNotEmpty() && state?.encounter == null) {
+                            if (others.isNotEmpty()) {
                                 item { SectionHeader("The party") }
                                 items(others, key = { "pc" + it.characterId }) { AttendeeCard(it, onClick = null) }
                             }
