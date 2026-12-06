@@ -38,8 +38,9 @@ namespace DndServer.Dal
 
                 return CampaignId;
             }
-            catch
+            catch (Exception ex)
             {
+                DbSettings.LogFailure(ex);
                 return 0;
             }
         }
@@ -120,8 +121,9 @@ namespace DndServer.Dal
 
                 connections.SQLCloseConnection(conn);
                 return true;
-            } catch 
+            } catch (Exception ex)
             { 
+                DbSettings.LogFailure(ex);
                 return false; 
             }
 
@@ -156,8 +158,9 @@ namespace DndServer.Dal
 
                 return "Update Successful";
             }
-            catch
+            catch (Exception ex)
             {
+                DbSettings.LogFailure(ex);
                 return "Update Failed";
             }
 
@@ -280,9 +283,9 @@ WHERE CampaignId = @campaignId";
                 connections.SQLCloseConnection(conn);
 
                 return true;
-            } catch(Exception ex)
+            } catch (Exception ex)
             {
-                Console.WriteLine("Error: " + ex.Message);
+                DbSettings.LogFailure(ex);
                 connections.SQLCloseConnection(conn);
                 return false;
             }

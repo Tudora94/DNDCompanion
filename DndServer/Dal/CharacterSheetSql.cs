@@ -49,8 +49,9 @@ Strength, Dexterity, Constitution, Intelligence, Wisdom, Charisma, Gold, Conditi
                     UpdateTime = reader.GetInt64(17)
                 };
             }
-            catch
+            catch (Exception ex)
             {
+                DbSettings.LogFailure(ex);
                 return null;
             }
         }
@@ -111,8 +112,9 @@ COMMIT;";
                 var result = cmd.ExecuteScalar();
                 return result != null && result != DBNull.Value;
             }
-            catch
+            catch (Exception ex)
             {
+                DbSettings.LogFailure(ex);
                 return false;
             }
         }

@@ -24,8 +24,9 @@ namespace DndServer.Dal
                 using var conn = Open();
                 return Load(conn, null, campaignId, null);
             }
-            catch
+            catch (Exception ex)
             {
+                DbSettings.LogFailure(ex);
                 return null;
             }
         }
@@ -164,8 +165,9 @@ WHERE Id = @i AND CampaignId = @c AND UserId = @u AND PlayerId IS NULL", conn, t
                 tx.Commit();
                 return (id, null);
             }
-            catch
+            catch (Exception ex)
             {
+                DbSettings.LogFailure(ex);
                 return (0, "Couldn't save the encounter");
             }
         }
@@ -190,8 +192,9 @@ COMMIT;", conn);
                 cmd.Parameters.Add("@c", SqlDbType.Int).Value = campaignId;
                 return cmd.ExecuteScalar() != null;
             }
-            catch
+            catch (Exception ex)
             {
+                DbSettings.LogFailure(ex);
                 return false;
             }
         }
@@ -206,8 +209,9 @@ COMMIT;", conn);
                 var v = cmd.ExecuteScalar();
                 return v == null ? null : Convert.ToInt32(v);
             }
-            catch
+            catch (Exception ex)
             {
+                DbSettings.LogFailure(ex);
                 return null;
             }
         }

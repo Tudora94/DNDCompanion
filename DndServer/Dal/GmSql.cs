@@ -66,8 +66,9 @@ JOIN DndDb.dbo.PreparedEncounter AS P ON PM.PreparedEncounterId = P.Id WHERE PM.
                     while (r.Read()) npcs[r.GetInt32(0)].UsedIn.Add(r.GetString(1));
                 return npcs.Values.ToList();
             }
-            catch
+            catch (Exception ex)
             {
+                DbSettings.LogFailure(ex);
                 return null;
             }
         }
@@ -87,8 +88,9 @@ JOIN DndDb.dbo.PreparedEncounter AS P ON PM.PreparedEncounterId = P.Id WHERE PM.
                 var v = cmd.ExecuteScalar();
                 return v == null || v == DBNull.Value ? null : Convert.ToInt32(v);
             }
-            catch
+            catch (Exception ex)
             {
+                DbSettings.LogFailure(ex);
                 return null;
             }
         }
@@ -155,8 +157,9 @@ WHERE Id = @id", ps);
                 tx.Commit();
                 return (id, null);
             }
-            catch
+            catch (Exception ex)
             {
+                DbSettings.LogFailure(ex);
                 return (0, "Couldn't save the NPC");
             }
         }
@@ -179,8 +182,9 @@ UPDATE N SET UpdateTime = @t FROM DndDb.dbo.Npc AS N JOIN DndDb.dbo.NpcSection A
                 // The first statement decides success; the row count reported is the last statement's.
                 return Convert.ToInt32(cmd.ExecuteScalar()) > 0;
             }
-            catch
+            catch (Exception ex)
             {
+                DbSettings.LogFailure(ex);
                 return false;
             }
         }
@@ -210,8 +214,9 @@ SELECT @new;", ("@id", SqlDbType.Int, npcId), ("@to", SqlDbType.Int, toCampaignI
                 var v = cmd.ExecuteScalar();
                 return v == null || v == DBNull.Value ? 0 : Convert.ToInt32(v);
             }
-            catch
+            catch (Exception ex)
             {
+                DbSettings.LogFailure(ex);
                 return 0;
             }
         }
@@ -231,8 +236,9 @@ SELECT @@ROWCOUNT;
 COMMIT;", ("@id", SqlDbType.Int, npcId));
                 return Convert.ToInt32(cmd.ExecuteScalar()) > 0;
             }
-            catch
+            catch (Exception ex)
             {
+                DbSettings.LogFailure(ex);
                 return false;
             }
         }
@@ -257,8 +263,9 @@ FROM DndDb.dbo.Npc WHERE CampaignId = @c AND Introduced = 1", ("@c", SqlDbType.I
                     while (r.Read()) npcs[r.GetInt32(0)].Sections.Add(new NpcSection { Id = r.GetInt32(1), Title = r.GetString(2), Body = r.GetString(3), IsRevealed = true });
                 return npcs.Values.OrderBy(n => n.Name, StringComparer.OrdinalIgnoreCase).ToList();
             }
-            catch
+            catch (Exception ex)
             {
+                DbSettings.LogFailure(ex);
                 return null;
             }
         }
@@ -295,8 +302,9 @@ WHERE PM.MonsterId IN ({ids})"))
                 foreach (var m in monsters.Values) m.UsedIn.Sort(StringComparer.OrdinalIgnoreCase);
                 return monsters.Values.ToList();
             }
-            catch
+            catch (Exception ex)
             {
+                DbSettings.LogFailure(ex);
                 return null;
             }
         }
@@ -340,8 +348,9 @@ OUTPUT INSERTED.Id VALUES (@u, @n, @shown, @hp, @dice, @ac, @init, @cr, @ab, @t)
                 tx.Commit();
                 return (id, null);
             }
-            catch
+            catch (Exception ex)
             {
+                DbSettings.LogFailure(ex);
                 return (0, "Couldn't save the monster");
             }
         }
@@ -367,8 +376,9 @@ COMMIT;
 SELECT @ok;", ("@id", SqlDbType.Int, monsterId), ("@u", SqlDbType.Int, userId));
                 return Convert.ToInt32(cmd.ExecuteScalar()) == 1;
             }
-            catch
+            catch (Exception ex)
             {
+                DbSettings.LogFailure(ex);
                 return false;
             }
         }

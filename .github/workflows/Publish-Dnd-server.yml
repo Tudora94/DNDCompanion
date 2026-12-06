@@ -139,6 +139,14 @@ jobs:
 
             Import-Module WebAdministration
 
+            # The API's log files (#197): outside the site folder so this deploy doesn't delete them, and
+            # writable by the app pool's identity. Must match Logging:File:Path in appsettings.json.
+            $logPath = "C:\inetpub\logs\DndServer"
+            New-Item -ItemType Directory -Force -Path $logPath | Out-Null
+            & icacls $logPath /grant "IIS AppPool\${appPoolName}:(OI)(CI)M" /T /Q | Out-Null
+            if ($LASTEXITCODE -ne 0) { throw "Couldn't give IIS AppPool\$appPoolName write access to $logPath" }
+            Write-Host "Log folder ready: $logPath"
+
             # Stop-WebAppPool returns before the worker process has exited, and deleting files it still has
             # open fails with "Access to the path ... is denied". Wait until the pool is stopped and its
             # processes are gone.

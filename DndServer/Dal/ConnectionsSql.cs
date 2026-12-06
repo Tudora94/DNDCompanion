@@ -16,7 +16,10 @@ namespace DndServer.Dal
             }
             catch (Exception e)
             {
-                //Console.WriteLine("Error: " + e.Message);
+                // Callers carry on and fail at their first command ("requires an open and available Connection"),
+                // so this is the only place the real reason (login failed, instance not found, certificate) is
+                // seen (#197).
+                DbSettings.Log.LogError(e, "Couldn't open a SQL connection to {DataSource}", DbSettings.DataSource);
             }
         }
         public void SQLCloseConnection(SqlConnection conn)
