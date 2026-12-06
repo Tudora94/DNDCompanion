@@ -1,0 +1,7 @@
+{
+  "success": true, "message": "",
+  "npcs": [
+    { "id": 7, "name": "Brother Caddoc", "description": "Fled the crypt fight. Wears the saint’s ash-grey sigil.", "sections": [ { "id": 1, "title": "Revealed by the GM", "body": "Carries the reliquary key’s twin.", "isRevealed": true } ] },
+    { "id": 8, "name": "The hooded pilgrim", "description": "A pilgrim in a grey hood who keeps turning up on the road.", "sections": [] }
+  ]
+}

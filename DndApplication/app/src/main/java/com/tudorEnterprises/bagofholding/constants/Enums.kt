@@ -7,7 +7,6 @@ enum class Screen(val route: String) {
     DMLanding("DM_Landing"),
     PlayerLanding("Player_Landing"),
     Campaign("Dm_Campaign"),
-    Character("Player_Character"),
     CampaignInventory("Campaign_Inventory"),
     InventoryItem("Inventory_Item"),
     CharacterSheet("Character_Sheet"),
