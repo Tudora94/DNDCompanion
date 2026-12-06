@@ -29,13 +29,15 @@ Or set the environment variables `AppSettings__Token` and `Sql__Password`. The e
 
 ## Creating the SQL login
 
-`SQL/CreateServerUser.sql` takes the password as a sqlcmd variable:
+On a new server, `SQL/InstallFreshDatabase.sql` creates the login along with the database and every table (see `SQL/README.md`). It takes the password as a sqlcmd variable:
 
 ```bash
-sqlcmd -S <server> -E -i SQL/CreateServerUser.sql -v SqlPassword="<password>"
+sqlcmd -S <server> -E -C -i SQL/InstallFreshDatabase.sql -v SqlPassword="<password>"
 ```
 
-In SSMS, turn on SQLCMD mode (Query menu) and add `:setvar SqlPassword "<password>"` at the top.
+In SSMS, turn on SQLCMD mode (Query menu) and add `:setvar SqlPassword "<password>"` at the top. The login it creates is `db_owner` of `DndDb` only. If `DnDLogin` already exists, its password is left as it is; change it with `ALTER LOGIN` (see Rotating).
+
+The older `SQL/CreateServerUser.sql` creates just the login, as `sysadmin`, and takes the same `-v SqlPassword`. Prefer the install script.
 
 ## Rotating
 

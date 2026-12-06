@@ -1,6 +1,6 @@
 USE DndDb
 GO
-CREATE PROCEDURE SetCampaignAttributes
+CREATE OR ALTER PROCEDURE SetCampaignAttributes
 
 @campaignId int,
 @campaign nvarchar(255),
