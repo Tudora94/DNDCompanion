@@ -12,6 +12,14 @@ namespace DndServer.Dal
     {
         private static string? connectionString;
 
+        /// <summary>
+        /// Logger for the DAL, which has no dependency injection. Set at startup; until then it logs nowhere.
+        /// </summary>
+        public static ILogger Log { get; set; } = Microsoft.Extensions.Logging.Abstractions.NullLogger.Instance;
+
+        /// <summary>The server the API connects to, for log messages (never the password).</summary>
+        public static string DataSource { get; private set; } = "";
+
         public static string ConnectionString =>
             connectionString ?? throw new InvalidOperationException("DbSettings.Configure hasn't been called.");
 
@@ -40,6 +48,7 @@ namespace DndServer.Dal
                 TrustServerCertificate = IsOn(sql["TrustServerCertificate"]),
             };
             connectionString = builder.ConnectionString;
+            DataSource = builder.DataSource;
         }
 
         private static bool IsOn(string? value) => bool.TryParse(value, out var on) && on;

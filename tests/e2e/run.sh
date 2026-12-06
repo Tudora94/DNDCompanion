@@ -23,7 +23,7 @@ API_PID=""
 
 cleanup() {
   if [[ -n "$API_PID" && -z "${KEEP_RUNNING:-}" ]]; then kill "$API_PID" 2>/dev/null || true; fi
-  rm -rf "$WORK"
+  [[ -n "${KEEP_WORK:-}" ]] && echo "Work dir kept: $WORK" || rm -rf "$WORK"
 }
 trap cleanup EXIT
 
@@ -64,8 +64,21 @@ refuses() {
 refuses "AppSettings:Token" || { echo "API started without AppSettings:Token" >&2; exit 1; }
 refuses "Sql:Password" AppSettings__Token="$API_JWT_KEY" || { echo "API started without Sql:Password" >&2; exit 1; }
 echo "   refuses to start without AppSettings:Token or Sql:Password"
+# A SQL connection that can't open is written to the log file with the real reason (#197), not swallowed.
+BAD_PORT=$((PORT + 1))
+( cd "$WORK/api" && DOTNET_ROLL_FORWARD=Major ASPNETCORE_URLS="http://localhost:$BAD_PORT" Sql__DataSource=localhost \
+    Sql__Password="wrong-$API_SQL_PASSWORD" AppSettings__Token="$API_JWT_KEY" Logging__File__PathFormat="$WORK/badlogs/api-{Date}.log" \
+    exec dotnet DndServer.dll ) > "$WORK/bad-api.log" 2>&1 &
+BAD_PID=$!
+for i in $(seq 1 60); do curl -s -o /dev/null "http://localhost:$BAD_PORT/api/Auth/Login" && break; sleep 1; done
+curl -s -o /dev/null -X POST -H 'Content-Type: application/json' -d '{"username":"nobody","password":"x"}' "http://localhost:$BAD_PORT/api/Auth/Login" || true
+sleep 2; kill "$BAD_PID" 2>/dev/null || true; wait "$BAD_PID" 2>/dev/null || true
+grep -Eq "Couldn't open a SQL connection to \"?localhost" "$WORK"/badlogs/api-*.log && grep -q "Login failed for user 'DnDLogin'" "$WORK"/badlogs/api-*.log \
+  || { cat "$WORK"/badlogs/api-*.log "$WORK/bad-api.log" 2>/dev/null; echo "A SQL login failure wasn't written to the log file" >&2; exit 1; }
+echo "   logs a SQL connection failure, with the reason, to the log file"
 ( cd "$WORK/api" && DOTNET_ROLL_FORWARD=Major ASPNETCORE_URLS="http://localhost:$PORT" \
-    Sql__DataSource=localhost Sql__Password="$API_SQL_PASSWORD" AppSettings__Token="$API_JWT_KEY" exec dotnet DndServer.dll ) > "$WORK/api.log" 2>&1 &
+    Sql__DataSource=localhost Sql__Password="$API_SQL_PASSWORD" AppSettings__Token="$API_JWT_KEY" \
+    Logging__File__PathFormat="$WORK/logs/api-{Date}.log" exec dotnet DndServer.dll ) > "$WORK/api.log" 2>&1 &
 API_PID=$!
 for i in $(seq 1 60); do curl -s -o /dev/null "http://localhost:$PORT/api/Auth/Login" && break; sleep 1; [[ $i == 60 ]] && { cat "$WORK/api.log"; echo "API didn't start" >&2; exit 1; }; done
 
@@ -83,4 +96,8 @@ for s in "${suites[@]}"; do
 done
 [[ -n "${KEEP_RUNNING:-}" ]] && echo "API still running on :$PORT (pid $API_PID)"
 if [[ ${#failed[@]} -gt 0 ]]; then echo "Failed: ${failed[*]}"; exit 1; fi
+# The log file has the startup line and one line per request (#197).
+grep -Eq "API starting. SQL server: \"?localhost" "$WORK"/logs/api-*.log && grep -q "Request finished" "$WORK"/logs/api-*.log \
+  || { echo "The API's log file is missing or incomplete" >&2; exit 1; }
+echo "Log file written: startup and requests."
 echo "All suites passed."
