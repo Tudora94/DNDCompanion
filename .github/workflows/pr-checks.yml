@@ -45,7 +45,7 @@ jobs:
           all=false; grep -qx '.github/workflows/pr-checks.yml' <<<"$files" && all=true
           check() { if $all || grep -qE "$1" <<<"$files"; then echo true; else echo false; fi; }
           {
-            echo "api=$(check '^(DndServer|SQL|tests/e2e)/')"
+            echo "api=$(check '^(DndServer|SQL|tests/e2e|tools/sql)/')"
             echo "app=$(check '^DndApplication/')"
             echo "portal=$(check '^Portal/')"
           } | tee -a "$GITHUB_OUTPUT"

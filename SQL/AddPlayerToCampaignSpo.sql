@@ -1,6 +1,6 @@
 USE DndDb
 GO
-CREATE PROCEDURE AddPlayerToCampaign
+CREATE OR ALTER PROCEDURE AddPlayerToCampaign
 @userId INT,
 @updateTime BIGINT,
 @characterId INT,

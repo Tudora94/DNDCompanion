@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# End-to-end API tests: SQL Server in Docker -> fresh DndDb from SQL/run-order.txt -> API on :5099 -> every tests/e2e/test_*.py.
+# End-to-end API tests: SQL Server in Docker -> fresh DndDb from SQL/InstallFreshDatabase.sql -> API on :5099 -> every tests/e2e/test_*.py.
 #
 # Needs: docker, the .NET SDK (8+ works; the project targets net6.0, so DOTNET_ROLL_FORWARD=Major is set), python3.
 # Designed for Linux (including Claude Code cloud sessions and the GitHub Actions PR checks). The container uses host
-# networking and the API connects to it at localhost (Sql:DataSource) with the login from SQL/CreateServerUser.sql.
+# networking and the API connects to it at localhost (Sql:DataSource) with the db_owner login the install script creates.
 # Each run makes its own random SQL password and JWT key and passes them to the API as environment variables; nothing
 # secret is committed.
 #
@@ -40,16 +40,17 @@ fi
 docker start "$CONTAINER" >/dev/null
 for i in $(seq 1 90); do sqlcmd -Q "SELECT 1" >/dev/null 2>&1 && break; sleep 1; [[ $i == 90 ]] && { echo "SQL Server didn't start" >&2; exit 1; }; done
 
-echo "== Fresh DndDb from SQL/run-order.txt"
-sqlcmd -Q "IF DB_ID('DndDb') IS NOT NULL BEGIN ALTER DATABASE DndDb SET SINGLE_USER WITH ROLLBACK IMMEDIATE; DROP DATABASE DndDb END; CREATE DATABASE DndDb" >/dev/null
-# The API's login: create it, or (reused container) give it this run's password.
-sqlcmd -v SqlPassword="$API_SQL_PASSWORD" < "$ROOT/SQL/CreateServerUser.sql" >/dev/null 2>&1 || true
-sqlcmd -Q "ALTER LOGIN [DnDLogin] WITH PASSWORD = N'$API_SQL_PASSWORD'" >/dev/null
-while IFS= read -r script; do
-  script="${script%%#*}"; script="$(echo "$script" | xargs)"; [[ -z "$script" ]] && continue
-  { echo "USE DndDb"; echo "GO"; cat "$ROOT/SQL/$script"; } | sqlcmd >/dev/null || { echo "FAILED: SQL/$script" >&2; exit 1; }
-  echo "   $script"
-done < "$ROOT/SQL/run-order.txt"
+echo "== Fresh DndDb from SQL/InstallFreshDatabase.sql"
+# The install script is generated from SQL/run-order.txt (#193); fail if someone changed a script without regenerating it.
+python3 "$ROOT/tools/sql/build_install_script.py" --check
+# Start from nothing, as on a new server: no database and no API login, so the install script's db_owner-only login
+# (not CreateServerUser.sql's sysadmin one) is what the API runs against.
+sqlcmd -Q "IF DB_ID('DndDb') IS NOT NULL BEGIN ALTER DATABASE DndDb SET SINGLE_USER WITH ROLLBACK IMMEDIATE; DROP DATABASE DndDb END; IF SUSER_ID('DnDLogin') IS NOT NULL DROP LOGIN [DnDLogin]" >/dev/null
+sqlcmd -v SqlPassword="$API_SQL_PASSWORD" < "$ROOT/SQL/InstallFreshDatabase.sql" > "$WORK/install.log" 2>&1 || { cat "$WORK/install.log" >&2; echo "FAILED: SQL/InstallFreshDatabase.sql" >&2; exit 1; }
+grep '^Running ' "$WORK/install.log" | sed 's/^Running /   /'
+# Re-runnable: a second run on the installed database must succeed too.
+sqlcmd -v SqlPassword="$API_SQL_PASSWORD" < "$ROOT/SQL/InstallFreshDatabase.sql" > "$WORK/install2.log" 2>&1 || { cat "$WORK/install2.log" >&2; echo "FAILED: second run of SQL/InstallFreshDatabase.sql" >&2; exit 1; }
+echo "   (re-run OK)"
 
 echo "== API on :$PORT"
 dotnet build "$ROOT/DndServer/DndServer.csproj" -nologo -v q -o "$WORK/api" >/dev/null

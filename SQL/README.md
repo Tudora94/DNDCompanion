@@ -2,11 +2,26 @@
 
 The API uses SQL Server, database `DndDb`. [`run-order.txt`](run-order.txt) is the authoritative list and order of schema scripts. The end-to-end tests build their database from it.
 
+## Installing on a new server
+
+[`InstallFreshDatabase.sql`](InstallFreshDatabase.sql) sets up everything in one go (#193): it creates the `DndDb` database, the API's SQL login `DnDLogin` (as `db_owner` of `DndDb`, with no server-wide role), and runs every script in `run-order.txt`. Run it as a sysadmin, for example the Windows account that installed SQL Server:
+
+```bash
+sqlcmd -S WIN-3J08I5JCCBG\SQLEXPRESS -E -C -i SQL/InstallFreshDatabase.sql -v SqlPassword="<the SQL_PASS secret>"
+```
+
+Or open it in SSMS, turn on Query > SQLCMD Mode, add `:setvar SqlPassword "<the SQL_PASS secret>"` as the first line, and Execute.
+
+- The server must allow SQL logins ("SQL Server and Windows Authentication mode"). The script stops with a message if it doesn't; `ChangeServerLoginMode.sql` or SSMS (server Properties > Security) turns it on, then restart SQL Server.
+- It is re-runnable. On an existing database it changes nothing that's already there, so it also works as "bring this database up to date". An existing `DnDLogin` keeps its password.
+- **It is generated** by `tools/sql/build_install_script.py` from `run-order.txt`. Don't edit it by hand. After adding or changing a script, run `python3 tools/sql/build_install_script.py` and commit the result. `tests/e2e/run.sh` fails if it is out of date, and builds the test database with it.
+
 ## Rules for scripts
 
 - **Re-runnable.** Guard every change: `IF OBJECT_ID('DndDb.dbo.X') IS NULL` for tables and `IF COL_LENGTH('DndDb.dbo.X', 'Col') IS NULL` for columns. Running a script twice must be harmless.
 - **Start with `USE DndDb`.**
-- **Add new scripts to the end of `run-order.txt`** in the same PR, and add a row to the table below.
+- **Add new scripts to the end of `run-order.txt`** in the same PR, add a row to the table below, and regenerate `InstallFreshDatabase.sql`.
+- **No `$(` in scripts**: the install script runs in SQLCMD mode, where that starts a variable.
 - **Text that users type** (names, notes, log lines) uses `nvarchar` in new tables, so accents and symbols survive.
 - **Say in the PR description** which scripts must run on production before deploying.
 
@@ -62,4 +77,4 @@ Script 8 adds rows rather than a table. Once `RulesEntry` exists, check it ran w
 
 ## Not schema
 
-`AbilityScores table build.sql`, `Characters Database Creation (and default entry).sql` and `SourceContent table build.sql` are early reference-data experiments that no code uses. `ChangeServerLoginMode.sql` and `CreateServerUser.sql` are one-time server setup. `CreateServerUser.sql` takes the password as a sqlcmd variable (`-v SqlPassword="..."`); see `docs/server-secrets.md`.
+`AbilityScores table build.sql`, `Characters Database Creation (and default entry).sql` and `SourceContent table build.sql` are early reference-data experiments that no code uses. `ChangeServerLoginMode.sql` and `CreateServerUser.sql` are one-time server setup, now covered by `InstallFreshDatabase.sql` (apart from the login mode). `CreateServerUser.sql` takes the password as a sqlcmd variable (`-v SqlPassword="..."`); see `docs/server-secrets.md`.
