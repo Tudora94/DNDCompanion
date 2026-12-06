@@ -22,14 +22,22 @@ data class UpdateCharacterSheetRequest(
     val charisma: Int,
     val gold: Int,
     val conditions: List<String>,
-    val notes: String
+    val notes: String,
+    val hitDiceSpent: Int,
+    val copper: Int,
+    val silver: Int,
+    val electrum: Int,
+    val platinum: Int,
+    /** Null leaves the stored list as it is. */
+    val proficiencies: List<String>?,
 ) {
     companion object {
         fun from(sheet: CharacterSheet, userId: Int, updateTime: Long) = UpdateCharacterSheetRequest(
             userId, updateTime, sheet.characterId, sheet.className, sheet.race, sheet.level, sheet.maxHp,
             sheet.currentHp, sheet.tempHp, sheet.armorClass, sheet.speed, sheet.strength, sheet.dexterity,
             sheet.constitution, sheet.intelligence, sheet.wisdom, sheet.charisma, sheet.gold,
-            sheet.conditions ?: emptyList(), sheet.notes ?: ""
+            sheet.conditions ?: emptyList(), sheet.notes ?: "",
+            sheet.hitDiceSpent, sheet.copper, sheet.silver, sheet.electrum, sheet.platinum, sheet.proficiencies,
         )
     }
 }

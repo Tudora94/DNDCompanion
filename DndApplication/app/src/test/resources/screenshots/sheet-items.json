@@ -1,0 +1,15 @@
+{
+  "success": true, "message": "",
+  "inventoryItems": [
+    {"id": 101, "campaignId": 3, "playerId": 11, "itemName": "Ring of Protection", "itemDescription": "", "itemDetail": "+1 AC and saves", "updateTime": 1,
+     "details": {"category": 3, "attunement": true, "quantity": 1}},
+    {"id": 102, "campaignId": 3, "playerId": 11, "itemName": "Quarterstaff", "itemDescription": "", "itemDetail": "", "updateTime": 1,
+     "details": {"category": 1, "damage": "1d6 bludgeoning", "properties": "Versatile", "quantity": 1}},
+    {"id": 103, "campaignId": 3, "playerId": 11, "itemName": "Dagger", "itemDescription": "", "itemDetail": "", "updateTime": 1,
+     "details": {"category": 1, "damage": "1d4 piercing", "properties": "Finesse, Light, Thrown", "quantity": 1}},
+    {"id": 104, "campaignId": 3, "playerId": 11, "itemName": "Spellbook", "itemDescription": "", "itemDetail": "", "updateTime": 1,
+     "details": {"category": 5, "quantity": 1}},
+    {"id": 105, "campaignId": 3, "playerId": 11, "itemName": "Potion of Healing", "itemDescription": "", "itemDetail": "", "updateTime": 1,
+     "details": {"category": 4, "useEffect": 1, "useRoll": "2d4 + 2", "quantity": 3}}
+  ]
+}

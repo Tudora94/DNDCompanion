@@ -22,5 +22,15 @@ data class CharacterSheet(
     val notes: String? = "",
     val updateTime: Long = 0,
     /** False until the player first saves the sheet. */
-    val exists: Boolean = false
+    val exists: Boolean = false,
+    /** The class's Hit Die, worked out by the server (8 if it doesn't know the class). */
+    val hitDie: Int = 8,
+    /** Hit Dice spent on short rests; a long rest gives them back. */
+    val hitDiceSpent: Int = 0,
+    val copper: Int = 0,
+    val silver: Int = 0,
+    val electrum: Int = 0,
+    val platinum: Int = 0,
+    /** Proficiencies set by hand ("save:wis", "skill:arcana", "expertise:stealth"). Null: use the build's. */
+    val proficiencies: List<String>? = null,
 )

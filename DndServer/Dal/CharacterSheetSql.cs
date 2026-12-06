@@ -9,7 +9,17 @@ namespace DndServer.Dal
         ConnectionsSql connections = new ConnectionsSql();
 
         const string Columns = @"ClassName, Race, Level, MaxHp, CurrentHp, TempHp, ArmorClass, Speed,
-Strength, Dexterity, Constitution, Intelligence, Wisdom, Charisma, Gold, Conditions, Notes, UpdateTime";
+Strength, Dexterity, Constitution, Intelligence, Wisdom, Charisma, Gold, Conditions, Notes, UpdateTime,
+HitDiceSpent, Copper, Silver, Electrum, Platinum, Proficiencies";
+
+        // The class's Hit Die: from the character's build, else a class whose name matches the sheet's, else 8.
+        const string HitDieSql = @"SELECT COALESCE(
+    (SELECT TRY_CAST(JSON_VALUE(E.DataJson, '$.hitDie') AS int) FROM DndDb.dbo.CharacterBuild AS B
+        JOIN DndDb.dbo.RulesEntry AS E ON E.RulesVersion = B.RulesVersion AND E.Kind = 'class' AND E.EntryKey = B.ClassKey
+        WHERE B.CharacterId = @characterId),
+    (SELECT TOP 1 TRY_CAST(JSON_VALUE(E.DataJson, '$.hitDie') AS int) FROM DndDb.dbo.RulesEntry AS E
+        WHERE E.Kind = 'class' AND E.Name = @className ORDER BY E.RulesVersion DESC),
+    8)";
 
         /// <summary>Returns the character's sheet, a default sheet (Exists = false) if none is saved, or null on error.</summary>
         public CharacterSheetModel? GetSheet(int characterId)
@@ -18,36 +28,50 @@ Strength, Dexterity, Constitution, Intelligence, Wisdom, Charisma, Gold, Conditi
             {
                 using SqlConnection conn = new SqlConnection();
                 connections.SqlOpenConnection(conn);
-                using SqlCommand cmd = new SqlCommand($"SELECT {Columns} FROM DndDb.dbo.CharacterSheet WHERE CharacterId = @characterId", conn);
-                cmd.Parameters.Add("@characterId", SqlDbType.Int).Value = characterId;
-                using SqlDataReader reader = cmd.ExecuteReader();
-                if (!reader.Read())
+                CharacterSheetModel sheet;
+                using (SqlCommand cmd = new SqlCommand($"SELECT {Columns} FROM DndDb.dbo.CharacterSheet WHERE CharacterId = @characterId", conn))
                 {
-                    return new CharacterSheetModel { CharacterId = characterId, Exists = false };
+                    cmd.Parameters.Add("@characterId", SqlDbType.Int).Value = characterId;
+                    using SqlDataReader reader = cmd.ExecuteReader();
+                    sheet = !reader.Read()
+                        ? new CharacterSheetModel { CharacterId = characterId, Exists = false }
+                        : new CharacterSheetModel
+                        {
+                            CharacterId = characterId,
+                            Exists = true,
+                            ClassName = reader.GetString(0),
+                            Race = reader.GetString(1),
+                            Level = reader.GetInt32(2),
+                            MaxHp = reader.GetInt32(3),
+                            CurrentHp = reader.GetInt32(4),
+                            TempHp = reader.GetInt32(5),
+                            ArmorClass = reader.GetInt32(6),
+                            Speed = reader.GetInt32(7),
+                            Strength = reader.GetInt32(8),
+                            Dexterity = reader.GetInt32(9),
+                            Constitution = reader.GetInt32(10),
+                            Intelligence = reader.GetInt32(11),
+                            Wisdom = reader.GetInt32(12),
+                            Charisma = reader.GetInt32(13),
+                            Gold = reader.GetInt32(14),
+                            Conditions = SplitConditions(reader.GetString(15)),
+                            Notes = reader.GetString(16),
+                            UpdateTime = reader.GetInt64(17),
+                            HitDiceSpent = reader.GetInt32(18),
+                            Copper = reader.GetInt32(19),
+                            Silver = reader.GetInt32(20),
+                            Electrum = reader.GetInt32(21),
+                            Platinum = reader.GetInt32(22),
+                            Proficiencies = reader.IsDBNull(23) ? null : SplitConditions(reader.GetString(23)),
+                        };
                 }
-                return new CharacterSheetModel
+                using (SqlCommand cmd = new SqlCommand(HitDieSql, conn))
                 {
-                    CharacterId = characterId,
-                    Exists = true,
-                    ClassName = reader.GetString(0),
-                    Race = reader.GetString(1),
-                    Level = reader.GetInt32(2),
-                    MaxHp = reader.GetInt32(3),
-                    CurrentHp = reader.GetInt32(4),
-                    TempHp = reader.GetInt32(5),
-                    ArmorClass = reader.GetInt32(6),
-                    Speed = reader.GetInt32(7),
-                    Strength = reader.GetInt32(8),
-                    Dexterity = reader.GetInt32(9),
-                    Constitution = reader.GetInt32(10),
-                    Intelligence = reader.GetInt32(11),
-                    Wisdom = reader.GetInt32(12),
-                    Charisma = reader.GetInt32(13),
-                    Gold = reader.GetInt32(14),
-                    Conditions = SplitConditions(reader.GetString(15)),
-                    Notes = reader.GetString(16),
-                    UpdateTime = reader.GetInt64(17)
-                };
+                    cmd.Parameters.Add("@characterId", SqlDbType.Int).Value = characterId;
+                    cmd.Parameters.Add("@className", SqlDbType.NVarChar).Value = sheet.ClassName ?? "";
+                    sheet.HitDie = Convert.ToInt32(cmd.ExecuteScalar());
+                }
+                return sheet;
             }
             catch (Exception ex)
             {
@@ -70,14 +94,18 @@ BEGIN
         ClassName = @className, Race = @race, Level = @level, MaxHp = @maxHp, CurrentHp = @currentHp, TempHp = @tempHp,
         ArmorClass = @armorClass, Speed = @speed, Strength = @str, Dexterity = @dex, Constitution = @con,
         Intelligence = @int, Wisdom = @wis, Charisma = @cha, Gold = @gold, Conditions = @conditions, Notes = @notes,
-        UpdateTime = @updateTime
+        UpdateTime = @updateTime, HitDiceSpent = ISNULL(@hitDiceSpent, HitDiceSpent), Copper = ISNULL(@cp, Copper),
+        Silver = ISNULL(@sp, Silver), Electrum = ISNULL(@ep, Electrum), Platinum = ISNULL(@pp, Platinum),
+        Proficiencies = CASE WHEN @profSent = 1 THEN @proficiencies ELSE Proficiencies END
     WHERE CharacterId = @characterId;
 
     IF @@ROWCOUNT = 0
         INSERT INTO DndDb.dbo.CharacterSheet (CharacterId, ClassName, Race, Level, MaxHp, CurrentHp, TempHp, ArmorClass, Speed,
-            Strength, Dexterity, Constitution, Intelligence, Wisdom, Charisma, Gold, Conditions, Notes, UpdateTime)
+            Strength, Dexterity, Constitution, Intelligence, Wisdom, Charisma, Gold, Conditions, Notes, UpdateTime,
+            HitDiceSpent, Copper, Silver, Electrum, Platinum, Proficiencies)
         VALUES (@characterId, @className, @race, @level, @maxHp, @currentHp, @tempHp, @armorClass, @speed,
-            @str, @dex, @con, @int, @wis, @cha, @gold, @conditions, @notes, @updateTime);
+            @str, @dex, @con, @int, @wis, @cha, @gold, @conditions, @notes, @updateTime,
+            ISNULL(@hitDiceSpent, 0), ISNULL(@cp, 0), ISNULL(@sp, 0), ISNULL(@ep, 0), ISNULL(@pp, 0), @proficiencies);
 
     UPDATE DndDb.dbo.PlayerCharacterName SET UpdateTime = @updateTime WHERE Id = @characterId;
     SELECT 1;
@@ -109,6 +137,13 @@ COMMIT;";
                 p.Add("@conditions", SqlDbType.VarChar).Value = JoinConditions(r.Conditions);
                 p.Add("@notes", SqlDbType.VarChar).Value = r.Notes ?? "";
                 p.Add("@updateTime", SqlDbType.BigInt).Value = r.UpdateTime;
+                p.Add("@hitDiceSpent", SqlDbType.Int).Value = (object?)r.HitDiceSpent ?? DBNull.Value;
+                p.Add("@cp", SqlDbType.Int).Value = (object?)r.Copper ?? DBNull.Value;
+                p.Add("@sp", SqlDbType.Int).Value = (object?)r.Silver ?? DBNull.Value;
+                p.Add("@ep", SqlDbType.Int).Value = (object?)r.Electrum ?? DBNull.Value;
+                p.Add("@pp", SqlDbType.Int).Value = (object?)r.Platinum ?? DBNull.Value;
+                p.Add("@proficiencies", SqlDbType.VarChar).Value = r.Proficiencies == null ? DBNull.Value : JoinConditions(r.Proficiencies);
+                p.Add("@profSent", SqlDbType.Bit).Value = r.Proficiencies != null;
                 var result = cmd.ExecuteScalar();
                 return result != null && result != DBNull.Value;
             }

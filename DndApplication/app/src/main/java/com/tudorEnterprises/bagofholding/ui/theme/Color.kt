@@ -53,6 +53,10 @@ object AppColors {
     val Violet = Color(0xFF7B3FA0)        // "Arcane Violet"
 
     // Stat blocks: dark ink on parchment, and the light toast with an Undo button
+    // Coins on the character sheet
+    val Copper = Color(0xFFE3A27A)
+    val Silver = Color(0xFFD6D6DE)
+
     val Parchment = Color(0xFFEFE3C8)
     val Ink = Color(0xFF2A1A2E)
     val InkRed = Color(0xFF6A1F1A)
