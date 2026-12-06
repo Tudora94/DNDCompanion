@@ -405,8 +405,15 @@ private fun DashedAdd(text: String, onClick: () -> Unit) {
 /** Edit character: the canvas's fields, plus the ones the app still needs a place for. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun EditCharacterSheet(sheet: CharacterSheet, buildProfs: Set<String>?, onDismiss: () -> Unit, onSave: (CharacterSheet) -> Unit) {
+internal fun EditCharacterSheet(
+    sheet: CharacterSheet,
+    buildProfs: Set<String>?,
+    onDismiss: () -> Unit,
+    onSave: (CharacterSheet) -> Unit,
+    onDelete: (() -> Unit)? = null,
+) {
     var d by remember { mutableStateOf(sheet) }
+    var confirmDelete by remember { mutableStateOf(false) }
     // Proficiencies are only saved once changed, so a wizard-made character keeps following its build.
     var profs by remember { mutableStateOf(SheetLogic.effective(sheet, buildProfs)) }
     var profsTouched by remember { mutableStateOf(false) }
@@ -487,6 +494,23 @@ internal fun EditCharacterSheet(sheet: CharacterSheet, buildProfs: Set<String>?,
         GoldAction("Save changes", onClick = {
             onSave(if (profsTouched) d.copy(proficiencies = profs.sorted()) else d)
         })
+        if (onDelete != null) {
+            if (confirmDelete) {
+                Text("Delete this character for good? Their sheet and items go too.", fontSize = 14.sp, color = AppColors.DangerText)
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    OutlineAction("Keep", { confirmDelete = false }, Modifier.weight(1f))
+                    OutlineAction(
+                        "Delete", onDelete, Modifier.weight(1f),
+                        color = AppColors.DangerText, border = AppColors.Danger,
+                    )
+                }
+            } else {
+                OutlineAction(
+                    "Delete character", { confirmDelete = true }, Modifier.fillMaxWidth(),
+                    color = AppColors.DangerText, border = AppColors.Danger,
+                )
+            }
+        }
     }
 }
 

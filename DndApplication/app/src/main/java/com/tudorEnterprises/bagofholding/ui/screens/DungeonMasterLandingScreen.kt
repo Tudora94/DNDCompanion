@@ -93,7 +93,7 @@ fun DMLandingScreen(navController: NavController) {
                     .padding(innerPadding)
                     .fillMaxSize(),
             ) {
-                ScreenHeader("Your campaigns", modifier = Modifier.padding(horizontal = 16.dp), actions = { SettingsButton(onClick = { navController.navigate(Screen.Settings.route) }) })
+                ScreenHeader("Your campaigns", modifier = Modifier.padding(horizontal = 16.dp), onBack = { navController.navigateUp() }, actions = { SettingsButton(onClick = { navController.navigate(Screen.Settings.route) }) })
                 LazyColumn(
                     modifier = Modifier
                         .weight(1f)
