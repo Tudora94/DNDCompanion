@@ -107,14 +107,15 @@ for s in "${suites[@]}"; do
   fi
 done
 [[ -n "${KEEP_RUNNING:-}" ]] && echo "API still running on :$PORT (pid $API_PID)"
+# Every caught database failure is logged (#197). Show any here, before a failure exits, since they're
+# usually the reason a check failed.
+if grep -q "\[ERR\]" "$WORK"/logs/api-*.log; then
+  echo "Errors the API logged during the run (a clean run has none; they often explain a failed check):"
+  grep -h -A2 "\[ERR\]" "$WORK"/logs/api-*.log | cut -c1-300 | head -40 | sed 's/^/   /'
+fi
 if [[ ${#failed[@]} -gt 0 ]]; then echo "Failed: ${failed[*]}"; exit 1; fi
 # The log file has the startup line and one line per request (#197).
 grep -Eq "API starting. SQL server: \"?localhost" "$WORK"/logs/api-*.log && grep -q "Request finished" "$WORK"/logs/api-*.log \
   || { echo "The API's log file is missing or incomplete" >&2; exit 1; }
 echo "Log file written: startup and requests."
-# Every caught database failure is logged (#197). A clean run has none, so show any that happened.
-if grep -q "\[ERR\]" "$WORK"/logs/api-*.log; then
-  echo "Errors the API logged during the run (see why above if a suite failed):"
-  grep -h -A2 "\[ERR\]" "$WORK"/logs/api-*.log | cut -c1-300 | head -40 | sed 's/^/   /'
-fi
 echo "All suites passed."

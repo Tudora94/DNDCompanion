@@ -121,10 +121,13 @@ check("a quick +1 after a knockout joins the hit and removes the 0 HP line", ev[
 # simultaneous taps from DM and player don't lose updates
 time.sleep(3.2)
 before = next(x for x in live(dm_id, dm)[1]["attendees"] if x["name"] == "Svalbard")["currentHp"]
-ts = [threading.Thread(target=hp, args=(dm, dm_id, sv, -1)) for _ in range(5)] + [threading.Thread(target=hp, args=(a, a_id, sv, -1)) for _ in range(5)]
+taps = []  # (status, response) of each tap, so a lost one shows why
+tap = lambda tok, uid: taps.append(hp(tok, uid, sv, -1))
+ts = [threading.Thread(target=tap, args=(dm, dm_id)) for _ in range(5)] + [threading.Thread(target=tap, args=(a, a_id)) for _ in range(5)]
 [t.start() for t in ts]; [t.join() for t in ts]
 after = next(x for x in live(dm_id, dm)[1]["attendees"] if x["name"] == "Svalbard")["currentHp"]
-check("10 simultaneous taps from DM and player all count", before - after == 10, f"{before} -> {after}")
+refused = [(st, r) for st, r in taps if st != 200 or not (isinstance(r, dict) and r.get("success"))]
+check("10 simultaneous taps from DM and player all count", before - after == 10, f"{before} -> {after}; refused taps: {refused}")
 
 # --- conditions ---
 cond = lambda tok, uid, ch, c, on: act("SetCondition", tok, {"UserId": uid, "SessionId": sid, "CharacterId": ch, "Condition": c, "On": on})
