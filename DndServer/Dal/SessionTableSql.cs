@@ -54,63 +54,73 @@ JOIN DndDb.dbo.PlayerCharacterName AS P ON A.CharacterId = P.Id WHERE A.SessionI
         public string? DeathSave(DeathSaveRequest req)
         {
             if (req.Roll < 1 || req.Roll > 20) return "A death save is a d20 roll, 1 to 20";
-            try
+            for (var attempt = 1; ; attempt++)
             {
-                using var conn = Open();
-                using var tx = conn.BeginTransaction();
-                if (!AttendingLive(conn, tx, req.SessionId, req.CharacterId)) return "That character isn't in this live session";
-                EnsureSheet(conn, tx, req.CharacterId);
-                string name; int hp, max, temp, successes, failures;
-                using (var cmd = new SqlCommand(@"SELECT P.CharacterName, S.CurrentHp, S.MaxHp, S.TempHp, A.DeathSuccesses, A.DeathFailures
+                try
+                {
+                    using var conn = Open();
+                    using var tx = conn.BeginTransaction();
+                    LastUndoEventId = null; LastUndoText = null; // nothing offered by an attempt that was rolled back
+                    // Lock the sheet row first: a tap that has to wait then holds no other locks, so concurrent taps
+                    // queue up instead of deadlocking (#199). A non-attending character's new sheet is rolled back.
+                    EnsureSheet(conn, tx, req.CharacterId);
+                    if (!AttendingLive(conn, tx, req.SessionId, req.CharacterId)) return "That character isn't in this live session";
+                    string name; int hp, max, temp, successes, failures;
+                    using (var cmd = new SqlCommand(@"SELECT P.CharacterName, S.CurrentHp, S.MaxHp, S.TempHp, A.DeathSuccesses, A.DeathFailures
 FROM DndDb.dbo.CharacterSheet AS S WITH (UPDLOCK, HOLDLOCK)
 JOIN DndDb.dbo.PlayerCharacterName AS P ON S.CharacterId = P.Id
 JOIN DndDb.dbo.SessionAttendee AS A WITH (UPDLOCK) ON A.CharacterId = P.Id AND A.SessionId = @s
 WHERE S.CharacterId = @c", conn, tx))
-                {
-                    cmd.Parameters.Add("@s", SqlDbType.Int).Value = req.SessionId;
-                    cmd.Parameters.Add("@c", SqlDbType.Int).Value = req.CharacterId;
-                    using var r = cmd.ExecuteReader();
-                    r.Read();
-                    name = r.GetString(0); hp = r.GetInt32(1); max = r.GetInt32(2); temp = r.GetInt32(3); successes = r.GetByte(4); failures = r.GetByte(5);
-                }
-                if (hp > 0) return $"{name} isn't down";
-                if (successes >= 3) return $"{name} is already stable";
-                if (failures >= 3) return $"{name} has died";
-                var now = NowMs();
-                string text;
-                if (req.Roll == 20)
-                {
-                    SaveHp(conn, tx, req.CharacterId, 1, temp);
-                    ResetDeathSaves(conn, tx, req.SessionId, req.CharacterId);
-                    text = $"{name} rolled a natural 20 on a death save and is back up with 1 HP!";
-                }
-                else
-                {
-                    if (req.Roll == 1) failures = Math.Min(3, failures + 2);
-                    else if (req.Roll >= 10) successes++;
-                    else failures++;
-                    using (var cmd = new SqlCommand("UPDATE DndDb.dbo.SessionAttendee SET DeathSuccesses = @ds, DeathFailures = @df WHERE SessionId = @s AND CharacterId = @c", conn, tx))
                     {
-                        cmd.Parameters.Add("@ds", SqlDbType.TinyInt).Value = successes;
-                        cmd.Parameters.Add("@df", SqlDbType.TinyInt).Value = failures;
                         cmd.Parameters.Add("@s", SqlDbType.Int).Value = req.SessionId;
                         cmd.Parameters.Add("@c", SqlDbType.Int).Value = req.CharacterId;
-                        cmd.ExecuteNonQuery();
+                        using var r = cmd.ExecuteReader();
+                        r.Read();
+                        name = r.GetString(0); hp = r.GetInt32(1); max = r.GetInt32(2); temp = r.GetInt32(3); successes = r.GetByte(4); failures = r.GetByte(5);
                     }
-                    text = failures >= 3 ? $"{name} failed their third death save and has died."
-                        : successes >= 3 ? $"{name} made their third death save and is stable."
-                        : $"{name} rolled {req.Roll} on a death save: {(req.Roll == 1 ? "two failures" : req.Roll >= 10 ? "a success" : "a failure")} ({successes} of 3 successes, {failures} of 3 failures).";
+                    if (hp > 0) return $"{name} isn't down";
+                    if (successes >= 3) return $"{name} is already stable";
+                    if (failures >= 3) return $"{name} has died";
+                    var now = NowMs();
+                    string text;
+                    if (req.Roll == 20)
+                    {
+                        SaveHp(conn, tx, req.CharacterId, 1, temp);
+                        ResetDeathSaves(conn, tx, req.SessionId, req.CharacterId);
+                        text = $"{name} rolled a natural 20 on a death save and is back up with 1 HP!";
+                    }
+                    else
+                    {
+                        if (req.Roll == 1) failures = Math.Min(3, failures + 2);
+                        else if (req.Roll >= 10) successes++;
+                        else failures++;
+                        using (var cmd = new SqlCommand("UPDATE DndDb.dbo.SessionAttendee SET DeathSuccesses = @ds, DeathFailures = @df WHERE SessionId = @s AND CharacterId = @c", conn, tx))
+                        {
+                            cmd.Parameters.Add("@ds", SqlDbType.TinyInt).Value = successes;
+                            cmd.Parameters.Add("@df", SqlDbType.TinyInt).Value = failures;
+                            cmd.Parameters.Add("@s", SqlDbType.Int).Value = req.SessionId;
+                            cmd.Parameters.Add("@c", SqlDbType.Int).Value = req.CharacterId;
+                            cmd.ExecuteNonQuery();
+                        }
+                        text = failures >= 3 ? $"{name} failed their third death save and has died."
+                            : successes >= 3 ? $"{name} made their third death save and is stable."
+                            : $"{name} rolled {req.Roll} on a death save: {(req.Roll == 1 ? "two failures" : req.Roll >= 10 ? "a success" : "a failure")} ({successes} of 3 successes, {failures} of 3 failures).";
+                    }
+                    var outcome = req.Roll == 20 || successes >= 3 || failures >= 3;
+                    AddEvent(conn, tx, req.SessionId, SessionEventKind.Down, req.CharacterId, req.UserId, null, text, outcome, now);
+                    Touch(conn, tx, req.SessionId, now);
+                    tx.Commit();
+                    return null;
                 }
-                var outcome = req.Roll == 20 || successes >= 3 || failures >= 3;
-                AddEvent(conn, tx, req.SessionId, SessionEventKind.Down, req.CharacterId, req.UserId, null, text, outcome, now);
-                Touch(conn, tx, req.SessionId, now);
-                tx.Commit();
-                return null;
-            }
-            catch (Exception ex)
-            {
-                DbSettings.LogFailure(ex);
-                return "Couldn't record the death save";
+                catch (Exception ex) when (DbSettings.IsDeadlock(ex) && attempt < DbSettings.DeadlockAttempts)
+                {
+                    DbSettings.BeforeDeadlockRetry(ex, attempt);
+                }
+                catch (Exception ex)
+                {
+                    DbSettings.LogFailure(ex);
+                    return "Couldn't record the death save";
+                }
             }
         }
 
