@@ -1,0 +1,56 @@
+{
+ "success": true,
+ "message": "npcs",
+ "npcs": [
+  {
+   "id": 2,
+   "campaignId": 3,
+   "campaignName": "Crypt of the Ashen Saint",
+   "name": "Brother Caddoc",
+   "shownName": null,
+   "nameRevealed": true,
+   "role": "Acolyte of the Ashen Saint",
+   "location": "The crypt",
+   "faction": "",
+   "status": 1,
+   "attitude": 2,
+   "statMonsterId": null,
+   "statMonsterName": null,
+   "maxHp": 27,
+   "currentHp": 27,
+   "armorClass": 14,
+   "initiativeBonus": 0,
+   "description": "",
+   "notes": "",
+   "introduced": false,
+   "sections": [],
+   "usedIn": [
+    "The lower vault"
+   ]
+  },
+  {
+   "id": 1,
+   "campaignId": 3,
+   "campaignName": "Crypt of the Ashen Saint",
+   "name": "Mother Ysolde",
+   "shownName": null,
+   "nameRevealed": true,
+   "role": "Innkeeper",
+   "location": "The Gilded Stag",
+   "faction": "",
+   "status": 1,
+   "attitude": 1,
+   "statMonsterId": null,
+   "statMonsterName": null,
+   "maxHp": 9,
+   "currentHp": 9,
+   "armorClass": 10,
+   "initiativeBonus": 0,
+   "description": "Warm, sharp-eyed, and owed money by half the town.",
+   "notes": "",
+   "introduced": true,
+   "sections": [],
+   "usedIn": []
+  }
+ ]
+}
