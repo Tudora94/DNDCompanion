@@ -8,7 +8,7 @@ CREATE OR ALTER PROCEDURE AddNewPlayer
 AS
 BEGIN
 
-INSERT INTO PlayerCharacterName
+INSERT INTO PlayerCharacterName (UserId, CampaignId, CharacterName, UpdateTime)
 VALUES
 (
 @userId,

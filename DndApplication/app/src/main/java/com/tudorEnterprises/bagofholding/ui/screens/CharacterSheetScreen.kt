@@ -22,12 +22,14 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
 import com.tudorEnterprises.bagofholding.constants.Screen
 import com.tudorEnterprises.bagofholding.constants.UserRole
+import com.tudorEnterprises.bagofholding.constants.levelUpRoute
 import com.tudorEnterprises.bagofholding.dataModels.CharacterSheet
 import com.tudorEnterprises.bagofholding.dataStorage.CharacterSqlActivity
 import com.tudorEnterprises.bagofholding.dataStorage.InventorySqlActivity
 import com.tudorEnterprises.bagofholding.dataStorage.tables.details
 import com.tudorEnterprises.bagofholding.networking.CharacterHttp
 import com.tudorEnterprises.bagofholding.objects.CharacterMath
+import com.tudorEnterprises.bagofholding.objects.PlayerContext
 import com.tudorEnterprises.bagofholding.objects.PlayerTab
 import com.tudorEnterprises.bagofholding.objects.SheetLogic
 import com.tudorEnterprises.bagofholding.services.GenericRefreshService
@@ -147,6 +149,8 @@ fun CharacterSheetScreen(
                         }
                     },
                     onAddNote = { openSheet = SheetPopup.Note },
+                    onLevelUp = { navController.navigate(levelUpRoute(characterId, characterName)) }
+                        .takeIf { canEdit && sheet.exists && sheet.levelUpPending },
                 )
             }
         }
@@ -157,6 +161,20 @@ fun CharacterSheetScreen(
                 buildProfs = buildProfs,
                 onDismiss = { openSheet = null },
                 onSave = { save(it) { openSheet = null } },
+                onDelete = {
+                    scope.launch {
+                        if (CharacterHttp(context).deleteCharacter(characterId)) {
+                            characterSql.deleteCharacterById(characterId)
+                            PlayerContext.clear()
+                            openSheet = null
+                            navController.popBackStack(Screen.PlayerLanding.route, inclusive = false)
+                        } else {
+                            openSheet = null
+                            message = "Couldn't delete the character. Check your connection and try again."
+                        }
+                    }
+                    Unit
+                }.takeIf { canEdit },
             )
             SheetPopup.ShortRest -> ShortRestSheet(
                 sheet = sheet,

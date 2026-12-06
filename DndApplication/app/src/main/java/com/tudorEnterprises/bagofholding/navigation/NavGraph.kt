@@ -14,13 +14,14 @@ import com.tudorEnterprises.bagofholding.ui.screens.DMLandingScreen
 import com.tudorEnterprises.bagofholding.ui.screens.DmOrPlayerScreen
 import com.tudorEnterprises.bagofholding.ui.screens.GetCampaignBaseScreen
 import com.tudorEnterprises.bagofholding.ui.screens.CampaignJournalScreen
+import com.tudorEnterprises.bagofholding.ui.screens.CampaignNpcsScreen
+import com.tudorEnterprises.bagofholding.ui.screens.SessionRecapScreen
 import com.tudorEnterprises.bagofholding.ui.screens.LiveSessionDmScreen
 import com.tudorEnterprises.bagofholding.ui.screens.LiveSessionPlayerScreen
 import com.tudorEnterprises.bagofholding.ui.screens.PlayerCombatScreen
 import com.tudorEnterprises.bagofholding.ui.screens.DiceScreen
 import com.tudorEnterprises.bagofholding.ui.screens.PreparedEncountersScreen
 import com.tudorEnterprises.bagofholding.ui.screens.CharacterSheetScreen
-import com.tudorEnterprises.bagofholding.ui.screens.GetCharacterBaseScreen
 import com.tudorEnterprises.bagofholding.ui.screens.LoginScreen
 import com.tudorEnterprises.bagofholding.ui.screens.PlayerLandingScreen
 import com.tudorEnterprises.bagofholding.ui.screens.SettingsScreen
@@ -63,12 +64,6 @@ fun NavigationController() {
             backStackEntry ->
             val campaignId = backStackEntry.arguments?.getInt("campaignId") ?: 0
             GetCampaignBaseScreen(navController = navController, campaignId = campaignId)
-        }
-        composable(route = Screen.Character.route + "/{characterId}",
-            arguments = listOf(navArgument("characterId") {type = NavType.IntType })) {
-            backStackEntry ->
-            val characterId = backStackEntry.arguments?.getInt("characterId") ?: 0
-            GetCharacterBaseScreen(navController = navController, characterId = characterId)
         }
         composable(route = Screen.LiveSessionDm.route + "/{campaignId}",
             arguments = listOf(navArgument("campaignId") { type = NavType.IntType })) { backStackEntry ->
@@ -129,6 +124,24 @@ fun NavigationController() {
                 defaultCampaignId = backStackEntry.arguments?.getInt("campaignId") ?: 0,
             )
         }
+        composable(route = Screen.CampaignNpcs.route + "/{campaignId}?name={name}",
+            arguments = listOf(
+                navArgument("campaignId") { type = NavType.IntType },
+                navArgument("name") { type = NavType.StringType; defaultValue = "" }
+            )) { backStackEntry ->
+            CampaignNpcsScreen(
+                navController = navController,
+                campaignId = backStackEntry.arguments?.getInt("campaignId") ?: 0,
+                campaignName = backStackEntry.arguments?.getString("name") ?: ""
+            )
+        }
+        composable(route = Screen.SessionRecap.route + "/{sessionId}",
+            arguments = listOf(navArgument("sessionId") { type = NavType.IntType })) { backStackEntry ->
+            SessionRecapScreen(
+                navController = navController,
+                sessionId = backStackEntry.arguments?.getInt("sessionId") ?: 0,
+            )
+        }
         composable(route = Screen.CampaignJournal.route + "/{campaignId}?name={name}",
             arguments = listOf(
                 navArgument("campaignId") { type = NavType.IntType },
@@ -138,6 +151,17 @@ fun NavigationController() {
                 navController = navController,
                 campaignId = backStackEntry.arguments?.getInt("campaignId") ?: 0,
                 campaignName = backStackEntry.arguments?.getString("name") ?: ""
+            )
+        }
+        composable(route = Screen.LevelUp.route + "/{characterId}?name={name}",
+            arguments = listOf(
+                navArgument("characterId") { type = NavType.IntType },
+                navArgument("name") { type = NavType.StringType; defaultValue = "" }
+            )) { backStackEntry ->
+            com.tudorEnterprises.bagofholding.ui.screens.LevelUpScreen(
+                navController = navController,
+                characterId = backStackEntry.arguments?.getInt("characterId") ?: 0,
+                characterName = backStackEntry.arguments?.getString("name") ?: "",
             )
         }
         composable(route = Screen.CharacterSheet.route + "/{characterId}/{canEdit}?name={name}",

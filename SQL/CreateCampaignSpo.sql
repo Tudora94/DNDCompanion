@@ -11,7 +11,7 @@ BEGIN
 	DECLARE @userId INT = (SELECT Id FROM DndDb.dbo.Users WHERE username = @username)
 	DECLARE @id INT
 
-	INSERT INTO DndDb.dbo.CampaignName VALUES (@userId, @campaignName, @updateTime)
+	INSERT INTO DndDb.dbo.CampaignName (UserId, CampaignName, UpdateTime) VALUES (@userId, @campaignName, @updateTime)
 
 	SET @id = (SELECT Id FROM DndDb.dbo.CampaignName WHERE UserId =@userId AND CampaignName = @campaignName)
 

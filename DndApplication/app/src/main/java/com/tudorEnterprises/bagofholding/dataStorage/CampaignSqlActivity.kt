@@ -42,7 +42,7 @@ class CampaignSqlActivity(context: Context) {
     }
 
     suspend fun upsertCampaign(campaignData: CreateCampaignResponse) {
-        db.campaignDao.upsertCampaign(CampaignNameData(campaignName = campaignData.name, syncCampaignId = campaignData.campaignId, userId = loggedInUser.toInt(), updateTime = campaignData.updateTime))
+        db.campaignDao.upsertCampaign(CampaignNameData(campaignName = campaignData.name, syncCampaignId = campaignData.campaignId, userId = loggedInUser.toInt(), updateTime = campaignData.updateTime, archived = campaignData.archived))
     }
 
     suspend fun deleteCampaignById(campaignId: Int) {

@@ -48,7 +48,7 @@ ALTER ROLE [db_owner] ADD MEMBER [DnDLogin];
 GO
 
 -- ----------------------------------------------------------------------------------------------
--- 1/20: SQL/CreateUserTables.sql
+-- 1/23: SQL/CreateUserTables.sql
 -- ----------------------------------------------------------------------------------------------
 PRINT 'Running CreateUserTables.sql';
 GO
@@ -86,7 +86,7 @@ END
 GO
 
 -- ----------------------------------------------------------------------------------------------
--- 2/20: SQL/CreateCampaignTables.sql
+-- 2/23: SQL/CreateCampaignTables.sql
 -- ----------------------------------------------------------------------------------------------
 PRINT 'Running CreateCampaignTables.sql';
 GO
@@ -143,7 +143,7 @@ END;
 GO
 
 -- ----------------------------------------------------------------------------------------------
--- 3/20: SQL/CreatePlayerTables.sql
+-- 3/23: SQL/CreatePlayerTables.sql
 -- ----------------------------------------------------------------------------------------------
 PRINT 'Running CreatePlayerTables.sql';
 GO
@@ -164,7 +164,7 @@ END;
 GO
 
 -- ----------------------------------------------------------------------------------------------
--- 4/20: SQL/CreateInventoryTables.sql
+-- 4/23: SQL/CreateInventoryTables.sql
 -- ----------------------------------------------------------------------------------------------
 PRINT 'Running CreateInventoryTables.sql';
 GO
@@ -189,7 +189,7 @@ END;
 GO
 
 -- ----------------------------------------------------------------------------------------------
--- 5/20: SQL/CreateCampaignSpo.sql
+-- 5/23: SQL/CreateCampaignSpo.sql
 -- ----------------------------------------------------------------------------------------------
 PRINT 'Running CreateCampaignSpo.sql';
 GO
@@ -208,7 +208,7 @@ BEGIN
 	DECLARE @userId INT = (SELECT Id FROM DndDb.dbo.Users WHERE username = @username)
 	DECLARE @id INT
 
-	INSERT INTO DndDb.dbo.CampaignName VALUES (@userId, @campaignName, @updateTime)
+	INSERT INTO DndDb.dbo.CampaignName (UserId, CampaignName, UpdateTime) VALUES (@userId, @campaignName, @updateTime)
 
 	SET @id = (SELECT Id FROM DndDb.dbo.CampaignName WHERE UserId =@userId AND CampaignName = @campaignName)
 
@@ -220,7 +220,7 @@ END
 GO
 
 -- ----------------------------------------------------------------------------------------------
--- 6/20: SQL/AddPlayerNameSpo.sql
+-- 6/23: SQL/AddPlayerNameSpo.sql
 -- ----------------------------------------------------------------------------------------------
 PRINT 'Running AddPlayerNameSpo.sql';
 GO
@@ -236,7 +236,7 @@ CREATE OR ALTER PROCEDURE AddNewPlayer
 AS
 BEGIN
 
-INSERT INTO PlayerCharacterName
+INSERT INTO PlayerCharacterName (UserId, CampaignId, CharacterName, UpdateTime)
 VALUES
 (
 @userId,
@@ -249,7 +249,7 @@ END
 GO
 
 -- ----------------------------------------------------------------------------------------------
--- 7/20: SQL/SetCampaignAttributesSpo.sql
+-- 7/23: SQL/SetCampaignAttributesSpo.sql
 -- ----------------------------------------------------------------------------------------------
 PRINT 'Running SetCampaignAttributesSpo.sql';
 GO
@@ -295,7 +295,7 @@ END
 GO
 
 -- ----------------------------------------------------------------------------------------------
--- 8/20: SQL/AddPlayerToCampaignSpo.sql
+-- 8/23: SQL/AddPlayerToCampaignSpo.sql
 -- ----------------------------------------------------------------------------------------------
 PRINT 'Running AddPlayerToCampaignSpo.sql';
 GO
@@ -332,7 +332,7 @@ END;
 GO
 
 -- ----------------------------------------------------------------------------------------------
--- 9/20: SQL/CreateInventorySectionTables.sql
+-- 9/23: SQL/CreateInventorySectionTables.sql
 -- ----------------------------------------------------------------------------------------------
 PRINT 'Running CreateInventorySectionTables.sql';
 GO
@@ -364,7 +364,7 @@ END;
 GO
 
 -- ----------------------------------------------------------------------------------------------
--- 10/20: SQL/CreateCharacterSheetTables.sql
+-- 10/23: SQL/CreateCharacterSheetTables.sql
 -- ----------------------------------------------------------------------------------------------
 PRINT 'Running CreateCharacterSheetTables.sql';
 GO
@@ -403,7 +403,7 @@ END;
 GO
 
 -- ----------------------------------------------------------------------------------------------
--- 11/20: SQL/CreateCampaignJournalTables.sql
+-- 11/23: SQL/CreateCampaignJournalTables.sql
 -- ----------------------------------------------------------------------------------------------
 PRINT 'Running CreateCampaignJournalTables.sql';
 GO
@@ -433,7 +433,7 @@ END;
 GO
 
 -- ----------------------------------------------------------------------------------------------
--- 12/20: SQL/CreateSessionTables.sql
+-- 12/23: SQL/CreateSessionTables.sql
 -- ----------------------------------------------------------------------------------------------
 PRINT 'Running CreateSessionTables.sql';
 GO
@@ -505,7 +505,7 @@ END;
 GO
 
 -- ----------------------------------------------------------------------------------------------
--- 13/20: SQL/CreateEncounterTables.sql
+-- 13/23: SQL/CreateEncounterTables.sql
 -- ----------------------------------------------------------------------------------------------
 PRINT 'Running CreateEncounterTables.sql';
 GO
@@ -564,7 +564,7 @@ END;
 GO
 
 -- ----------------------------------------------------------------------------------------------
--- 14/20: SQL/CreatePreparedEncounterTables.sql
+-- 14/23: SQL/CreatePreparedEncounterTables.sql
 -- ----------------------------------------------------------------------------------------------
 PRINT 'Running CreatePreparedEncounterTables.sql';
 GO
@@ -617,7 +617,7 @@ END;
 GO
 
 -- ----------------------------------------------------------------------------------------------
--- 15/20: SQL/CreateRulesTables.sql
+-- 15/23: SQL/CreateRulesTables.sql
 -- ----------------------------------------------------------------------------------------------
 PRINT 'Running CreateRulesTables.sql';
 GO
@@ -649,7 +649,7 @@ END;
 GO
 
 -- ----------------------------------------------------------------------------------------------
--- 16/20: SQL/SeedSrd521Level1Rules.sql
+-- 16/23: SQL/SeedSrd521Level1Rules.sql
 -- ----------------------------------------------------------------------------------------------
 PRINT 'Running SeedSrd521Level1Rules.sql';
 GO
@@ -841,7 +841,7 @@ GO
 GO
 
 -- ----------------------------------------------------------------------------------------------
--- 17/20: SQL/CreateCharacterBuildTables.sql
+-- 17/23: SQL/CreateCharacterBuildTables.sql
 -- ----------------------------------------------------------------------------------------------
 PRINT 'Running CreateCharacterBuildTables.sql';
 GO
@@ -870,7 +870,7 @@ END;
 GO
 
 -- ----------------------------------------------------------------------------------------------
--- 18/20: SQL/AddItemDetailsAndLibrary.sql
+-- 18/23: SQL/AddItemDetailsAndLibrary.sql
 -- ----------------------------------------------------------------------------------------------
 PRINT 'Running AddItemDetailsAndLibrary.sql';
 GO
@@ -926,7 +926,7 @@ IF COL_LENGTH('DndDb.dbo.Inventory', 'LibraryItemId') IS NULL
 GO
 
 -- ----------------------------------------------------------------------------------------------
--- 19/20: SQL/CreateNpcAndMonsterTables.sql
+-- 19/23: SQL/CreateNpcAndMonsterTables.sql
 -- ----------------------------------------------------------------------------------------------
 PRINT 'Running CreateNpcAndMonsterTables.sql';
 GO
@@ -1026,7 +1026,7 @@ IF COL_LENGTH('DndDb.dbo.Combatant', 'MonsterId') IS NULL
 GO
 
 -- ----------------------------------------------------------------------------------------------
--- 20/20: SQL/CreateLiveTableTables.sql
+-- 20/23: SQL/CreateLiveTableTables.sql
 -- ----------------------------------------------------------------------------------------------
 PRINT 'Running CreateLiveTableTables.sql';
 GO
@@ -1117,6 +1117,131 @@ CampaignId int NOT NULL primary key foreign key references CampaignName(Id),
 Gold int NOT NULL DEFAULT 0
 )
 END;
+GO
+
+-- ----------------------------------------------------------------------------------------------
+-- 21/23: SQL/AddCharacterSheetDetails.sql
+-- ----------------------------------------------------------------------------------------------
+PRINT 'Running AddCharacterSheetDetails.sql';
+GO
+USE [DndDb];
+GO
+USE DndDb
+
+-- #185 Character sheet: Hit Dice, the other coins, and proficiencies.
+-- Re-runnable: every column is added only if it's missing.
+
+-- Hit Dice spent on short rests; a long rest gives them all back.
+IF COL_LENGTH('DndDb.dbo.CharacterSheet', 'HitDiceSpent') IS NULL
+	ALTER TABLE CharacterSheet ADD HitDiceSpent int NOT NULL DEFAULT 0;
+
+-- Coins other than gold (Gold is already a column).
+IF COL_LENGTH('DndDb.dbo.CharacterSheet', 'Copper') IS NULL
+	ALTER TABLE CharacterSheet ADD Copper int NOT NULL DEFAULT 0;
+IF COL_LENGTH('DndDb.dbo.CharacterSheet', 'Silver') IS NULL
+	ALTER TABLE CharacterSheet ADD Silver int NOT NULL DEFAULT 0;
+IF COL_LENGTH('DndDb.dbo.CharacterSheet', 'Electrum') IS NULL
+	ALTER TABLE CharacterSheet ADD Electrum int NOT NULL DEFAULT 0;
+IF COL_LENGTH('DndDb.dbo.CharacterSheet', 'Platinum') IS NULL
+	ALTER TABLE CharacterSheet ADD Platinum int NOT NULL DEFAULT 0;
+
+-- Proficiencies the player set by hand, comma-separated keys such as "save:wis", "skill:arcana", "expertise:stealth".
+-- NULL means none set: the app uses the ones from the character's build, if it has one.
+IF COL_LENGTH('DndDb.dbo.CharacterSheet', 'Proficiencies') IS NULL
+	ALTER TABLE CharacterSheet ADD Proficiencies varchar(1000) NULL;
+GO
+
+-- ----------------------------------------------------------------------------------------------
+-- 22/23: SQL/AddJournalEntrySession.sql
+-- ----------------------------------------------------------------------------------------------
+PRINT 'Running AddJournalEntrySession.sql';
+GO
+USE [DndDb];
+GO
+USE DndDb
+
+-- #187 Session history: link the GM's recap (and their private notes) to the session it's about, so the campaign
+-- page can list past sessions by title and open each one's recap.
+-- Re-runnable: the column, key and index are added only if they're missing.
+
+-- The session a journal entry recaps. NULL for every other entry, and for recaps saved before this script.
+IF COL_LENGTH('DndDb.dbo.CampaignJournalEntry', 'SessionId') IS NULL
+	ALTER TABLE CampaignJournalEntry ADD SessionId int NULL;
+GO
+
+IF OBJECT_ID('DndDb.dbo.FK_CampaignJournalEntry_Session') IS NULL
+	ALTER TABLE CampaignJournalEntry ADD CONSTRAINT FK_CampaignJournalEntry_Session
+		FOREIGN KEY (SessionId) REFERENCES CampaignSession(Id);
+GO
+
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = 'IX_CampaignJournalEntry_SessionId' AND object_id = OBJECT_ID('DndDb.dbo.CampaignJournalEntry'))
+	CREATE INDEX IX_CampaignJournalEntry_SessionId ON CampaignJournalEntry (SessionId);
+GO
+GO
+
+-- ----------------------------------------------------------------------------------------------
+-- 23/23: SQL/AddCampaignArchiveAndLevelUp.sql
+-- ----------------------------------------------------------------------------------------------
+PRINT 'Running AddCampaignArchiveAndLevelUp.sql';
+GO
+USE [DndDb];
+GO
+USE DndDb
+
+-- #176 sections 8 and 9: archiving a campaign, and levels the GM awards for players to take.
+-- Re-runnable: every column is added only if it's missing.
+
+-- An archived campaign can't start new sessions; everyone can still read its journal and recaps. The GM can restore it.
+IF COL_LENGTH('DndDb.dbo.CampaignName', 'Archived') IS NULL
+	ALTER TABLE CampaignName ADD Archived bit NOT NULL DEFAULT 0;
+
+-- The GM has awarded this character a level that its player hasn't taken yet.
+IF COL_LENGTH('DndDb.dbo.PlayerCharacterName', 'LevelUpPending') IS NULL
+	ALTER TABLE PlayerCharacterName ADD LevelUpPending bit NOT NULL DEFAULT 0;
+GO
+
+-- The two procedures below inserted without naming columns, so the new columns above broke them. These are the same
+-- procedures as CreateCampaignSpo.sql and AddPlayerNameSpo.sql, with the columns named; recreated here so a database
+-- that already has them is fixed by running this script.
+CREATE OR ALTER PROCEDURE CreateCampaign
+	@userName nvarchar(255),
+	@campaignName nvarchar(255),
+	@updateTime BIGINT,
+	@CampaignId INT OUTPUT
+
+AS
+BEGIN
+	DECLARE @userId INT = (SELECT Id FROM DndDb.dbo.Users WHERE username = @username)
+	DECLARE @id INT
+
+	INSERT INTO DndDb.dbo.CampaignName (UserId, CampaignName, UpdateTime) VALUES (@userId, @campaignName, @updateTime)
+
+	SET @id = (SELECT Id FROM DndDb.dbo.CampaignName WHERE UserId =@userId AND CampaignName = @campaignName)
+
+	INSERT INTO DndDb.dbo.CampaignData (CampaignId) VALUES (@id)
+	INSERT INTO DndDb.dbo.CampaignSourceData (CampaignId) VALUES (@id)
+
+	SET @campaignId = @id
+END
+GO
+CREATE OR ALTER PROCEDURE AddNewPlayer
+@name VARCHAR(255),
+@userId INT,
+@updateTime BIGINT,
+@playerId INT OUTPUT
+AS
+BEGIN
+
+INSERT INTO PlayerCharacterName (UserId, CampaignId, CharacterName, UpdateTime)
+VALUES
+(
+@userId,
+NULL,
+@name,
+@updateTime
+)
+SET @playerId = (SELECT Id FROM PlayerCharacterName WHERE UserId = @userId AND updateTime = @updateTime)
+END
 GO
 
 PRINT 'Install finished: DndDb is ready for the API.';

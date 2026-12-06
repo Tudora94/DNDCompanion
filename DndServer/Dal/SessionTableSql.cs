@@ -909,7 +909,7 @@ IF @@ROWCOUNT = 0 INSERT INTO DndDb.dbo.PartyFund (CampaignId, Gold) VALUES (@c,
                 var text = ids.Count == 0 ? $"{req.Gold} gp went into the party fund."
                     : ids.Count == 1 ? $"{names[0]} received {req.Gold - toFund} gp{(toFund > 0 ? $" ({toFund} gp to the party fund)" : "")}."
                     : $"{req.Gold} gp split between {string.Join(", ", names)} ({each} gp each{(left > 0 ? (req.ToPartyFund ? $", {left} gp to the party fund" : $", {left} gp extra to {names[0]}") : "")}).";
-                AddEvent(conn, tx, req.SessionId, SessionEventKind.Item, null, req.UserId, null, text, true, now);
+                AddEvent(conn, tx, req.SessionId, SessionEventKind.Item, null, req.UserId, req.Gold, text, true, now); // Amount: gp, for the session history
                 Touch(conn, tx, req.SessionId, now);
                 tx.Commit();
                 return null;

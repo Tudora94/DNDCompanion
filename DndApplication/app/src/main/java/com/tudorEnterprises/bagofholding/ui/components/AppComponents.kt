@@ -1,6 +1,5 @@
 package com.tudorEnterprises.bagofholding.ui.components
 
-import androidx.compose.material.icons.filled.Add
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -36,7 +35,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -271,7 +269,7 @@ fun ScreenHeader(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (onBack != null) {
-            HeaderIconButton(Icons.AutoMirrored.Filled.ArrowBack, "Back", onBack)
+            HeaderIconButton(CanvasIcons.Back, "Back", onBack)
             Spacer(Modifier.width(12.dp))
         }
         Column(Modifier.weight(1f)) {
@@ -292,34 +290,39 @@ fun ScreenHeader(
 /** A round outlined icon button for screen headers: Back, Settings and the like. */
 @Composable
 fun HeaderIconButton(icon: ImageVector, contentDescription: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    // The canvas's header button: a 44dp rounded square with a thin outline.
+    val shape = RoundedCornerShape(12.dp)
     IconButton(
         onClick = onClick,
         modifier = modifier
             .size(44.dp)
-            .border(1.dp, AppColors.Border, CircleShape),
+            .clip(shape)
+            .border(1.dp, AppColors.Border, shape),
     ) {
-        Icon(icon, contentDescription = contentDescription, tint = AppColors.Text)
+        Icon(icon, contentDescription = contentDescription, tint = AppColors.Text, modifier = Modifier.size(20.dp))
     }
 }
 
-/** A gold round "+" for screen headers: add an entry, an item and so on. */
+/** The canvas's gold "+" for screen headers: a 44dp rounded square. Adds an entry, an item and so on. */
 @Composable
 fun AddButton(contentDescription: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val shape = RoundedCornerShape(12.dp)
     IconButton(
         onClick = onClick,
         modifier = modifier
             .size(44.dp)
-            .clip(CircleShape)
-            .background(AppColors.Gold),
+            .clip(shape)
+            .background(AppColors.Gold)
+            .border(1.dp, AppColors.GoldLight, shape),
     ) {
-        Icon(Icons.Filled.Add, contentDescription = contentDescription, tint = AppColors.OnGold)
+        Icon(CanvasIcons.Plus, contentDescription = contentDescription, tint = AppColors.OnGold, modifier = Modifier.size(20.dp))
     }
 }
 
 /** The gear in a screen header that opens Settings. */
 @Composable
 fun SettingsButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
-    HeaderIconButton(Icons.Filled.Settings, "Settings", onClick, modifier)
+    HeaderIconButton(CanvasIcons.Gear, "Settings", onClick, modifier)
 }
 
 /** A big tappable card that leads somewhere: an icon, a title, a line of description and a chevron. */

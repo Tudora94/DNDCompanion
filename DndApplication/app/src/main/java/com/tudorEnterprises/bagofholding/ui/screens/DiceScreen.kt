@@ -41,7 +41,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -88,6 +87,7 @@ fun DiceScreen(navController: NavController, characterId: Int, characterName: St
                 modifierValue = DiceTray.modifier,
                 history = DiceTray.history,
                 modifier = Modifier.padding(innerPadding),
+                onBack = { navController.navigateUp() },
                 onSides = { DiceTray.sides = it },
                 onMode = { DiceTray.mode = it },
                 onModifier = { DiceTray.modifier = it.coerceIn(-20, 30) },
@@ -107,6 +107,7 @@ internal fun DiceTrayView(
     modifierValue: Int,
     history: List<DiceLogic.Roll>,
     modifier: Modifier = Modifier,
+    onBack: (() -> Unit)? = null,
     onSides: (Int) -> Unit,
     onMode: (DiceLogic.Mode) -> Unit,
     onModifier: (Int) -> Unit,
@@ -117,10 +118,7 @@ internal fun DiceTrayView(
         modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 16.dp),
         verticalArrangement = Arrangement.spacedBy(18.dp),
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("Dice Tray", fontFamily = Cinzel, fontWeight = FontWeight.Bold, fontSize = 22.sp, letterSpacing = 1.3.sp, color = AppColors.GoldLight, modifier = Modifier.weight(1f))
-            Text(characterName, fontSize = 13.sp, color = AppColors.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        }
+        PlayerPageHeader("Dice Tray", characterName, live = false, offline = false, onBack = onBack)
 
         DieFace(last)
 

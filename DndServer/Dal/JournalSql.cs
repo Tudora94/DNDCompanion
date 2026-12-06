@@ -61,15 +61,16 @@ ORDER BY J.SessionDate DESC, J.CreatedTime DESC, J.Id DESC";
         /// <summary>Returns the new entry's id, or 0 on failure. The caller must check campaign membership first.</summary>
         public int CreateEntry(CreateJournalEntryRequest r)
         {
-            const string sql = @"INSERT INTO DndDb.dbo.CampaignJournalEntry (CampaignId, AuthorUserId, Title, Body, SessionDate, IsShared, CreatedTime, UpdateTime)
+            const string sql = @"INSERT INTO DndDb.dbo.CampaignJournalEntry (CampaignId, AuthorUserId, Title, Body, SessionDate, IsShared, CreatedTime, UpdateTime, SessionId)
 OUTPUT INSERTED.Id
-VALUES (@campaignId, @userId, @title, @body, @sessionDate, @isShared, @updateTime, @updateTime)";
+VALUES (@campaignId, @userId, @title, @body, @sessionDate, @isShared, @updateTime, @updateTime, @sessionId)";
             try
             {
                 using SqlConnection conn = new SqlConnection();
                 connections.SqlOpenConnection(conn);
                 using SqlCommand cmd = new SqlCommand(sql, conn);
                 cmd.Parameters.Add("@campaignId", SqlDbType.Int).Value = r.CampaignId;
+                cmd.Parameters.Add("@sessionId", SqlDbType.Int).Value = (object?)r.SessionId ?? DBNull.Value;
                 AddFields(cmd, r);
                 return Convert.ToInt32(cmd.ExecuteScalar());
             }

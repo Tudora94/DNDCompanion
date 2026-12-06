@@ -36,6 +36,34 @@ namespace DndServer.Controllers
             return Ok(response);
         }
 
+        /// <summary>The campaign's ended sessions for the GM's campaign page, and the next session's number.</summary>
+        [HttpGet("GetSessionHistory/{userId}/{campaignId}")]
+        public async Task<ActionResult<GetSessionHistoryResponse>> GetSessionHistory([System.Web.Http.FromUri] int userId, [System.Web.Http.FromUri] int campaignId)
+        {
+            var response = new GetSessionHistoryResponse();
+            if (!callerIs(userId)) { response.Message = "Invalid user"; return BadRequest(response); }
+            if (!accessSql.IsCampaignOwner(userId, campaignId)) { response.Message = "Only the campaign's GM can see its sessions"; return StatusCode(StatusCodes.Status403Forbidden, response); }
+
+            var history = sessionSql.GetSessionHistory(campaignId);
+            if (history == null) { response.Message = "unable to load the sessions"; return Ok(response); }
+            return Ok(history);
+        }
+
+        /// <summary>One session's recap for the GM: fights, loot, their saved recap and their private notes.</summary>
+        [HttpGet("GetSessionRecap/{userId}/{sessionId}")]
+        public async Task<ActionResult<GetSessionRecapResponse>> GetSessionRecap([System.Web.Http.FromUri] int userId, [System.Web.Http.FromUri] int sessionId)
+        {
+            var response = new GetSessionRecapResponse { SessionId = sessionId };
+            if (!callerIs(userId)) { response.Message = "Invalid user"; return BadRequest(response); }
+            var session = sessionSql.GetSession(sessionId);
+            // The GM's private notes are in here, so only the campaign's GM may read it.
+            if (session == null || !accessSql.IsCampaignOwner(userId, session.CampaignId)) { response.Message = "Only the campaign's GM can see this recap"; return StatusCode(StatusCodes.Status403Forbidden, response); }
+
+            var recap = sessionSql.GetSessionRecap(session);
+            if (recap == null) { response.Message = "unable to load the recap"; return Ok(response); }
+            return Ok(recap);
+        }
+
         [HttpPost("StartSession")]
         public async Task<ActionResult<SessionActionResponse>> StartSession(StartSessionRequest request)
         {
@@ -43,6 +71,7 @@ namespace DndServer.Controllers
             if (!callerIs(request.UserId)) { response.Message = "Invalid user"; return BadRequest(response); }
             if (!accessSql.IsCampaignOwner(request.UserId, request.CampaignId)) { response.Message = "Only the campaign's GM can start a session"; return StatusCode(StatusCodes.Status403Forbidden, response); }
             if (request.CharacterIds.Count == 0) { response.Message = "Choose who's at the table"; return BadRequest(response); }
+            if (accessSql.IsCampaignArchived(request.CampaignId)) { response.Message = "This campaign is archived. Restore it to start a session."; return BadRequest(response); }
 
             var id = sessionSql.StartSession(request.CampaignId, request.UserId, request.CharacterIds);
             response.SessionId = Math.Max(id, 0);
