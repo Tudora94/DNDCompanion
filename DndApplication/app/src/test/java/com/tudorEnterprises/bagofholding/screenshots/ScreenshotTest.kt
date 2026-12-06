@@ -14,6 +14,9 @@ import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.hasScrollAction
 import com.tudorEnterprises.bagofholding.objects.SecureStorage
 import com.tudorEnterprises.bagofholding.objects.fakeServerForTests
+import com.tudorEnterprises.bagofholding.dataModels.responses.Player
+import com.tudorEnterprises.bagofholding.dataStorage.CharacterSqlActivity
+import com.tudorEnterprises.bagofholding.ui.screens.CharacterSheetScreen
 import com.tudorEnterprises.bagofholding.ui.screens.LiveSessionDmScreen
 import com.tudorEnterprises.bagofholding.ui.screens.LiveSessionPlayerScreen
 import com.tudorEnterprises.bagofholding.ui.screens.PlayerCombatScreen
@@ -27,6 +30,7 @@ import okhttp3.MediaType
 import okhttp3.Protocol
 import okhttp3.Response
 import okhttp3.ResponseBody
+import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assume.assumeTrue
 import org.junit.Before
@@ -171,4 +175,27 @@ class ScreenshotTest {
             compose.onAllNodesWithText("Roll d20")[0].performClick()
         }) { DiceScreen(rememberNavController(), 11, "Thalia Brightwood") }
     }
+
+    /** The character sheet's three tabs, for a character in a campaign holding a few items. */
+    private fun sheet(name: String, tab: String?) {
+        answers["GetCharacterSheet"] = "sheet-thalia.json"
+        answers["GetPlayerItems"] = "sheet-items.json"
+        runBlocking {
+            CharacterSqlActivity(ApplicationProvider.getApplicationContext())
+                .upsertCharacter(Player(id = 11, campaignId = 3, name = "Thalia Brightwood", updateTime = 1, campaignName = "Crypt of the Ashen Saint"))
+        }
+        screen(name, "Hit Dice", before = {
+            if (tab != null) compose.onAllNodesWithText(tab)[0].performClick()
+            compose.waitUntil(5000) { compose.onAllNodes(hasText("Quarterstaff", substring = true)).fetchSemanticsNodes().isNotEmpty() || tab == "Notes" }
+        }) { CharacterSheetScreen(rememberNavController(), 11, "Thalia Brightwood", canEdit = true) }
+    }
+
+    @Test
+    fun sheetActions() = sheet("sheet-actions", null)
+
+    @Test
+    fun sheetGear() = sheet("sheet-gear", "Gear")
+
+    @Test
+    fun sheetNotes() = sheet("sheet-notes", "Notes")
 }

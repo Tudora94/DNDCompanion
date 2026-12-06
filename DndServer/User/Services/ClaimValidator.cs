@@ -24,8 +24,10 @@ namespace DndServer.User.Services
                     return false;
                 }
             }
-            catch
+            catch (Exception ex)
             {
+                // [Authorize] has already checked the token, so this is the user lookup failing (usually the database).
+                DbSettings.LogFailure(ex);
                 return false;
             }
         }

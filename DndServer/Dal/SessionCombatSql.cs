@@ -106,8 +106,9 @@ JOIN DndDb.dbo.Encounter AS E ON C.EncounterId = E.Id WHERE C.Id = @c", conn);
                 using var r = cmd.ExecuteReader();
                 return r.Read() ? (r.GetInt32(0), r.GetByte(1), r.IsDBNull(2) ? null : r.GetInt32(2), r.GetByte(3)) : null;
             }
-            catch
+            catch (Exception ex)
             {
+                DbSettings.LogFailure(ex);
                 return null;
             }
         }
@@ -161,8 +162,9 @@ WHERE A.SessionId = @s", conn, tx))
                 tx.Commit();
                 return null;
             }
-            catch
+            catch (Exception ex)
             {
+                DbSettings.LogFailure(ex);
                 return "Couldn't start combat";
             }
         }
@@ -183,8 +185,9 @@ WHERE A.SessionId = @s", conn, tx))
                 tx.Commit();
                 return null;
             }
-            catch
+            catch (Exception ex)
             {
+                DbSettings.LogFailure(ex);
                 return "Couldn't add the monsters";
             }
         }
@@ -213,8 +216,9 @@ WHERE A.SessionId = @s", conn, tx))
                 tx.Commit();
                 return null;
             }
-            catch
+            catch (Exception ex)
             {
+                DbSettings.LogFailure(ex);
                 return "Couldn't set initiative";
             }
         }
@@ -265,8 +269,9 @@ WHERE A.SessionId = @s", conn, tx))
                 tx.Commit();
                 return null;
             }
-            catch
+            catch (Exception ex)
             {
+                DbSettings.LogFailure(ex);
                 return "Couldn't begin combat";
             }
         }
@@ -321,8 +326,9 @@ WHERE A.SessionId = @s", conn, tx))
                 tx.Commit();
                 return null;
             }
-            catch
+            catch (Exception ex)
             {
+                DbSettings.LogFailure(ex);
                 return "Couldn't move to the next turn";
             }
         }
@@ -367,8 +373,9 @@ WHERE Id = @c AND EncounterId = @e AND Kind = 1", conn, tx))
                 tx.Commit();
                 return null;
             }
-            catch
+            catch (Exception ex)
             {
+                DbSettings.LogFailure(ex);
                 return "Couldn't change the monster's HP";
             }
         }
@@ -414,8 +421,9 @@ WHERE Id = @c AND EncounterId = @e AND Kind = 1", conn, tx))
                 tx.Commit();
                 return null;
             }
-            catch
+            catch (Exception ex)
             {
+                DbSettings.LogFailure(ex);
                 return "Couldn't change the condition";
             }
         }
@@ -432,8 +440,9 @@ WHERE Id = @c AND EncounterId = @e AND Kind = 1", conn, tx))
                 tx.Commit();
                 return null;
             }
-            catch
+            catch (Exception ex)
             {
+                DbSettings.LogFailure(ex);
                 return "Couldn't end combat";
             }
         }

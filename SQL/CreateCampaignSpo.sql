@@ -1,6 +1,6 @@
 USE DndDb
 GO
-CREATE PROCEDURE CreateCampaign
+CREATE OR ALTER PROCEDURE CreateCampaign
 	@userName nvarchar(255),
 	@campaignName nvarchar(255),
 	@updateTime BIGINT,

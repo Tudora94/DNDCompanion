@@ -25,8 +25,8 @@ env:
   # ---------------------------------------------------------------------------------------------
   IIS_APP_POOL: 'Portal'                                                           # PLACEHOLDER: app pool created for this app
   REMOTE_APP_PATH: 'C:\inetpub\wwwroot\portal'                                     # PLACEHOLDER: physical path of the IIS application
-  REMOTE_STAGING_ZIP: 'C:\Program Files\PrimaryServer\Deploy\portal.zip'           # PLACEHOLDER: where the package is copied first
-  REMOTE_ARCHIVE_DIR: 'C:\Program Files\PrimaryServer\Archive\Portal'              # PLACEHOLDER: backups of the previous version
+  REMOTE_STAGING_ZIP: 'C:\Deployment\Deploy\portal.zip'           # PLACEHOLDER: where the package is copied first
+  REMOTE_ARCHIVE_DIR: 'C:\Deployment\Archive\Portal'              # PLACEHOLDER: backups of the previous version
 
 jobs:
   deploy:
@@ -97,7 +97,7 @@ jobs:
           $ErrorActionPreference = 'Stop'
           $securePass = ConvertTo-SecureString $env:PASSWORD -AsPlainText -Force
           $cred = New-Object System.Management.Automation.PSCredential ($env:USERNAME, $securePass)
-          $session = New-PSSession -ComputerName $env:SERVER -Credential $cred -UseSSL -Port 5986 -Authentication Basic -SessionOption (New-PSSessionOption -SkipCNCheck)
+          $session = New-PSSession -ComputerName $env:SERVER -Credential $cred -UseSSL -Port 5986 -Authentication Basic -SessionOption (New-PSSessionOption -SkipCNCheck -SkipCACheck)
           Copy-Item -Path (Join-Path $env:RUNNER_TEMP 'portal.zip') -Destination $env:REMOTE_STAGING_ZIP -ToSession $session
           Remove-PSSession $session
 
@@ -111,7 +111,7 @@ jobs:
           $ErrorActionPreference = 'Stop'
           $securePass = ConvertTo-SecureString $env:PASSWORD -AsPlainText -Force
           $cred = New-Object System.Management.Automation.PSCredential ($env:USERNAME, $securePass)
-          $session = New-PSSession -ComputerName $env:SERVER -Credential $cred -UseSSL -Port 5986 -Authentication Basic -SessionOption (New-PSSessionOption -SkipCNCheck)
+          $session = New-PSSession -ComputerName $env:SERVER -Credential $cred -UseSSL -Port 5986 -Authentication Basic -SessionOption (New-PSSessionOption -SkipCNCheck -SkipCACheck)
 
           $appPath    = $env:REMOTE_APP_PATH
           $zipPath    = $env:REMOTE_STAGING_ZIP

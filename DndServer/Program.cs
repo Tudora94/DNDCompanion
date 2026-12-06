@@ -18,6 +18,17 @@ if (string.IsNullOrWhiteSpace(jwtKey) || Encoding.UTF8.GetByteCount(jwtKey) < 64
 }
 DbSettings.Configure(builder.Configuration);
 
+// Under IIS the console goes nowhere, so also log to a daily file (#197): unhandled exceptions with their stack
+// traces, SQL connection failures, and one line per request. Logging:File:PathFormat sets where ({Date} becomes the
+// day) and Logging:File:LogLevel what; this logger doesn't use Logging:LogLevel. The default (appsettings.json) is
+// outside the site folder so deploys don't delete it. A blank path turns it off.
+var logFile = builder.Configuration.GetSection("Logging:File");
+var logPath = logFile["PathFormat"];
+if (!string.IsNullOrWhiteSpace(logPath))
+{
+    builder.Logging.AddFile(logFile);
+}
+
 // Add services to the container.
 
 builder.Services.AddControllers();
@@ -36,6 +47,9 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJw
 });
 
 var app = builder.Build();
+DbSettings.Log = app.Services.GetRequiredService<ILoggerFactory>().CreateLogger("DndServer.Dal");
+app.Logger.LogInformation("API starting. SQL server: {DataSource}. Log file: {LogPath}", DbSettings.DataSource,
+    string.IsNullOrWhiteSpace(logPath) ? "(off)" : logPath);
 
 // Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())

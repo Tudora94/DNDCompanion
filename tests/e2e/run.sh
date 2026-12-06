@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# End-to-end API tests: SQL Server in Docker -> fresh DndDb from SQL/run-order.txt -> API on :5099 -> every tests/e2e/test_*.py.
+# End-to-end API tests: SQL Server in Docker -> fresh DndDb from SQL/InstallFreshDatabase.sql -> API on :5099 -> every tests/e2e/test_*.py.
 #
 # Needs: docker, the .NET SDK (8+ works; the project targets net6.0, so DOTNET_ROLL_FORWARD=Major is set), python3.
 # Designed for Linux (including Claude Code cloud sessions and the GitHub Actions PR checks). The container uses host
-# networking and the API connects to it at localhost (Sql:DataSource) with the login from SQL/CreateServerUser.sql.
+# networking and the API connects to it at localhost (Sql:DataSource) with the db_owner login the install script creates.
 # Each run makes its own random SQL password and JWT key and passes them to the API as environment variables; nothing
 # secret is committed.
 #
@@ -23,7 +23,7 @@ API_PID=""
 
 cleanup() {
   if [[ -n "$API_PID" && -z "${KEEP_RUNNING:-}" ]]; then kill "$API_PID" 2>/dev/null || true; fi
-  rm -rf "$WORK"
+  [[ -n "${KEEP_WORK:-}" ]] && echo "Work dir kept: $WORK" || rm -rf "$WORK"
 }
 trap cleanup EXIT
 
@@ -40,16 +40,17 @@ fi
 docker start "$CONTAINER" >/dev/null
 for i in $(seq 1 90); do sqlcmd -Q "SELECT 1" >/dev/null 2>&1 && break; sleep 1; [[ $i == 90 ]] && { echo "SQL Server didn't start" >&2; exit 1; }; done
 
-echo "== Fresh DndDb from SQL/run-order.txt"
-sqlcmd -Q "IF DB_ID('DndDb') IS NOT NULL BEGIN ALTER DATABASE DndDb SET SINGLE_USER WITH ROLLBACK IMMEDIATE; DROP DATABASE DndDb END; CREATE DATABASE DndDb" >/dev/null
-# The API's login: create it, or (reused container) give it this run's password.
-sqlcmd -v SqlPassword="$API_SQL_PASSWORD" < "$ROOT/SQL/CreateServerUser.sql" >/dev/null 2>&1 || true
-sqlcmd -Q "ALTER LOGIN [DnDLogin] WITH PASSWORD = N'$API_SQL_PASSWORD'" >/dev/null
-while IFS= read -r script; do
-  script="${script%%#*}"; script="$(echo "$script" | xargs)"; [[ -z "$script" ]] && continue
-  { echo "USE DndDb"; echo "GO"; cat "$ROOT/SQL/$script"; } | sqlcmd >/dev/null || { echo "FAILED: SQL/$script" >&2; exit 1; }
-  echo "   $script"
-done < "$ROOT/SQL/run-order.txt"
+echo "== Fresh DndDb from SQL/InstallFreshDatabase.sql"
+# The install script is generated from SQL/run-order.txt (#193); fail if someone changed a script without regenerating it.
+python3 "$ROOT/tools/sql/build_install_script.py" --check
+# Start from nothing, as on a new server: no database and no API login, so the install script's db_owner-only login
+# (not CreateServerUser.sql's sysadmin one) is what the API runs against.
+sqlcmd -Q "IF DB_ID('DndDb') IS NOT NULL BEGIN ALTER DATABASE DndDb SET SINGLE_USER WITH ROLLBACK IMMEDIATE; DROP DATABASE DndDb END; IF SUSER_ID('DnDLogin') IS NOT NULL DROP LOGIN [DnDLogin]" >/dev/null
+sqlcmd -v SqlPassword="$API_SQL_PASSWORD" < "$ROOT/SQL/InstallFreshDatabase.sql" > "$WORK/install.log" 2>&1 || { cat "$WORK/install.log" >&2; echo "FAILED: SQL/InstallFreshDatabase.sql" >&2; exit 1; }
+grep '^Running ' "$WORK/install.log" | sed 's/^Running /   /'
+# Re-runnable: a second run on the installed database must succeed too.
+sqlcmd -v SqlPassword="$API_SQL_PASSWORD" < "$ROOT/SQL/InstallFreshDatabase.sql" > "$WORK/install2.log" 2>&1 || { cat "$WORK/install2.log" >&2; echo "FAILED: second run of SQL/InstallFreshDatabase.sql" >&2; exit 1; }
+echo "   (re-run OK)"
 
 echo "== API on :$PORT"
 dotnet build "$ROOT/DndServer/DndServer.csproj" -nologo -v q -o "$WORK/api" >/dev/null
@@ -63,8 +64,33 @@ refuses() {
 refuses "AppSettings:Token" || { echo "API started without AppSettings:Token" >&2; exit 1; }
 refuses "Sql:Password" AppSettings__Token="$API_JWT_KEY" || { echo "API started without Sql:Password" >&2; exit 1; }
 echo "   refuses to start without AppSettings:Token or Sql:Password"
+# A SQL connection that can't open is written to the log file with the real reason (#197), not swallowed.
+BAD_PORT=$((PORT + 1))
+( cd "$WORK/api" && DOTNET_ROLL_FORWARD=Major ASPNETCORE_URLS="http://localhost:$BAD_PORT" Sql__DataSource=localhost \
+    Sql__Password="wrong-$API_SQL_PASSWORD" AppSettings__Token="$API_JWT_KEY" Logging__File__PathFormat="$WORK/badlogs/api-{Date}.log" \
+    exec dotnet DndServer.dll ) > "$WORK/bad-api.log" 2>&1 &
+BAD_PID=$!
+for i in $(seq 1 60); do curl -s -o /dev/null "http://localhost:$BAD_PORT/api/Auth/Login" && break; sleep 1; done
+curl -s -o /dev/null -X POST -H 'Content-Type: application/json' -d '{"username":"nobody","password":"x"}' "http://localhost:$BAD_PORT/api/Auth/Login" || true
+# A signed-in request whose user lookup fails is logged too, not just answered "Invalid user".
+BAD_TOKEN="$(python3 -I - "$API_JWT_KEY" <<'PY'
+import base64, hashlib, hmac, json, sys, time
+b64 = lambda b: base64.urlsafe_b64encode(b).rstrip(b"=").decode()
+head = b64(json.dumps({"alg": "HS512", "typ": "JWT"}).encode())
+body = b64(json.dumps({"http://schemas.xmlsoap.org/ws/2005/05/identity/claims/name": "nobody", "exp": int(time.time()) + 600}).encode())
+sig = b64(hmac.new(sys.argv[1].encode(), f"{head}.{body}".encode(), hashlib.sha512).digest())
+print(f"{head}.{body}.{sig}")
+PY
+)"
+curl -s -o /dev/null -H "Authorization: Bearer $BAD_TOKEN" "http://localhost:$BAD_PORT/api/Rules/GetRules/1/srd-5.2.1" || true
+sleep 2; kill "$BAD_PID" 2>/dev/null || true; wait "$BAD_PID" 2>/dev/null || true
+grep -Eq "Couldn't open a SQL connection to \"?localhost" "$WORK"/badlogs/api-*.log && grep -q "Login failed for user 'DnDLogin'" "$WORK"/badlogs/api-*.log \
+  && grep -Eq "\[ERR\] \"?ClaimValidator\"?\.\"?validateClaimUser\"? failed" "$WORK"/badlogs/api-*.log \
+  || { cat "$WORK"/badlogs/api-*.log "$WORK/bad-api.log" 2>/dev/null; echo "A SQL login failure wasn't written to the log file" >&2; exit 1; }
+echo "   logs a SQL connection failure, with the reason, and the failed lookups it causes, to the log file"
 ( cd "$WORK/api" && DOTNET_ROLL_FORWARD=Major ASPNETCORE_URLS="http://localhost:$PORT" \
-    Sql__DataSource=localhost Sql__Password="$API_SQL_PASSWORD" AppSettings__Token="$API_JWT_KEY" exec dotnet DndServer.dll ) > "$WORK/api.log" 2>&1 &
+    Sql__DataSource=localhost Sql__Password="$API_SQL_PASSWORD" AppSettings__Token="$API_JWT_KEY" \
+    Logging__File__PathFormat="$WORK/logs/api-{Date}.log" exec dotnet DndServer.dll ) > "$WORK/api.log" 2>&1 &
 API_PID=$!
 for i in $(seq 1 60); do curl -s -o /dev/null "http://localhost:$PORT/api/Auth/Login" && break; sleep 1; [[ $i == 60 ]] && { cat "$WORK/api.log"; echo "API didn't start" >&2; exit 1; }; done
 
@@ -81,5 +107,15 @@ for s in "${suites[@]}"; do
   fi
 done
 [[ -n "${KEEP_RUNNING:-}" ]] && echo "API still running on :$PORT (pid $API_PID)"
+# Every caught database failure is logged (#197). Show any here, before a failure exits, since they're
+# usually the reason a check failed.
+if grep -q "\[ERR\]" "$WORK"/logs/api-*.log; then
+  echo "Errors the API logged during the run (a clean run has none; they often explain a failed check):"
+  grep -h -A2 "\[ERR\]" "$WORK"/logs/api-*.log | cut -c1-300 | head -40 | sed 's/^/   /'
+fi
 if [[ ${#failed[@]} -gt 0 ]]; then echo "Failed: ${failed[*]}"; exit 1; fi
+# The log file has the startup line and one line per request (#197).
+grep -Eq "API starting. SQL server: \"?localhost" "$WORK"/logs/api-*.log && grep -q "Request finished" "$WORK"/logs/api-*.log \
+  || { echo "The API's log file is missing or incomplete" >&2; exit 1; }
+echo "Log file written: startup and requests."
 echo "All suites passed."

@@ -22,7 +22,7 @@ namespace DndServer.Dal
             }
             catch (Exception e)
             {
-                //Console.WriteLine("Error: " + e.Message);
+                DbSettings.Log.LogError(e, "Couldn't open a SQL connection to {DataSource}", DbSettings.DataSource);
             }
             if (!ExistanceCheck)
             {

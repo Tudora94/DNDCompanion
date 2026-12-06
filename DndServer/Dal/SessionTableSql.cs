@@ -30,8 +30,9 @@ JOIN DndDb.dbo.PlayerCharacterName AS P ON A.CharacterId = P.Id WHERE A.SessionI
                 cmd.Parameters.Add("@u", SqlDbType.Int).Value = userId;
                 cmd.ExecuteNonQuery();
             }
-            catch
+            catch (Exception ex)
             {
+                DbSettings.LogSkipped(ex);
                 // Presence is a hint; a missed check-in only shows them offline for a moment.
             }
         }
@@ -106,8 +107,9 @@ WHERE S.CharacterId = @c", conn, tx))
                 tx.Commit();
                 return null;
             }
-            catch
+            catch (Exception ex)
             {
+                DbSettings.LogFailure(ex);
                 return "Couldn't record the death save";
             }
         }
@@ -254,8 +256,9 @@ UPDATE DndDb.dbo.PlayerCharacterName SET UpdateTime = @t WHERE Id = @c;", conn, 
                 tx.Commit();
                 return null;
             }
-            catch
+            catch (Exception ex)
             {
+                DbSettings.LogFailure(ex);
                 return "Couldn't roll for the monsters";
             }
         }
@@ -298,8 +301,9 @@ UPDATE DndDb.dbo.PlayerCharacterName SET UpdateTime = @t WHERE Id = @c;", conn, 
                 tx.Commit();
                 return null;
             }
-            catch
+            catch (Exception ex)
             {
+                DbSettings.LogFailure(ex);
                 return "Couldn't go back a turn";
             }
         }
@@ -355,8 +359,9 @@ UPDATE DndDb.dbo.PlayerCharacterName SET UpdateTime = @t WHERE Id = @c;", conn, 
                 tx.Commit();
                 return null;
             }
-            catch
+            catch (Exception ex)
             {
+                DbSettings.LogFailure(ex);
                 return "Couldn't remove them";
             }
         }
@@ -397,8 +402,9 @@ UPDATE DndDb.dbo.Npc SET NameRevealed = 1, UpdateTime = @t WHERE Id = @n;", conn
                 tx.Commit();
                 return null;
             }
-            catch
+            catch (Exception ex)
             {
+                DbSettings.LogFailure(ex);
                 return "Couldn't show their real name";
             }
         }
@@ -444,8 +450,9 @@ UPDATE DndDb.dbo.Npc SET CurrentHp = @hp, {(req.Fate == NpcFate.Dead ? "Status =
                 tx.Commit();
                 return null;
             }
-            catch
+            catch (Exception ex)
             {
+                DbSettings.LogFailure(ex);
                 return "Couldn't save what happened";
             }
         }
@@ -530,8 +537,9 @@ JOIN DndDb.dbo.Encounter AS E ON C.EncounterId = E.Id WHERE E.SessionId = @s AND
                 tx.Commit();
                 return null;
             }
-            catch
+            catch (Exception ex)
             {
+                DbSettings.LogFailure(ex);
                 return "Couldn't do that";
             }
         }
@@ -597,8 +605,9 @@ JOIN DndDb.dbo.Encounter AS E ON C.EncounterId = E.Id WHERE E.SessionId = @s AND
                 tx.Commit();
                 return null;
             }
-            catch
+            catch (Exception ex)
             {
+                DbSettings.LogFailure(ex);
                 return "Couldn't ask for the roll";
             }
         }
@@ -642,8 +651,9 @@ WHERE Q.Id = @q AND Q.SessionId = @s AND Q.Closed = 0 AND S.Status = 1", conn, t
                 tx.Commit();
                 return null;
             }
-            catch
+            catch (Exception ex)
             {
+                DbSettings.LogFailure(ex);
                 return "Couldn't send the roll";
             }
         }
@@ -664,8 +674,9 @@ WHERE Q.Id = @q AND Q.SessionId = @s AND Q.Closed = 0 AND S.Status = 1", conn, t
                 tx.Commit();
                 return null;
             }
-            catch
+            catch (Exception ex)
             {
+                DbSettings.LogFailure(ex);
                 return "Couldn't close the roll";
             }
         }
@@ -793,8 +804,9 @@ WHERE I.Id = @i AND I.PlayerId = @c AND S.Id = @s AND I.IsLibrary = 0", conn, tx
                 tx.Commit();
                 return null;
             }
-            catch
+            catch (Exception ex)
             {
+                DbSettings.LogFailure(ex);
                 return "Couldn't use the item";
             }
         }
@@ -825,8 +837,9 @@ WHERE I.Id = @i", conn, tx))
                 Touch(conn, tx, sessionId, now);
                 tx.Commit();
             }
-            catch
+            catch (Exception ex)
             {
+                DbSettings.LogSkipped(ex);
                 // The item has moved either way.
             }
         }
@@ -841,8 +854,9 @@ WHERE I.Id = @i", conn, tx))
                 cmd.Parameters.Add("@i", SqlDbType.Int).Value = itemId;
                 return cmd.ExecuteScalar() as string;
             }
-            catch
+            catch (Exception ex)
             {
+                DbSettings.LogFailure(ex);
                 return null;
             }
         }
@@ -900,8 +914,9 @@ IF @@ROWCOUNT = 0 INSERT INTO DndDb.dbo.PartyFund (CampaignId, Gold) VALUES (@c,
                 tx.Commit();
                 return null;
             }
-            catch
+            catch (Exception ex)
             {
+                DbSettings.LogFailure(ex);
                 return "Couldn't give the coins";
             }
         }
@@ -947,8 +962,9 @@ WHERE E.SessionId = @s ORDER BY E.Id", conn))
                     while (r.Read()) response.Loot.Add(r.GetString(0));
                 }
             }
-            catch
+            catch (Exception ex)
             {
+                DbSettings.LogSkipped(ex);
                 // The recap text is enough on its own.
             }
         }

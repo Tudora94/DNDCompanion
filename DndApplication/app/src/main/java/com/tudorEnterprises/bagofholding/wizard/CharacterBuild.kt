@@ -109,3 +109,15 @@ data class CreateCharacterFromBuildResponse(
     val campaignId: Int? = null,
     val campaignName: String? = null,
 )
+
+/** GET api/Player/GetCharacterBuild: the wizard's choices for a character, if it was made with the wizard. */
+data class GetCharacterBuildResponse(
+    val success: Boolean = false,
+    val exists: Boolean = false,
+    val build: StoredCharacterBuild? = null,
+)
+
+data class StoredCharacterBuild(
+    val rulesVersion: String = "",
+    val build: com.google.gson.JsonElement? = null,
+)

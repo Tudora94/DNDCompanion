@@ -1,6 +1,6 @@
 USE DndDb
 GO
-CREATE PROCEDURE AddNewPlayer
+CREATE OR ALTER PROCEDURE AddNewPlayer
 @name VARCHAR(255),
 @userId INT,
 @updateTime BIGINT,
