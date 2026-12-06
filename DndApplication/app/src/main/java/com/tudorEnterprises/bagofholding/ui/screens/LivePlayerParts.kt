@@ -246,8 +246,12 @@ internal fun DeathSaveCard(me: Attendee, lastRoll: Int?, onRoll: (Int) -> Unit) 
                         }
                     },
                 )
-                if (typed != null) {
-                    LiveButton("Send $typed", { onRoll(typed); text = "" }, Modifier.weight(1f), color = AppColors.OnDanger, edge = AppColors.Warning, fill = AppColors.Danger, shape = Round14)
+                // Once something is typed the button sends it, and only a 1 to 20 can be sent.
+                if (text.isNotEmpty()) {
+                    LiveButton(
+                        if (typed != null) "Send $typed" else "Type 1 to 20", { typed?.let { onRoll(it); text = "" } }, Modifier.weight(1f),
+                        enabled = typed != null, color = AppColors.OnDanger, edge = AppColors.Warning, fill = AppColors.Danger, shape = Round14,
+                    )
                 } else {
                     LiveButton("Roll death save", { onRoll(Random.nextInt(1, 21)) }, Modifier.weight(1f), color = AppColors.OnDanger, edge = AppColors.Warning, fill = AppColors.Danger, shape = Round14)
                 }
