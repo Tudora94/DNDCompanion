@@ -118,16 +118,21 @@ hp(dm, dm_id, mi, 1)
 ev = [e["text"] for e in live(dm_id, dm)[1]["events"]]
 check("a quick +1 after a knockout joins the hit and removes the 0 HP line", ev[0] == "Mira took 4 damage → 1/21" and "Mira dropped to 0 HP." not in ev[:2], str(ev[:2]))
 
-# simultaneous taps from DM and player don't lose updates
+# simultaneous taps from DM and player don't lose updates: three rounds of 10, healed back in between. They used to
+# deadlock now and then and lose a tap (#199).
 time.sleep(3.2)
-before = next(x for x in live(dm_id, dm)[1]["attendees"] if x["name"] == "Svalbard")["currentHp"]
-taps = []  # (status, response) of each tap, so a lost one shows why
-tap = lambda tok, uid: taps.append(hp(tok, uid, sv, -1))
-ts = [threading.Thread(target=tap, args=(dm, dm_id)) for _ in range(5)] + [threading.Thread(target=tap, args=(a, a_id)) for _ in range(5)]
-[t.start() for t in ts]; [t.join() for t in ts]
-after = next(x for x in live(dm_id, dm)[1]["attendees"] if x["name"] == "Svalbard")["currentHp"]
-refused = [(st, r) for st, r in taps if st != 200 or not (isinstance(r, dict) and r.get("success"))]
-check("10 simultaneous taps from DM and player all count", before - after == 10, f"{before} -> {after}; refused taps: {refused}")
+lost = []
+for rnd in range(3):
+    before = next(x for x in live(dm_id, dm)[1]["attendees"] if x["name"] == "Svalbard")["currentHp"]
+    taps = []  # (status, response) of each tap, so a lost one shows why
+    tap = lambda tok, uid: taps.append(hp(tok, uid, sv, -1))
+    ts = [threading.Thread(target=tap, args=(dm, dm_id)) for _ in range(5)] + [threading.Thread(target=tap, args=(a, a_id)) for _ in range(5)]
+    [t.start() for t in ts]; [t.join() for t in ts]
+    after = next(x for x in live(dm_id, dm)[1]["attendees"] if x["name"] == "Svalbard")["currentHp"]
+    refused = [(st, r) for st, r in taps if st != 200 or not (isinstance(r, dict) and r.get("success"))]
+    if before - after != 10: lost.append(f"round {rnd + 1}: {before} -> {after}; refused taps: {refused}")
+    if rnd < 2: hp(dm, dm_id, sv, 10); time.sleep(3.2)
+check("10 simultaneous taps from DM and player all count (3 rounds)", not lost, "; ".join(lost))
 
 # --- conditions ---
 cond = lambda tok, uid, ch, c, on: act("SetCondition", tok, {"UserId": uid, "SessionId": sid, "CharacterId": ch, "Condition": c, "On": on})
