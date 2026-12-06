@@ -14,6 +14,8 @@ import com.tudorEnterprises.bagofholding.ui.screens.DMLandingScreen
 import com.tudorEnterprises.bagofholding.ui.screens.DmOrPlayerScreen
 import com.tudorEnterprises.bagofholding.ui.screens.GetCampaignBaseScreen
 import com.tudorEnterprises.bagofholding.ui.screens.CampaignJournalScreen
+import com.tudorEnterprises.bagofholding.ui.screens.CampaignNpcsScreen
+import com.tudorEnterprises.bagofholding.ui.screens.SessionRecapScreen
 import com.tudorEnterprises.bagofholding.ui.screens.LiveSessionDmScreen
 import com.tudorEnterprises.bagofholding.ui.screens.LiveSessionPlayerScreen
 import com.tudorEnterprises.bagofholding.ui.screens.PlayerCombatScreen
@@ -120,6 +122,24 @@ fun NavigationController() {
                 navController = navController,
                 initialTab = backStackEntry.arguments?.getString("tab") ?: "items",
                 defaultCampaignId = backStackEntry.arguments?.getInt("campaignId") ?: 0,
+            )
+        }
+        composable(route = Screen.CampaignNpcs.route + "/{campaignId}?name={name}",
+            arguments = listOf(
+                navArgument("campaignId") { type = NavType.IntType },
+                navArgument("name") { type = NavType.StringType; defaultValue = "" }
+            )) { backStackEntry ->
+            CampaignNpcsScreen(
+                navController = navController,
+                campaignId = backStackEntry.arguments?.getInt("campaignId") ?: 0,
+                campaignName = backStackEntry.arguments?.getString("name") ?: ""
+            )
+        }
+        composable(route = Screen.SessionRecap.route + "/{sessionId}",
+            arguments = listOf(navArgument("sessionId") { type = NavType.IntType })) { backStackEntry ->
+            SessionRecapScreen(
+                navController = navController,
+                sessionId = backStackEntry.arguments?.getInt("sessionId") ?: 0,
             )
         }
         composable(route = Screen.CampaignJournal.route + "/{campaignId}?name={name}",

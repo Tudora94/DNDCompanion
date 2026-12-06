@@ -253,9 +253,9 @@ fun LiveSessionDmScreen(navController: NavController, campaignId: Int) {
                                     val journal = JournalHttp(context)
                                     val date = LocalDate.now().toString()
                                     val nowSeconds = Instant.now().epochSecond
-                                    val error = journal.createEntry(campaignId, recapTitle.trim(), recapBody, date, true, nowSeconds)
+                                    val error = journal.createEntry(campaignId, recapTitle.trim(), recapBody, date, true, nowSeconds, sessionId = draft.sessionId)
                                         ?: recapNotes.takeIf { it.isNotBlank() }?.let {
-                                            journal.createEntry(campaignId, "${recapTitle.trim()} · GM notes".take(255), it, date, false, nowSeconds)
+                                            journal.createEntry(campaignId, "${recapTitle.trim()} · GM notes".take(255), it, date, false, nowSeconds, sessionId = draft.sessionId)
                                         }
                                     if (error == null) { recap = null; navController.popBackStack() } else snackbar.showSnackbar(error)
                                 }

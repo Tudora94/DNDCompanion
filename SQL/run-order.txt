@@ -24,3 +24,4 @@ AddItemDetailsAndLibrary.sql
 CreateNpcAndMonsterTables.sql
 CreateLiveTableTables.sql
 AddCharacterSheetDetails.sql
+AddJournalEntrySession.sql

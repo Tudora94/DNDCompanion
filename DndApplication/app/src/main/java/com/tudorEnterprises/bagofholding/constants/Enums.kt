@@ -19,6 +19,8 @@ enum class Screen(val route: String) {
     Settings("Settings"),
     CharacterWizard("Character_Wizard"),
     GmTools("Gm_Tools"),
+    CampaignNpcs("Campaign_Npcs"),
+    SessionRecap("Session_Recap"),
 }
 
 enum class Buttons(val buttonText: String, val buttonRoute: Screen) {
@@ -73,6 +75,13 @@ fun diceRoute(characterId: Int, characterName: String): String = Screen.Dice.rou
 
 /** GM tools, opened on a tab ("items", "npcs" or "monsters"); [campaignId] is the campaign new NPCs go in by default. */
 fun gmToolsRoute(tab: String = "items", campaignId: Int = 0): String = Screen.GmTools.route + "?tab=$tab&campaignId=$campaignId"
+
+/** The GM's summary of one campaign's NPCs. */
+fun campaignNpcsRoute(campaignId: Int, campaignName: String): String =
+    Screen.CampaignNpcs.route + "/$campaignId?name=" + android.net.Uri.encode(campaignName)
+
+/** A past session's recap, for the GM. */
+fun sessionRecapRoute(sessionId: Int): String = Screen.SessionRecap.route + "/$sessionId"
 
 fun preparedEncountersRoute(campaignId: Int, campaignName: String): String =
     Screen.PreparedEncounters.route + "/$campaignId?name=" + android.net.Uri.encode(campaignName)

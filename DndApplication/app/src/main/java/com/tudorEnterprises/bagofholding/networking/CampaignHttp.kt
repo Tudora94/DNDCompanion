@@ -67,6 +67,16 @@ class CampaignHttp(val context: Context) {
         return response.body()?.success == true
     }
 
+    /** The campaign's current invite code, "" if it has none, or null if the server couldn't be asked. */
+    suspend fun getCurrentRoomCode(campaignId: Int): String? = try {
+        val response = withContext(Dispatchers.IO) { campaignService.getCampaignCode(campaignId) }
+        if (response.isSuccessful) response.body()?.campaignRoomCode.orEmpty() else null
+    } catch (ex: Exception) {
+        Log.d(this::class.java.simpleName, "getCurrentRoomCode failed: $ex")
+        null
+    }
+
+    /** Makes a new invite code; the old one stops working. */
     suspend fun getRoomCode(campaignId: Int) : String? {
         val response = withContext(Dispatchers.IO) {
             campaignService.generateRoomCode(GetRoomCodeRequest(campaignId = campaignId))
