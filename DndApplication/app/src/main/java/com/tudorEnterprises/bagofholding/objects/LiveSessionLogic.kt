@@ -480,21 +480,44 @@ object LiveSessionLogic {
     /** "Init +2", "Init −1" */
     fun initBonusText(bonus: Int): String = "Init " + if (bonus >= 0) "+$bonus" else "−${-bonus}"
 
+    enum class BannerKind { Mine, Next, Other }
+
+    data class TurnBanner(val kind: BannerKind, val label: String, val title: String)
+
     /**
-     * The player's banner in a fight: "Your turn", "You're next · after Ghoul", or whose turn it is. Null while
-     * rolling initiative or with no fight.
+     * The player's banner in a fight: "You're up!", "You're next · after Ghoul", or who is acting and how many
+     * turns until yours. Null while rolling initiative or with no fight.
      */
-    fun playerTurnBanner(encounter: EncounterState?, characterId: Int): Pair<String, String>? {
+    fun playerTurnBanner(encounter: EncounterState?, characterId: Int): TurnBanner? {
         if (encounter == null || !encounter.isFighting) return null
         val order = encounter.combatants.orEmpty()
         val current = order.firstOrNull { it.id == encounter.currentCombatantId }
         val mine = order.firstOrNull { it.characterId == characterId }
         val currentName = current?.name ?: "Someone"
         return when {
-            mine != null && current?.id == mine.id -> "Your turn" to "Round ${encounter.round}"
-            mine != null && nextUp(encounter)?.id == mine.id -> "Get ready" to "You're next · after $currentName"
-            else -> "Round ${encounter.round}" to "$currentName's turn"
+            mine != null && current?.id == mine.id -> TurnBanner(BannerKind.Mine, "Your turn", "You're up!")
+            mine != null && nextUp(encounter)?.id == mine.id -> TurnBanner(BannerKind.Next, "Get ready", "You're next · after $currentName")
+            mine != null -> {
+                val turns = turnsUntil(encounter, mine.id)
+                TurnBanner(BannerKind.Other, "Now acting", if (turns == null) currentName else "$currentName · you in $turns turns")
+            }
+            else -> TurnBanner(BannerKind.Other, "Now acting", currentName)
         }
+    }
+
+    /** How many turns until [combatantId] acts, counting the ones who still act (defeated monsters are skipped). */
+    fun turnsUntil(encounter: EncounterState, combatantId: Int): Int? {
+        val order = encounter.combatants.orEmpty()
+        val start = order.indexOfFirst { it.id == encounter.currentCombatantId }
+        if (start < 0) return null
+        var turns = 0
+        for (step in 1..order.size) {
+            val c = order[(start + step) % order.size]
+            if (c.isOut) continue
+            turns++
+            if (c.id == combatantId) return turns
+        }
+        return null
     }
 
     /** A turn-order row's line for players: conditions with rounds ("Blessed · 3 rounds"), or "No conditions". */

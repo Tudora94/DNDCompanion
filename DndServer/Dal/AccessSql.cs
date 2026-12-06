@@ -24,8 +24,9 @@ namespace DndServer.Dal
                 var result = cmd.ExecuteScalar();
                 return result == null || result == DBNull.Value ? 0 : Convert.ToInt32(result);
             }
-            catch
+            catch (Exception ex)
             {
+                DbSettings.LogFailure(ex);
                 return 0;
             }
         }
@@ -90,8 +91,9 @@ WHERE P.Id = @characterId AND C.UserId = @userId";
                 var result = cmd.ExecuteScalar();
                 return result != null && result != DBNull.Value;
             }
-            catch
+            catch (Exception ex)
             {
+                DbSettings.LogFailure(ex);
                 return false;
             }
         }

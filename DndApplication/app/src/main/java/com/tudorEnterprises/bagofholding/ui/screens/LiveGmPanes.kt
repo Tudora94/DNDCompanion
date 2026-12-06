@@ -348,19 +348,22 @@ private fun PlayerInitiativeRow(c: CombatantState, onSet: (Int) -> Unit) {
 
 // ---------- the player's turn order ----------
 
-/** The player's view of a fight: a banner when they're up or next, then the turn order with their own row tagged. */
+/** The player's view of a fight: a banner saying whose turn it is and when theirs comes, then the turn order with their own row tagged. */
 @Composable
-internal fun PlayerTurnOrder(encounter: EncounterState, characterId: Int) {
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 12.dp)) {
-        LiveSessionLogic.playerTurnBanner(encounter, characterId)?.let { (label, title) ->
-            val myTurn = label == "Your turn"
+internal fun PlayerTurnOrder(encounter: EncounterState, characterId: Int, modifier: Modifier = Modifier, showTurnNote: Boolean = true) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        LiveSessionLogic.playerTurnBanner(encounter, characterId)?.let { banner ->
+            val (fill, edge) = when (banner.kind) {
+                LiveSessionLogic.BannerKind.Mine -> AppColors.CardSelected to AppColors.Gold
+                LiveSessionLogic.BannerKind.Next -> AppColors.Info to AppColors.InfoBright
+                LiveSessionLogic.BannerKind.Other -> AppColors.Card to AppColors.Border
+            }
             Column(
-                Modifier.fillMaxWidth().clip(CardShape14).background(if (myTurn) AppColors.Gold else AppColors.Info)
-                    .border(1.dp, if (myTurn) AppColors.GoldLight else AppColors.InfoBright, CardShape14).padding(horizontal = 16.dp, vertical = 14.dp),
+                Modifier.fillMaxWidth().clip(CardShape14).background(fill).border(1.dp, edge, CardShape14).padding(horizontal = 16.dp, vertical = 14.dp),
                 verticalArrangement = Arrangement.spacedBy(2.dp),
             ) {
-                Text(label.uppercase(), style = LabelStyle.copy(color = if (myTurn) AppColors.OnGold else AppColors.InfoText))
-                Text(title, fontFamily = Cinzel, fontWeight = FontWeight.SemiBold, fontSize = 20.sp, color = if (myTurn) AppColors.OnGold else AppColors.GoldLight)
+                Text(banner.label.uppercase(), style = LabelStyle.copy(color = AppColors.Muted))
+                Text(banner.title, fontFamily = Cinzel, fontWeight = FontWeight.SemiBold, fontSize = 20.sp, color = AppColors.GoldLight)
             }
         }
         encounter.combatants.orEmpty().forEach { c ->
@@ -399,7 +402,7 @@ internal fun PlayerTurnOrder(encounter: EncounterState, characterId: Int) {
                 Text(LiveSessionLogic.playerRowRight(c), fontSize = 13.sp, color = AppColors.Muted)
             }
         }
-        if (encounter.isFighting) {
+        if (encounter.isFighting && showTurnNote) {
             Spacer(Modifier.height(4.dp))
             Text("The GM moves to the next turn.", fontSize = 13.sp, color = AppColors.Dim, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
         }

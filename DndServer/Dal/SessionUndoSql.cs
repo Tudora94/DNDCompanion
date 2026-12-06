@@ -167,8 +167,9 @@ DELETE FROM DndDb.dbo.SessionEvent WHERE SessionId = @s AND Id > @id AND Kind = 
                 tx.Commit();
                 return null;
             }
-            catch
+            catch (Exception ex)
             {
+                DbSettings.LogFailure(ex);
                 return "Couldn't undo that";
             }
         }

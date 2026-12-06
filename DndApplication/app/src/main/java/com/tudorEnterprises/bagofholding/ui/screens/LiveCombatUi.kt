@@ -258,58 +258,6 @@ private fun NumberBox(label: String, value: String, modifier: Modifier, allowMin
 
 // ---------- Player: the fight from their phone ----------
 
-/**
- * The fight as a player sees it: an initiative box while rolling, then "You're up!", "You're next" or whose turn it is,
- * and the turn order with monsters shown only as Healthy, Bloodied or Down.
- */
-@Composable
-internal fun PlayerCombatCard(encounter: EncounterState, characterId: Int, onSendInitiative: (combatantId: Int, value: Int) -> Unit) {
-    val order = encounter.combatants.orEmpty()
-    val mine = order.firstOrNull { it.characterId == characterId }
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 12.dp)) {
-        if (encounter.isRolling && mine != null) {
-            if (mine.initiative == null) {
-                var text by remember { mutableStateOf("") }
-                var rolled by remember { mutableStateOf<Int?>(null) }
-                AppCard(selected = true, modifier = Modifier.fillMaxWidth()) {
-                    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text("ROLL INITIATIVE!", style = HeadingStyle.copy(fontSize = 22.sp, color = AppColors.Gold))
-                        BodyText("d20 ${LiveSessionLogic.signed(mine.initiativeBonus)} (your initiative bonus). Use real dice or roll here.")
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 8.dp)) {
-                            OutlinedTextField(
-                                value = text,
-                                onValueChange = { v -> text = v.filter { it.isDigit() || it == '-' }.take(3); rolled = null },
-                                placeholder = { Text("Total") },
-                                singleLine = true,
-                                colors = appFieldColors(),
-                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
-                                keyboardActions = KeyboardActions(onDone = { text.toIntOrNull()?.let { onSendInitiative(mine.id, it) } }),
-                                modifier = Modifier.width(96.dp)
-                            )
-                            TextButton(onClick = {
-                                val d20 = kotlin.random.Random.nextInt(1, 21)
-                                rolled = d20
-                                text = (d20 + mine.initiativeBonus).toString()
-                            }) { Text("Roll d20${if (mine.initiativeBonus >= 0) "+" else ""}${mine.initiativeBonus}", color = AppColors.GoldLight) }
-                        }
-                        rolled?.let { MutedText("The d20 came up $it.") }
-                        Button(
-                            onClick = { text.toIntOrNull()?.let { onSendInitiative(mine.id, it) } },
-                            enabled = text.toIntOrNull() != null, colors = goldButtonColors(), modifier = Modifier.padding(top = 6.dp)
-                        ) { Text("Send to the GM") }
-                    }
-                }
-            } else {
-                AppCard(Modifier.fillMaxWidth()) {
-                    Text("You rolled ${mine.initiative}", style = HeadingStyle.copy(fontSize = 18.sp))
-                    MutedText("Waiting for the others…")
-                }
-            }
-        }
-        PlayerTurnOrder(encounter, characterId)
-    }
-}
-
 private val previewFight = EncounterState(
     id = 1, status = 2, round = 2, currentCombatantId = 3,
     combatants = listOf(
@@ -336,7 +284,7 @@ internal fun DmTrackerPreview() {
 internal fun PlayerCombatPreview() {
     DndApplicationTheme {
         Column(Modifier.padding(8.dp)) {
-            PlayerCombatCard(previewFight.copy(combatants = previewFight.combatants!!.map { if (it.isMonster) it.copy(hp = 0, maxHp = 0, armorClass = 0, attacks = emptyList()) else it }), 10) { _, _ -> }
+            PlayerTurnOrder(previewFight.copy(combatants = previewFight.combatants!!.map { if (it.isMonster) it.copy(hp = 0, maxHp = 0, armorClass = 0, attacks = emptyList()) else it }), 10)
         }
     }
 }

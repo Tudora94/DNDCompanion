@@ -29,8 +29,9 @@ namespace DndServer.Dal
 
                 return true;
             }
-            catch
+            catch (Exception ex)
             {
+                DbSettings.LogFailure(ex);
                 return false;
             }
 
@@ -54,8 +55,9 @@ namespace DndServer.Dal
                 connections.SQLCloseConnection(conn);
                 return true;
             }
-            catch
+            catch (Exception ex)
             {
+                DbSettings.LogFailure(ex);
                 return false;
             }
         }
@@ -231,7 +233,7 @@ COMMIT;";
             }
             catch (Exception ex)
             {
-                Console.WriteLine("Error deleting user: " + ex.Message);
+                DbSettings.LogFailure(ex);
                 return false;
             }
             finally

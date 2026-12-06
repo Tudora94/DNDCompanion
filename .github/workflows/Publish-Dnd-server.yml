@@ -77,10 +77,10 @@ jobs:
       - name: Zip published files
         run: |
           Write-Host "Current directory: $(Get-Location)"
-          Compress-Archive -Path "$env:LOCAL_PUBLISH_PATH\*" -DestinationPath "$env:LOCAL_PUBLISH_PATH\package.zip"
+          Compress-Archive -Path "$env:LOCAL_PUBLISH_PATH\*" -DestinationPath "$env:LOCAL_PUBLISH_PATH\api.zip"
         shell: pwsh
 
-      - name: Copy package.zip to server
+      - name: Copy api.zip to server
         shell: pwsh
         env:
           LOCAL_PUBLISH_PATH: ${{ github.workspace }}\publish
@@ -91,9 +91,9 @@ jobs:
           $securePass = ConvertTo-SecureString $env:PASSWORD -AsPlainText -Force
           $cred = New-Object System.Management.Automation.PSCredential ($env:USERNAME, $securePass)
 
-          $session = New-PSSession -ComputerName $env:SERVER -Credential $cred -UseSSL -Authentication Basic -SessionOption (New-PSSessionOption -SkipCNCheck)
+          $session = New-PSSession -ComputerName $env:SERVER -Credential $cred -UseSSL -Authentication Basic -SessionOption (New-PSSessionOption -SkipCNCheck -SkipCACheck)
 
-          Copy-Item -Path "$env:LOCAL_PUBLISH_PATH\package.zip" -Destination "C:\Program Files\PrimaryServer\Deploy\package.zip" -ToSession $session
+          Copy-Item -Path "$env:LOCAL_PUBLISH_PATH\api.zip" -Destination "C:\Deployment\Deploy\api.zip" -ToSession $session
 
           Remove-PSSession $session
 
@@ -108,13 +108,13 @@ jobs:
           $securePass = ConvertTo-SecureString $env:PASSWORD -AsPlainText -Force
           $cred = New-Object System.Management.Automation.PSCredential ($env:USERNAME, $securePass)
 
-          $session = New-PSSession -ComputerName $env:SERVER -Credential $cred -UseSSL -Port 5986 -Authentication Basic -SessionOption (New-PSSessionOption -SkipCNCheck)
+          $session = New-PSSession -ComputerName $env:SERVER -Credential $cred -UseSSL -Port 5986 -Authentication Basic -SessionOption (New-PSSessionOption -SkipCNCheck -SkipCACheck)
           Invoke-Command -Session $session -ScriptBlock {
             $ErrorActionPreference = 'Stop'
 
-            $packagePath   = "C:\Program Files\PrimaryServer\Deploy\package.zip"
-            $publishPath   = "C:\Program Files\PrimaryServer\DndServer"
-            $backupPath    = "C:\Program Files\PrimaryServer\Archive\DNDServer\DndServer_{0:yyyyMMdd_HHmmss}" -f (Get-Date)
+            $packagePath   = "C:\Deployment\Deploy\api.zip"
+            $publishPath   = "C:\inetpub\wwwroot\DndServer"
+            $backupPath    = "C:\Deployment\Archive\DNDServer\DndServer_{0:yyyyMMdd_HHmmss}" -f (Get-Date)
             $appPoolName   = "DndServer"
 
             # Retries a step that can fail while Windows still has a file open (the worker process shutting
@@ -138,6 +138,14 @@ jobs:
             }
 
             Import-Module WebAdministration
+
+            # The API's log files (#197): outside the site folder so this deploy doesn't delete them, and
+            # writable by the app pool's identity. Must match Logging:File:Path in appsettings.json.
+            $logPath = "C:\inetpub\logs\DndServer"
+            New-Item -ItemType Directory -Force -Path $logPath | Out-Null
+            & icacls $logPath /grant "IIS AppPool\${appPoolName}:(OI)(CI)M" /T /Q | Out-Null
+            if ($LASTEXITCODE -ne 0) { throw "Couldn't give IIS AppPool\$appPoolName write access to $logPath" }
+            Write-Host "Log folder ready: $logPath"
 
             # Stop-WebAppPool returns before the worker process has exited, and deleting files it still has
             # open fails with "Access to the path ... is denied". Wait until the pool is stopped and its

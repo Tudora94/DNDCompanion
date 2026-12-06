@@ -11,14 +11,23 @@ import androidx.test.core.app.ApplicationProvider
 import com.github.takahirom.roborazzi.captureRoboImage
 import com.tudorEnterprises.bagofholding.objects.SecureStorage
 import com.tudorEnterprises.bagofholding.objects.fakeServerForTests
+import com.tudorEnterprises.bagofholding.dataModels.responses.Player
+import com.tudorEnterprises.bagofholding.dataStorage.CharacterSqlActivity
+import com.tudorEnterprises.bagofholding.ui.screens.CharacterSheetScreen
 import com.tudorEnterprises.bagofholding.ui.screens.LiveSessionDmScreen
 import com.tudorEnterprises.bagofholding.ui.screens.LiveSessionPlayerScreen
+import com.tudorEnterprises.bagofholding.ui.screens.PlayerCombatScreen
+import com.tudorEnterprises.bagofholding.ui.screens.DiceScreen
+import com.tudorEnterprises.bagofholding.objects.PlayerContext
+import com.tudorEnterprises.bagofholding.objects.PlayerSeat
+import com.tudorEnterprises.bagofholding.objects.TableStatus
 import com.tudorEnterprises.bagofholding.ui.screens.RollResultsPreview
 import okhttp3.Interceptor
 import okhttp3.MediaType
 import okhttp3.Protocol
 import okhttp3.Response
 import okhttp3.ResponseBody
+import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assume.assumeTrue
 import org.junit.Before
@@ -64,6 +73,7 @@ class ScreenshotTest {
     @After
     fun tearDown() {
         fakeServerForTests = null
+        PlayerContext.clear()
     }
 
     private fun screen(name: String, waitFor: String, before: () -> Unit = {}, content: @Composable () -> Unit) {
@@ -93,6 +103,7 @@ class ScreenshotTest {
 
     @Test
     fun playerSession() {
+        seatPlayer()
         answers["GetLiveSession"] = "live-player.json"
         screen("player", "Wisdom") { LiveSessionPlayerScreen(rememberNavController(), 1, 11) }
     }
@@ -113,9 +124,61 @@ class ScreenshotTest {
         }) { LiveSessionDmScreen(rememberNavController(), 1) }
     }
 
+    /** The player's tabs show once they've opened a character in a campaign. */
+    private fun seatPlayer(sessionLive: Boolean = true, fighting: Boolean = true) {
+        PlayerContext.open(PlayerSeat(11, "Thalia Brightwood", 1, "Crypt of the Ashen Saint"))
+        PlayerContext.tableSeen(TableStatus(sessionLive, fighting))
+    }
+
     @Test
     fun playerCombat() {
+        seatPlayer()
         answers["GetLiveSession"] = "live-player-combat.json"
-        screen("player-combat", "Hooded") { LiveSessionPlayerScreen(rememberNavController(), 1, 11) }
+        screen("player-combat", "Hooded") { PlayerCombatScreen(rememberNavController(), 1, 11) }
     }
+
+    @Test
+    fun playerRollInitiative() {
+        seatPlayer()
+        answers["GetLiveSession"] = "live-player-rolling.json"
+        screen("player-roll-initiative", "Send to the GM") { PlayerCombatScreen(rememberNavController(), 1, 11) }
+    }
+
+    @Test
+    fun playerWaiting() {
+        seatPlayer()
+        answers["GetLiveSession"] = "live-player-waiting.json"
+        screen("player-waiting", "Waiting") { PlayerCombatScreen(rememberNavController(), 1, 11) }
+    }
+
+    @Test
+    fun dice() {
+        seatPlayer(sessionLive = false, fighting = false)
+        screen("dice", "Dice Tray", before = {
+            compose.onAllNodesWithText("Roll d20")[0].performClick()
+        }) { DiceScreen(rememberNavController(), 11, "Thalia Brightwood") }
+    }
+
+    /** The character sheet's three tabs, for a character in a campaign holding a few items. */
+    private fun sheet(name: String, tab: String?) {
+        answers["GetCharacterSheet"] = "sheet-thalia.json"
+        answers["GetPlayerItems"] = "sheet-items.json"
+        runBlocking {
+            CharacterSqlActivity(ApplicationProvider.getApplicationContext())
+                .upsertCharacter(Player(id = 11, campaignId = 3, name = "Thalia Brightwood", updateTime = 1, campaignName = "Crypt of the Ashen Saint"))
+        }
+        screen(name, "Hit Dice", before = {
+            if (tab != null) compose.onAllNodesWithText(tab)[0].performClick()
+            compose.waitUntil(5000) { compose.onAllNodes(hasText("Quarterstaff", substring = true)).fetchSemanticsNodes().isNotEmpty() || tab == "Notes" }
+        }) { CharacterSheetScreen(rememberNavController(), 11, "Thalia Brightwood", canEdit = true) }
+    }
+
+    @Test
+    fun sheetActions() = sheet("sheet-actions", null)
+
+    @Test
+    fun sheetGear() = sheet("sheet-gear", "Gear")
+
+    @Test
+    fun sheetNotes() = sheet("sheet-notes", "Notes")
 }

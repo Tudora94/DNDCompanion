@@ -1,75 +1,48 @@
 package com.tudorEnterprises.bagofholding.ui.screens
 
-import com.tudorEnterprises.bagofholding.objects.PlayerTab
-import com.tudorEnterprises.bagofholding.ui.navigation.PlayerBottomNav
-import com.tudorEnterprises.bagofholding.ui.components.HeaderIconButton
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import android.content.Context
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material3.Icon
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
-import com.tudorEnterprises.bagofholding.constants.STANDARD_CONDITIONS
+import com.tudorEnterprises.bagofholding.constants.Screen
+import com.tudorEnterprises.bagofholding.constants.UserRole
 import com.tudorEnterprises.bagofholding.dataModels.CharacterSheet
 import com.tudorEnterprises.bagofholding.dataStorage.CharacterSqlActivity
+import com.tudorEnterprises.bagofholding.dataStorage.InventorySqlActivity
+import com.tudorEnterprises.bagofholding.dataStorage.tables.details
 import com.tudorEnterprises.bagofholding.networking.CharacterHttp
 import com.tudorEnterprises.bagofholding.objects.CharacterMath
-import com.tudorEnterprises.bagofholding.ui.components.AppCard
-import com.tudorEnterprises.bagofholding.ui.components.AppChip
-import com.tudorEnterprises.bagofholding.ui.components.AppTextField
-import com.tudorEnterprises.bagofholding.ui.components.BodyText
-import com.tudorEnterprises.bagofholding.ui.components.EmptyState
-import com.tudorEnterprises.bagofholding.ui.components.InfoChip
-import com.tudorEnterprises.bagofholding.ui.components.MutedText
-import com.tudorEnterprises.bagofholding.ui.components.PrimaryButton
-import com.tudorEnterprises.bagofholding.ui.components.ScreenHeader
-import com.tudorEnterprises.bagofholding.ui.components.SecondaryButton
-import com.tudorEnterprises.bagofholding.ui.components.SectionHeader
-import com.tudorEnterprises.bagofholding.ui.components.StatTile
-import com.tudorEnterprises.bagofholding.ui.components.appFieldColors
-import com.tudorEnterprises.bagofholding.ui.theme.AppColors
+import com.tudorEnterprises.bagofholding.objects.PlayerTab
+import com.tudorEnterprises.bagofholding.objects.SheetLogic
+import com.tudorEnterprises.bagofholding.services.GenericRefreshService
+import com.tudorEnterprises.bagofholding.ui.navigation.PlayerBottomNav
 import com.tudorEnterprises.bagofholding.ui.theme.DndApplicationTheme
-import com.tudorEnterprises.bagofholding.ui.theme.HeadingStyle
 import java.time.Instant
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
+import kotlin.random.Random
 
 /**
- * A character's sheet. The owning player can edit it ([canEdit]); the DM of the character's campaign sees it read-only.
- * The sheet is cached locally so it still shows when offline, and refreshed from the server every 5 seconds.
+ * A character's sheet, laid out as the design canvas has it: HP and Hit Dice with rests, the core stats, then
+ * Actions / Gear / Notes. The owning player can change it ([canEdit]); the GM of the character's campaign sees it
+ * read-only. The sheet is cached locally so it still shows when offline, and refreshed from the server every 5 seconds.
  */
 @Composable
 fun CharacterSheetScreen(
@@ -80,19 +53,31 @@ fun CharacterSheetScreen(
 ) {
     val context = LocalContext.current
     val characterSql = remember { CharacterSqlActivity(context) }
+    val inventorySql = remember { InventorySqlActivity(context) }
     val scope = rememberCoroutineScope()
+    val snackbar = remember { SnackbarHostState() }
 
     DndApplicationTheme {
         val cached by characterSql.getSheetFlow(characterId).collectAsStateWithLifecycle(initialValue = null)
         val sheet = cached ?: CharacterSheet(characterId = characterId)
+        val campaignId by produceState<Int?>(null, characterId) { value = characterSql.getCharacterById(characterId)?.campaignId }
+        val buildProfs by produceState<Set<String>?>(null, characterId) { value = CharacterHttp(context).getBuildProficiencies(characterId) }
+        val itemsFlow = remember(campaignId) {
+            campaignId?.let { inventorySql.getInventoryItemsById(characterId, UserRole.PLAYER.role, it) } ?: flowOf(emptyList())
+        }
+        val items by itemsFlow.collectAsState(initial = emptyList())
 
-        // Non-null while the player is editing; holds the draft so background refreshes don't overwrite it.
-        var draft by remember { mutableStateOf<CharacterSheet?>(null) }
+        var tab by remember { mutableStateOf(SheetTab.Actions) }
+        var openSheet by remember { mutableStateOf<SheetPopup?>(null) }
         var message by remember { mutableStateOf<String?>(null) }
 
-        LaunchedEffect(characterId) {
+        LaunchedEffect(characterId, campaignId) {
             while (true) {
                 refreshSheet(context, characterSql, characterId)
+                // Players fetch the items they hold; the GM's copy comes with the campaign's items.
+                if (canEdit && campaignId != null) {
+                    GenericRefreshService(context).fetchAndUpdateInventoryItems(inventorySql, characterId, UserRole.PLAYER.role, campaignId)
+                }
                 delay(5000)
             }
         }
@@ -102,14 +87,14 @@ fun CharacterSheetScreen(
             scope.launch {
                 val updateTime = maxOf(Instant.now().epochSecond, updated.updateTime + 1)
                 val saved = updated.copy(updateTime = updateTime, exists = true)
+                characterSql.saveSheet(saved)
                 val error = CharacterHttp(context).saveCharacterSheet(saved, updateTime)
                 if (error == null) {
-                    characterSql.saveSheet(saved)
                     message = null
                     onSaved()
                 } else {
                     message = error
-                    refreshSheet(context, characterSql, characterId) // undo any optimistic change
+                    refreshSheet(context, characterSql, characterId) // undo the optimistic change
                 }
             }
         }
@@ -118,40 +103,96 @@ fun CharacterSheetScreen(
         fun adjustHp(delta: Int) {
             scope.launch {
                 val current = characterSql.getSheet(characterId) ?: sheet
-                val updated = current.withHpChange(delta)
-                characterSql.saveSheet(updated)
-                save(updated)
+                save(current.withHpChange(delta))
             }
         }
 
+        val profs = SheetLogic.effective(sheet, buildProfs)
+        val attacks = items.mapNotNull { SheetLogic.attackFor(sheet, it.itemId, it.itemName, it.details()) }
+
         Scaffold(
-            bottomBar = { if (canEdit && draft == null) PlayerBottomNav(navController, PlayerTab.Sheet, characterId = characterId) }
+            bottomBar = { if (canEdit) PlayerBottomNav(navController, PlayerTab.Sheet, characterId = characterId) },
+            snackbarHost = { SnackbarHost(snackbar) { ParchmentSnackbar(it) } },
         ) { innerPadding ->
-            val editing = draft
-            Column(modifier = Modifier.padding(innerPadding).fillMaxSize()) {
-                if (editing == null) {
-                    CharacterSheetView(
-                        sheet = sheet,
-                        characterName = characterName,
-                        canEdit = canEdit,
-                        message = message,
-                        onEdit = { draft = sheet; message = null },
-                        onAdjustHp = { delta -> adjustHp(delta) },
-                        onBack = { navController.navigateUp() },
-                    )
-                } else {
-                    CharacterSheetEditor(
-                        draft = editing,
-                        message = message,
-                        onChange = { draft = it },
-                        onCancel = { draft = null; message = null },
-                        onSave = { save(editing) { draft = null } }
-                    )
-                }
+            Column(Modifier.padding(innerPadding).fillMaxSize()) {
+                CharacterSheetView(
+                    sheet = sheet,
+                    characterName = characterName,
+                    canEdit = canEdit,
+                    profs = profs,
+                    attacks = attacks,
+                    items = items.map { GearRow(it.itemName, gearMeta(it.details()), it.details().quantity) },
+                    tab = tab,
+                    message = message,
+                    onTab = { tab = it },
+                    onBack = { navController.navigateUp() },
+                    onEdit = { openSheet = SheetPopup.Edit; message = null },
+                    onAdjustHp = ::adjustHp,
+                    onShortRest = { openSheet = SheetPopup.ShortRest },
+                    onLongRest = { openSheet = SheetPopup.LongRest },
+                    onRoll = { attack ->
+                        val d20 = Random.nextInt(1, 21)
+                        val total = d20 + attack.bonus
+                        val note = when (d20) { 20 -> " · critical hit!"; 1 -> " · a natural 1"; else -> "" }
+                        scope.launch {
+                            snackbar.currentSnackbarData?.dismiss()
+                            snackbar.showSnackbar("${attack.name}: $total to hit ($d20 ${CharacterMath.formatModifier(attack.bonus)})$note · damage ${attack.damage}")
+                        }
+                    },
+                    onAddItem = campaignId?.takeIf { canEdit }?.let { camp ->
+                        {
+                            navController.navigate(
+                                Screen.CampaignInventory.route + "/$characterId/$characterName/${UserRole.PLAYER.role}?playerCampaignId=$camp"
+                            )
+                        }
+                    },
+                    onAddNote = { openSheet = SheetPopup.Note },
+                )
             }
+        }
+
+        when (openSheet) {
+            SheetPopup.Edit -> EditCharacterSheet(
+                sheet = sheet,
+                buildProfs = buildProfs,
+                onDismiss = { openSheet = null },
+                onSave = { save(it) { openSheet = null } },
+            )
+            SheetPopup.ShortRest -> ShortRestSheet(
+                sheet = sheet,
+                onDismiss = { openSheet = null },
+                onRest = { dice, rolled ->
+                    val rested = SheetLogic.shortRest(sheet, dice, rolled)
+                    val gain = rested.currentHp - sheet.currentHp
+                    save(rested) {
+                        openSheet = null
+                        scope.launch { snackbar.showSnackbar("Short rest: +$gain HP, $dice Hit ${if (dice == 1) "Die" else "Dice"} spent") }
+                    }
+                },
+            )
+            SheetPopup.LongRest -> LongRestSheet(
+                onDismiss = { openSheet = null },
+                onRest = {
+                    save(SheetLogic.longRest(sheet)) {
+                        openSheet = null
+                        scope.launch { snackbar.showSnackbar("Long rest: HP full and every Hit Die back") }
+                    }
+                },
+            )
+            SheetPopup.Note -> AddNoteSheet(
+                onDismiss = { openSheet = null },
+                onSave = { heading, body ->
+                    save(sheet.copy(notes = SheetLogic.addNote(sheet.notes, heading, body))) { openSheet = null }
+                },
+            )
+            null -> Unit
         }
     }
 }
+
+internal enum class SheetTab(val label: String) { Actions("Actions"), Gear("Gear"), Notes("Notes") }
+
+private enum class SheetPopup { Edit, ShortRest, LongRest, Note }
 
 /** Heals or damages, clamped to 0..max HP. Damage comes off temporary HP first. */
 internal fun CharacterSheet.withHpChange(delta: Int): CharacterSheet {
@@ -166,274 +207,7 @@ internal fun CharacterSheet.withHpChange(delta: Int): CharacterSheet {
 private suspend fun refreshSheet(context: Context, sql: CharacterSqlActivity, characterId: Int) {
     val fromServer = CharacterHttp(context).getCharacterSheet(characterId) ?: return
     val local = sql.getSheet(characterId)
-    if (local == null || local.updateTime != fromServer.updateTime || local.exists != fromServer.exists) {
+    if (local == null || local != fromServer.copy(updateTime = local.updateTime) || local.updateTime != fromServer.updateTime) {
         sql.saveSheet(fromServer)
-    }
-}
-
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-internal fun CharacterSheetView(
-    sheet: CharacterSheet,
-    characterName: String,
-    canEdit: Boolean,
-    message: String?,
-    onEdit: () -> Unit,
-    onAdjustHp: (Int) -> Unit,
-    onBack: () -> Unit = {},
-) {
-    LazyColumn(
-        modifier = Modifier.fillMaxWidth(),
-        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
-        item {
-            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 12.dp)) {
-                HeaderIconButton(Icons.AutoMirrored.Filled.ArrowBack, "Back", onBack)
-                Spacer(Modifier.width(12.dp))
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(characterName.uppercase(), style = HeadingStyle.copy(fontSize = 24.sp))
-                    val summary = listOf(sheet.race, sheet.className).filter { it.isNotBlank() }.joinToString(" ")
-                    MutedText("Level ${sheet.level} $summary".trim(), Modifier.padding(top = 2.dp))
-                }
-                if (canEdit) {
-                    TextButton(onClick = onEdit) {
-                        Icon(Icons.Filled.Edit, contentDescription = null, tint = AppColors.Gold, modifier = Modifier.size(18.dp))
-                        Text("Edit", color = AppColors.Gold, modifier = Modifier.padding(start = 6.dp))
-                    }
-                }
-            }
-        }
-        if (message != null) {
-            item { Text(message, color = AppColors.Error, fontSize = 14.sp) }
-        }
-        if (!sheet.exists) {
-            item {
-                EmptyState(
-                    if (canEdit) "No sheet filled in yet. Tap Edit to add your stats."
-                    else "This player hasn't filled in their sheet yet."
-                )
-            }
-        }
-        item {
-            AppCard(modifier = Modifier.fillMaxWidth()) {
-                Text("HIT POINTS", style = HeadingStyle.copy(fontSize = 13.sp, color = AppColors.Muted), modifier = Modifier.align(Alignment.CenterHorizontally))
-                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.align(Alignment.CenterHorizontally)) {
-                    if (canEdit) HpStepButton("−", "Lose 1 HP") { onAdjustHp(-1) }
-                    Text(
-                        "${sheet.currentHp} / ${sheet.maxHp}",
-                        style = HeadingStyle.copy(fontSize = 34.sp, color = hpColor(sheet.currentHp, sheet.maxHp)),
-                        modifier = Modifier.padding(horizontal = 20.dp)
-                    )
-                    if (canEdit) HpStepButton("+", "Gain 1 HP") { onAdjustHp(1) }
-                }
-                HpBar(sheet.currentHp, sheet.maxHp, Modifier.padding(top = 6.dp))
-                if (sheet.tempHp > 0) {
-                    MutedText("+${sheet.tempHp} temporary", Modifier.align(Alignment.CenterHorizontally).padding(top = 4.dp))
-                }
-            }
-        }
-        item {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                StatTile(sheet.armorClass.toString(), "AC", Modifier.weight(1f))
-                StatTile("${sheet.speed} ft", "Speed", Modifier.weight(1f))
-                StatTile(CharacterMath.formatModifier(CharacterMath.proficiencyBonus(sheet.level)), "Proficiency", Modifier.weight(1f))
-            }
-        }
-        item {
-            Column {
-                SectionHeader("Abilities")
-                val abilities = sheet.abilities()
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    abilities.chunked(3).forEach { row ->
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            row.forEach { (name, score) ->
-                                StatTile(
-                                    value = CharacterMath.formatModifier(CharacterMath.abilityModifier(score)),
-                                    caption = name.take(3),
-                                    detail = score.toString(),
-                                    modifier = Modifier.weight(1f)
-                                )
-                            }
-                        }
-                    }
-                }
-            }
-        }
-        item {
-            Column {
-                SectionHeader("Conditions")
-                val conditions = sheet.conditions.orEmpty()
-                if (conditions.isEmpty()) {
-                    MutedText("None")
-                } else {
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        conditions.forEach { InfoChip(it) }
-                    }
-                }
-            }
-        }
-        item {
-            Column {
-                SectionHeader("Gold")
-                BodyText("${sheet.gold} gp")
-            }
-        }
-        item {
-            Column {
-                SectionHeader("Notes")
-                AppCard(modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp)) {
-                    BodyText(sheet.notes.orEmpty().ifBlank { "None" })
-                }
-            }
-        }
-    }
-}
-
-private fun CharacterSheet.abilities() = listOf(
-    "Strength" to strength, "Dexterity" to dexterity, "Constitution" to constitution,
-    "Intelligence" to intelligence, "Wisdom" to wisdom, "Charisma" to charisma
-)
-
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-internal fun CharacterSheetEditor(
-    draft: CharacterSheet,
-    message: String?,
-    onChange: (CharacterSheet) -> Unit,
-    onCancel: () -> Unit,
-    onSave: () -> Unit
-) {
-    LazyColumn(
-        modifier = Modifier.fillMaxWidth(),
-        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
-        item { ScreenHeader("Edit character sheet", onBack = onCancel) }
-        item {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                AppTextField(
-                    value = draft.className,
-                    onValueChange = { if (it.length <= 100) onChange(draft.copy(className = it)) },
-                    label = "Class",
-                    modifier = Modifier.weight(1f)
-                )
-                AppTextField(
-                    value = draft.race,
-                    onValueChange = { if (it.length <= 100) onChange(draft.copy(race = it)) },
-                    label = "Species",
-                    modifier = Modifier.weight(1f)
-                )
-            }
-        }
-        item {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                NumberField("Level", draft.level, Modifier.weight(1f)) { onChange(draft.copy(level = it)) }
-                NumberField("AC", draft.armorClass, Modifier.weight(1f)) { onChange(draft.copy(armorClass = it)) }
-                NumberField("Speed", draft.speed, Modifier.weight(1f)) { onChange(draft.copy(speed = it)) }
-            }
-        }
-        item { SectionHeader("Hit points") }
-        item {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                NumberField("Current", draft.currentHp, Modifier.weight(1f)) { onChange(draft.copy(currentHp = it)) }
-                NumberField("Max", draft.maxHp, Modifier.weight(1f)) { onChange(draft.copy(maxHp = it)) }
-                NumberField("Temporary", draft.tempHp, Modifier.weight(1f)) { onChange(draft.copy(tempHp = it)) }
-            }
-        }
-        item { SectionHeader("Ability scores") }
-        item {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                NumberField("STR", draft.strength, Modifier.weight(1f)) { onChange(draft.copy(strength = it)) }
-                NumberField("DEX", draft.dexterity, Modifier.weight(1f)) { onChange(draft.copy(dexterity = it)) }
-                NumberField("CON", draft.constitution, Modifier.weight(1f)) { onChange(draft.copy(constitution = it)) }
-            }
-        }
-        item {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                NumberField("INT", draft.intelligence, Modifier.weight(1f)) { onChange(draft.copy(intelligence = it)) }
-                NumberField("WIS", draft.wisdom, Modifier.weight(1f)) { onChange(draft.copy(wisdom = it)) }
-                NumberField("CHA", draft.charisma, Modifier.weight(1f)) { onChange(draft.copy(charisma = it)) }
-            }
-        }
-        item { SectionHeader("Gold") }
-        item {
-            NumberField("Gold (gp)", draft.gold, Modifier.fillMaxWidth()) { onChange(draft.copy(gold = it)) }
-        }
-        item {
-            Column {
-                SectionHeader("Conditions")
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    val selected = draft.conditions.orEmpty()
-                    STANDARD_CONDITIONS.forEach { condition ->
-                        AppChip(
-                            label = condition,
-                            selected = condition in selected,
-                            onClick = {
-                                onChange(draft.copy(conditions = if (condition in selected) selected - condition else selected + condition))
-                            }
-                        )
-                    }
-                }
-            }
-        }
-        item { SectionHeader("Notes") }
-        item {
-            OutlinedTextField(
-                value = draft.notes.orEmpty(),
-                onValueChange = { onChange(draft.copy(notes = it)) },
-                label = { Text("Notes") },
-                minLines = 3,
-                shape = RoundedCornerShape(12.dp),
-                colors = appFieldColors(),
-                modifier = Modifier.fillMaxWidth()
-            )
-        }
-        if (message != null) {
-            item { Text(message, color = AppColors.Error, fontSize = 14.sp) }
-        }
-        item {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 8.dp, bottom = 16.dp)) {
-                SecondaryButton("Cancel", onClick = onCancel, modifier = Modifier.weight(1f))
-                PrimaryButton("Save", onClick = onSave, modifier = Modifier.weight(1f))
-            }
-        }
-    }
-}
-
-/** A whole-number field. Clearing it gives 0; the server rejects values outside the allowed range with a message. */
-@Composable
-private fun NumberField(label: String, value: Int, modifier: Modifier, onValue: (Int) -> Unit) {
-    AppTextField(
-        value = value.toString(),
-        onValueChange = { text ->
-            val digits = text.filter { it.isDigit() }.take(4)
-            onValue(digits.toIntOrNull() ?: 0)
-        },
-        label = label,
-        keyboardType = KeyboardType.Number,
-        modifier = modifier
-    )
-}
-
-private val previewSheet = CharacterSheet(
-    characterId = 1, className = "Bard", race = "Half Elf", level = 3, maxHp = 20, currentHp = 12, tempHp = 3,
-    armorClass = 14, speed = 30, strength = 8, dexterity = 14, constitution = 12, intelligence = 10, wisdom = 13,
-    charisma = 17, gold = 42, conditions = listOf("Poisoned"), notes = "Owes Bob 5gp", exists = true
-)
-
-@Preview(showBackground = true, backgroundColor = 0xFF1E1220, name = "Character sheet - player")
-@Composable
-internal fun CharacterSheetPlayerPreview() {
-    DndApplicationTheme {
-        CharacterSheetView(previewSheet, "Svalbard the Mighty", canEdit = true, message = null, onEdit = {}, onAdjustHp = {})
-    }
-}
-
-@Preview(showBackground = true, backgroundColor = 0xFF1E1220, name = "Character sheet - editing")
-@Composable
-internal fun CharacterSheetEditorPreview() {
-    DndApplicationTheme {
-        CharacterSheetEditor(previewSheet, message = null, onChange = {}, onCancel = {}, onSave = {})
     }
 }

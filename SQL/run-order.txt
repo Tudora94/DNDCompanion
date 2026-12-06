@@ -23,4 +23,5 @@ CreateCharacterBuildTables.sql
 AddItemDetailsAndLibrary.sql
 CreateNpcAndMonsterTables.sql
 CreateLiveTableTables.sql
+AddCharacterSheetDetails.sql
 AddCampaignArchiveAndLevelUp.sql

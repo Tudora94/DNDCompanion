@@ -22,6 +22,18 @@ namespace DndServer.Player.Models
         /// <summary>Condition names, e.g. "Poisoned", "Prone".</summary>
         public List<string> Conditions { get; set; } = new List<string>();
         public string Notes { get; set; } = "";
+        // The fields below were added in #185. When saving, null means "not sent" (an older app) and keeps what's stored.
+        /// <summary>Hit Dice spent on short rests (0 to Level).</summary>
+        public int? HitDiceSpent { get; set; }
+        public int? Copper { get; set; }
+        public int? Silver { get; set; }
+        public int? Electrum { get; set; }
+        public int? Platinum { get; set; }
+        /// <summary>
+        /// Proficiencies set by hand: keys such as "save:wis", "skill:arcana", "expertise:stealth". On a sheet, null means
+        /// none have been set by hand, so the app uses the character's build.
+        /// </summary>
+        public List<string>? Proficiencies { get; set; }
 
         /// <summary>Returns a description of the first invalid value, or null if everything is in range.</summary>
         public string? Validate()
@@ -37,7 +49,14 @@ namespace DndServer.Player.Models
             if (TempHp < 0 || TempHp > 9999) return "Temporary HP must be between 0 and 9999";
             if (ArmorClass < 0 || ArmorClass > 50) return "AC must be between 0 and 50";
             if (Speed < 0 || Speed > 500) return "Speed must be between 0 and 500";
-            if (Gold < 0) return "Gold can't be negative";
+            if (Gold < 0 || (Copper ?? 0) < 0 || (Silver ?? 0) < 0 || (Electrum ?? 0) < 0 || (Platinum ?? 0) < 0) return "Coins can't be negative";
+            if (HitDiceSpent < 0 || HitDiceSpent > Level) return "Hit Dice spent must be between 0 and the character's level";
+            if (Proficiencies != null)
+            {
+                if (Proficiencies.Any(p => !System.Text.RegularExpressions.Regex.IsMatch(p ?? "", "^(save|skill|expertise):[a-z-]{2,30}$")))
+                    return "Unknown proficiency";
+                if (string.Join(",", Proficiencies).Length > 1000) return "Too many proficiencies";
+            }
             if ((ClassName ?? "").Length > 100 || (Race ?? "").Length > 100) return "Class and race must be 100 characters or fewer";
             if (string.Join(",", Conditions ?? new List<string>()).Length > 500) return "Too many conditions";
             if ((Conditions ?? new List<string>()).Any(c => c.Contains(','))) return "Condition names can't contain commas";
