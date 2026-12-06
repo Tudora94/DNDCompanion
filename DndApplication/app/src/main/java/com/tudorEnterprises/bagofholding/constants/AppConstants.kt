@@ -1,4 +1,6 @@
 package com.tudorEnterprises.bagofholding.constants
 
-const val baseUrl = "https://www.tudor-enterprises.com/DndServer/"
-//const val baseUrl = "https://localhost:7099/"
+import com.tudorEnterprises.bagofholding.BuildConfig
+
+// Set per build from DndApplication/environments.properties (#206): production for release and debug, UAT for uat.
+const val baseUrl = BuildConfig.API_BASE_URL

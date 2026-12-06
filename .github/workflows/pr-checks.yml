@@ -100,7 +100,8 @@ jobs:
       - name: Build debug APK and run unit tests
         run: |
           chmod +x gradlew
-          ./gradlew :app:assembleDebug :app:testDebugUnitTest --stacktrace
+          # compileUatKotlin: the UAT build type (#206) compiles too, with its own BuildConfig.API_BASE_URL.
+          ./gradlew :app:assembleDebug :app:testDebugUnitTest :app:compileUatKotlin --stacktrace
 
       - name: Upload unit test report
         if: failure()

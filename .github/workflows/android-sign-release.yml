@@ -1,26 +1,37 @@
 name: Android Signed Release Build
 
-# Builds the release app bundle (AAB, for Google Play) and APK (for sideloading), signs both with the upload key, and
-# uploads them as artifacts (#127). Runs only from an app_v* tag on Main (#164), for example:
-#   git tag app_v0.2.0 origin/Main && git push origin app_v0.2.0
-# Use the app's versionName (app/build.gradle.kts) as the tag's version. A manual run must pick an app_v* tag
-# under "Use workflow from". PRs are built and tested (without signing) by pr-checks.yml.
+# Builds and signs the app with the upload key, and uploads the result as artifacts (#127). Runs only from a tag on
+# Main (#164); the tag's prefix picks the build (#206):
+#   app_v*      release: app bundle (AAB, for Google Play) and APK, talking to the production API.
+#               git tag app_v0.2.0 origin/Main && git push origin app_v0.2.0
+#   app_uat_v*  UAT: an APK of the "uat" build type, talking to the UAT API (uat.tudor-enterprises.com). It installs
+#               next to the store app as "Bag Of Holding UAT".
+#               git tag app_uat_v0.2.0 origin/Main && git push origin app_uat_v0.2.0
+# Each build's API address is in DndApplication/environments.properties. Use the app's versionName
+# (app/build.gradle.kts) as the tag's version. A manual run must pick one of these tags under "Use workflow from".
+# PRs are built and tested (without signing) by pr-checks.yml.
 on:
   push:
-    tags: [ 'app_v*' ]
+    tags: [ 'app_v*', 'app_uat_v*' ]
   workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: release-app
+  group: release-app-${{ github.ref_name }}
   cancel-in-progress: false
 
 jobs:
   build:
-    name: Build & Sign AAB and APK
+    name: Build & Sign (${{ startsWith(github.ref_name, 'app_uat_v') && 'UAT' || 'release' }})
     runs-on: ubuntu-latest
+    # Secrets keep their names; a secret saved on the uat or production environment overrides the repository one
+    # (#206). Until then both builds use the repository secrets.
+    environment: ${{ startsWith(github.ref_name, 'app_uat_v') && 'uat' || 'production' }}
+    env:
+      # uat or release: the Gradle build type, and the suffix of the file names.
+      BUILD: ${{ startsWith(github.ref_name, 'app_uat_v') && 'uat' || 'release' }}
 
     steps:
       - name: Checkout code
@@ -32,7 +43,7 @@ jobs:
         id: tag
         uses: ./.github/actions/check-release-tag
         with:
-          prefix: app_v
+          prefix: ${{ startsWith(github.ref_name, 'app_uat_v') && 'app_uat_v' || 'app_v' }}
 
       - name: Log full path of current directory
         run: echo "Current directory $(pwd)"
@@ -68,9 +79,9 @@ jobs:
           VERSION_NAME: ${{ steps.version.outputs.version_name }}
           TAG_VERSION: ${{ steps.tag.outputs.version }}
         run: |
-          echo "Current version: $VERSION_NAME (tag: app_v$TAG_VERSION)"
+          echo "Current version: $VERSION_NAME (tag: $GITHUB_REF_NAME, build: $BUILD)"
           if [[ "$VERSION_NAME" != "$TAG_VERSION" ]]; then
-            echo "::warning::Tag app_v$TAG_VERSION doesn't match the app's versionName $VERSION_NAME. Bump versionName in app/build.gradle.kts (and versionCode for Play) before tagging."
+            echo "::warning::Tag $GITHUB_REF_NAME doesn't match the app's versionName $VERSION_NAME. Bump versionName in app/build.gradle.kts (and versionCode for Play) before tagging."
           fi
 
       - name: Decrypt keystore
@@ -82,13 +93,20 @@ jobs:
             -out DndApplication/keystore.jks \
             -pass env:ENCRYPTION_PASSWORD
 
-      - name: Build unsigned release AAB and APK
+      # Release: the AAB for Play and the APK. UAT: the APK only (it's sideloaded, not uploaded to Play).
+      - name: Build unsigned ${{ env.BUILD }} build
         working-directory: ./DndApplication
-        run: ./gradlew :app:bundleRelease :app:assembleRelease --stacktrace
+        run: |
+          if [[ "$BUILD" == uat ]]; then
+            ./gradlew :app:assembleUat --stacktrace
+          else
+            ./gradlew :app:bundleRelease :app:assembleRelease --stacktrace
+          fi
 
       # The AAB is what Google Play takes. It's signed with jarsigner using the upload key; Play App Signing
       # re-signs what it delivers to devices with the app signing key Google holds.
       - name: Sign AAB
+        if: env.BUILD == 'release'
         working-directory: ./DndApplication
         env:
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
@@ -119,8 +137,9 @@ jobs:
         run: |
           BUILD_TOOLS="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -n 1)"
           echo "Using build tools: $BUILD_TOOLS"
-          OUT="dist/BagOfHolding-${VERSION:-0.0.0}-release.apk"
-          "$BUILD_TOOLS/zipalign" -f -p 4 app/build/outputs/apk/release/app-release-unsigned.apk app-release-aligned.apk
+          mkdir -p dist
+          OUT="dist/BagOfHolding-${VERSION:-0.0.0}-$BUILD.apk"
+          "$BUILD_TOOLS/zipalign" -f -p 4 "app/build/outputs/apk/$BUILD/app-$BUILD-unsigned.apk" app-release-aligned.apk
           "$BUILD_TOOLS/apksigner" sign \
             --ks keystore.jks --ks-pass env:KEYSTORE_PASSWORD \
             --ks-key-alias "$KEY_ALIAS" --key-pass env:KEY_PASSWORD \
@@ -130,6 +149,7 @@ jobs:
           echo "Signed $OUT"
 
       - name: Upload signed AAB
+        if: env.BUILD == 'release'
         uses: actions/upload-artifact@v4
         with:
           name: BagOfHolding-Signed-AAB
@@ -139,8 +159,8 @@ jobs:
       - name: Upload signed APK
         uses: actions/upload-artifact@v4
         with:
-          name: BagOfHolding-Signed-APK
-          path: DndApplication/dist/BagOfHolding-${{ steps.version.outputs.version_name }}-release.apk
+          name: ${{ env.BUILD == 'uat' && 'BagOfHolding-UAT-Signed-APK' || 'BagOfHolding-Signed-APK' }}
+          path: DndApplication/dist/BagOfHolding-${{ steps.version.outputs.version_name }}-${{ env.BUILD }}.apk
           if-no-files-found: error
 
       - name: Summary
@@ -148,12 +168,19 @@ jobs:
           VERSION_NAME: ${{ steps.version.outputs.version_name }}
           VERSION_CODE: ${{ steps.version.outputs.version_code }}
         run: |
-          {
-            echo "### Bag of Holding $VERSION_NAME (versionCode $VERSION_CODE)"
-            echo "- \`BagOfHolding-Signed-AAB\`: upload this to Google Play."
-            echo "- \`BagOfHolding-Signed-APK\`: for installing directly on a device."
-            echo "Each Play upload needs a higher versionCode than the last."
-          } >> "$GITHUB_STEP_SUMMARY"
+          if [[ "$BUILD" == uat ]]; then
+            {
+              echo "### Bag of Holding UAT $VERSION_NAME-uat (versionCode $VERSION_CODE)"
+              echo "- \`BagOfHolding-UAT-Signed-APK\`: install on a device. It talks to the UAT server and installs next to the store app as \"Bag Of Holding UAT\"."
+            } >> "$GITHUB_STEP_SUMMARY"
+          else
+            {
+              echo "### Bag of Holding $VERSION_NAME (versionCode $VERSION_CODE)"
+              echo "- \`BagOfHolding-Signed-AAB\`: upload this to Google Play."
+              echo "- \`BagOfHolding-Signed-APK\`: for installing directly on a device."
+              echo "Each Play upload needs a higher versionCode than the last."
+            } >> "$GITHUB_STEP_SUMMARY"
+          fi
 
       - name: Clean up
         if: always()

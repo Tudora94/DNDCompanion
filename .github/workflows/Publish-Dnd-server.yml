@@ -1,29 +1,44 @@
 name: Publish DndServer ASP.NET App
 
-# Deploys the API to production. Runs only from an api_v* tag on Main (#164), for example:
-#   git tag api_v1.2.0 origin/Main && git push origin api_v1.2.0
-# Run any new SQL/ scripts on production first. A manual run must pick an api_v* tag under "Use workflow from".
-# PRs are built and tested (without deploying) by pr-checks.yml.
+# Deploys the API. Runs only from a tag on Main (#164); the tag's prefix picks the server (#206):
+#   api_v*      production (www.tudor-enterprises.com)   git tag api_v1.2.0 origin/Main && git push origin api_v1.2.0
+#   api_uat_v*  UAT (uat.tudor-enterprises.com)          git tag api_uat_v1.2.0 origin/Main && git push origin api_uat_v1.2.0
+# Both servers have the same layout (C:\inetpub\wwwroot\DndServer, app pool DndServer, C:\Deployment).
+# The job runs in the GitHub environment "production" or "uat". Secrets keep the names below; one saved on an
+# environment overrides the repository secret of the same name, so UAT can get its own later with no change here.
+# UAT also reads two environment variables, both optional:
+#   DEPLOY_SERVER   the host to deploy to (default uat.tudor-enterprises.com)
+#   SQL_DATASOURCE  Sql:DataSource for the API (default .\SQLEXPRESS, the UAT machine's own SQL Express), so UAT
+#                   never uses the production database named in appsettings.json.
+# Run any new SQL/ scripts on that server's database first. A manual run must pick one of these tags under
+# "Use workflow from". PRs are built and tested (without deploying) by pr-checks.yml.
 on:
   push:
-    tags: [ 'api_v*' ]
+    tags: [ 'api_v*', 'api_uat_v*' ]
   workflow_dispatch:
 
 permissions:
   contents: read
 
-# One deploy at a time; a second tag waits for the first to finish.
+# One deploy at a time per server; a second tag for the same server waits for the first to finish.
 concurrency:
-  group: deploy-api
+  group: deploy-api-${{ startsWith(github.ref_name, 'api_uat_v') && 'uat' || 'production' }}
   cancel-in-progress: false
 
 jobs:
   publish:
+    name: Publish and deploy (${{ startsWith(github.ref_name, 'api_uat_v') && 'UAT' || 'production' }})
     runs-on: windows-latest
+    environment: ${{ startsWith(github.ref_name, 'api_uat_v') && 'uat' || 'production' }}
 
     env:
       PROJECT_PATH: DndServer/DndServer.csproj
       LOCAL_PUBLISH_PATH: ${{ github.workspace }}\publish
+      # Where to deploy. Production: the WEBDEPLOY_SERVER secret, as before. UAT: the uat environment's DEPLOY_SERVER
+      # variable, or uat.tudor-enterprises.com.
+      SERVER: ${{ startsWith(github.ref_name, 'api_uat_v') && (vars.DEPLOY_SERVER || 'uat.tudor-enterprises.com') || secrets.WEBDEPLOY_SERVER }}
+      # UAT only: the SQL Server the API connects to. Blank for production, which keeps appsettings.json's value.
+      SQL_DATASOURCE: ${{ startsWith(github.ref_name, 'api_uat_v') && (vars.SQL_DATASOURCE || '.\SQLEXPRESS') || '' }}
 
     steps:
       - name: Checkout code
@@ -34,7 +49,7 @@ jobs:
       - name: Check release tag
         uses: ./.github/actions/check-release-tag
         with:
-          prefix: api_v
+          prefix: ${{ startsWith(github.ref_name, 'api_uat_v') && 'api_uat_v' || 'api_v' }}
 
       - name: Setup .NET SDK
         uses: actions/setup-dotnet@v4
@@ -71,6 +86,10 @@ jobs:
           $settings = Get-Content $path -Raw | ConvertFrom-Json
           $settings.AppSettings.Token = $env:JWT_SIGNING_KEY
           $settings.Sql.Password = $env:SQL_PASS
+          if ($env:SQL_DATASOURCE) {
+            $settings.Sql.DataSource = $env:SQL_DATASOURCE
+            Write-Host "Sql:DataSource set to $env:SQL_DATASOURCE"
+          }
           $settings | ConvertTo-Json -Depth 20 | Set-Content $path -Encoding utf8
           Write-Host "Secrets written to appsettings.json"
 
@@ -84,7 +103,6 @@ jobs:
         shell: pwsh
         env:
           LOCAL_PUBLISH_PATH: ${{ github.workspace }}\publish
-          SERVER: ${{ secrets.WEBDEPLOY_SERVER }}
           USERNAME: ${{ secrets.WEBDEPLOY_USERNAME }}
           PASSWORD: ${{ secrets.WEBDEPLOY_PASSWORD }}
         run: |
@@ -100,7 +118,6 @@ jobs:
       - name: Deploy site on remote server
         shell: pwsh
         env:
-          SERVER: ${{ secrets.WEBDEPLOY_SERVER }}
           USERNAME: ${{ secrets.WEBDEPLOY_USERNAME }}
           PASSWORD: ${{ secrets.WEBDEPLOY_PASSWORD }}
           SITE_NAME: ${{ secrets.WEBDEPLOY_SITE_NAME }}
