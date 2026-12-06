@@ -21,6 +21,10 @@ import com.tudorEnterprises.bagofholding.ui.screens.LiveSessionDmScreen
 import com.tudorEnterprises.bagofholding.ui.screens.LiveSessionPlayerScreen
 import com.tudorEnterprises.bagofholding.ui.screens.PlayerCombatScreen
 import com.tudorEnterprises.bagofholding.ui.screens.DiceScreen
+import com.tudorEnterprises.bagofholding.ui.screens.PlayerLandingScreen
+import com.tudorEnterprises.bagofholding.ui.screens.CampaignJournalScreen
+import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.hasSetTextAction
 import com.tudorEnterprises.bagofholding.objects.PlayerContext
 import com.tudorEnterprises.bagofholding.objects.PlayerSeat
 import com.tudorEnterprises.bagofholding.objects.TableStatus
@@ -198,4 +202,65 @@ class ScreenshotTest {
 
     @Test
     fun sheetNotes() = sheet("sheet-notes", "Notes")
+
+    /** The Characters list as the canvas has it: three characters, one at a live session. */
+    private fun characters(name: String, before: () -> Unit = {}) {
+        answers["GetPlayers"] = "players.json"
+        answers["GetCharacterSheet/1/11"] = "sheet-thalia.json"
+        answers["GetCharacterSheet/1/12"] = "sheet-svalbard.json"
+        answers["GetCharacterSheet/1/13"] = "sheet-wren.json"
+        answers["GetLiveSession"] = "live-player.json"
+        answers["AddPlayerToCampaign"] = "joined.json"
+        screen(name, "Session live", before = {
+            compose.waitUntil(5000) { compose.onAllNodes(hasText("Halfling Rogue", substring = true)).fetchSemanticsNodes().isNotEmpty() }
+            before()
+        }) { PlayerLandingScreen(rememberNavController()) }
+    }
+
+    @Test
+    fun charactersList() = characters("characters")
+
+    @Test
+    fun charactersJoin() = characters("characters-join", before = {
+        compose.onAllNodesWithText("Enter campaign code")[0].performClick()
+        compose.waitForIdle()
+        compose.onAllNodes(hasSetTextAction())[0].performTextInput("ASH-7K2")
+    })
+
+    @Test
+    fun charactersJoined() = characters("characters-joined", before = {
+        compose.onAllNodesWithText("Enter campaign code")[0].performClick()
+        compose.waitForIdle()
+        compose.onAllNodes(hasSetTextAction())[0].performTextInput("ASH-7K2")
+        compose.onAllNodesWithText("Join campaign")[0].performClick()
+        compose.waitUntil(5000) { compose.onAllNodes(hasText("is now at the table", substring = true)).fetchSemanticsNodes().isNotEmpty() }
+    })
+
+    private fun journal(name: String, before: () -> Unit = {}) {
+        seatPlayer(sessionLive = false, fighting = false)
+        answers["GetJournal"] = "journal.json"
+        answers["GetKnownNpcs"] = "known-npcs.json"
+        screen(name, "Into the crypt", before = before) { CampaignJournalScreen(rememberNavController(), 1, "Crypt of the Ashen Saint") }
+    }
+
+    @Test
+    fun journalSessions() = journal("journal")
+
+    @Test
+    fun journalNpcs() = journal("journal-npcs", before = {
+        compose.onAllNodesWithText("NPCs", substring = true)[0].performClick()
+        compose.waitForIdle()
+    })
+
+    @Test
+    fun journalNew() = journal("journal-new", before = {
+        compose.onAllNodes(androidx.compose.ui.test.hasContentDescription("New entry"))[0].performClick()
+        compose.waitForIdle()
+    })
+
+    @Test
+    fun journalDelete() = journal("journal-delete", before = {
+        compose.onAllNodes(androidx.compose.ui.test.hasContentDescription("Delete Session 5 · The Gilded Stag"))[0].performClick()
+        compose.waitForIdle()
+    })
 }

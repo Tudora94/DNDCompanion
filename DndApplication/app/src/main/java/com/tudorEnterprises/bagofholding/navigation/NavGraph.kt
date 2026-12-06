@@ -20,7 +20,6 @@ import com.tudorEnterprises.bagofholding.ui.screens.PlayerCombatScreen
 import com.tudorEnterprises.bagofholding.ui.screens.DiceScreen
 import com.tudorEnterprises.bagofholding.ui.screens.PreparedEncountersScreen
 import com.tudorEnterprises.bagofholding.ui.screens.CharacterSheetScreen
-import com.tudorEnterprises.bagofholding.ui.screens.GetCharacterBaseScreen
 import com.tudorEnterprises.bagofholding.ui.screens.LoginScreen
 import com.tudorEnterprises.bagofholding.ui.screens.PlayerLandingScreen
 import com.tudorEnterprises.bagofholding.ui.screens.SettingsScreen
@@ -63,12 +62,6 @@ fun NavigationController() {
             backStackEntry ->
             val campaignId = backStackEntry.arguments?.getInt("campaignId") ?: 0
             GetCampaignBaseScreen(navController = navController, campaignId = campaignId)
-        }
-        composable(route = Screen.Character.route + "/{characterId}",
-            arguments = listOf(navArgument("characterId") {type = NavType.IntType })) {
-            backStackEntry ->
-            val characterId = backStackEntry.arguments?.getInt("characterId") ?: 0
-            GetCharacterBaseScreen(navController = navController, characterId = characterId)
         }
         composable(route = Screen.LiveSessionDm.route + "/{campaignId}",
             arguments = listOf(navArgument("campaignId") { type = NavType.IntType })) { backStackEntry ->

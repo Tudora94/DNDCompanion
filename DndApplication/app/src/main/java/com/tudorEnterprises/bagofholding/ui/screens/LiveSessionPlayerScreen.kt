@@ -149,12 +149,12 @@ fun LiveSessionPlayerScreen(navController: NavController, campaignId: Int, chara
                                 PlayerContext.seat?.takeIf { it.characterId == characterId }?.let { seat ->
                                     OutlineAction("Open the journal", {
                                         navController.navigate(campaignJournalRoute(campaignId, seat.campaignName.orEmpty())) {
-                                            popUpTo(Screen.Character.route + "/{characterId}")
+                                            popUpTo(Screen.PlayerLanding.route)
                                         }
                                     }, color = AppColors.GoldLight, border = AppColors.Gold, fontSize = 15)
                                     OutlineAction("Back to the sheet", {
                                         navController.navigate(characterSheetRoute(characterId, seat.characterName, canEdit = true)) {
-                                            popUpTo(Screen.Character.route + "/{characterId}")
+                                            popUpTo(Screen.PlayerLanding.route)
                                         }
                                     }, fontSize = 15)
                                 } ?: SecondaryButton("Back", onClick = { navController.popBackStack() })

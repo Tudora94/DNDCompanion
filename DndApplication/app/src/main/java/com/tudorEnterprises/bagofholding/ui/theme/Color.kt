@@ -28,6 +28,7 @@ object AppColors {
     val Text = Color(0xFFEFE3C8)
     val Muted = Color(0xFFB9A6BC)
     val Dim = Color(0xFF8E7A92)
+    val Body = Color(0xFFE2D5BC)         // paragraphs inside cards (journal entries)
 
     // Steel: allies, shared things, information
     val Info = Color(0xFF16324A)
