@@ -61,6 +61,12 @@ android {
             versionNameSuffix = "-uat"
             buildConfigField("String", "API_BASE_URL", apiBaseUrl("uat"))
             matchingFallbacks += listOf("release")
+            // Signed with the debug key so the uat variant runs straight from Android Studio (#214). The
+            // app_uat_v* release workflow passes -PunsignedUat and signs the APK with the upload key instead.
+            // The two signatures differ: uninstall one before installing the other.
+            if (!project.hasProperty("unsignedUat")) {
+                signingConfig = signingConfigs.getByName("debug")
+            }
         }
     }
 
