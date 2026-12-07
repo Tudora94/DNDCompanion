@@ -188,6 +188,7 @@ namespace DndServer.Inventory.Services
                 ArmorClass = Int("ArmorClass"),
                 UseEffect = Convert.ToInt32(row["UseEffect"]),
                 UseRoll = Text("UseRoll"),
+                MagicBonus = Convert.ToInt32(row["MagicBonus"]),
             };
         }
 
@@ -202,6 +203,8 @@ namespace DndServer.Inventory.Services
             {
                 item.ItemName = d.ShownName;
                 d.Rarity = null;
+                // A +1 gives the item away as magic; it counts once the GM reveals the real name.
+                d.MagicBonus = 0;
             }
             d.ShownName = null;
             d.NameRevealed = true;

@@ -21,6 +21,8 @@ namespace DndServer.Inventory.Models
         public string? Damage { get; set; }
         public string? Properties { get; set; }
         public int? ArmorClass { get; set; }
+        /// <summary>A weapon's magic bonus, 0 to 3, added to attack and damage (#221). 0 for players while unidentified.</summary>
+        public int MagicBonus { get; set; }
         public int UseEffect { get; set; }
         public string? UseRoll { get; set; }
 
@@ -43,6 +45,7 @@ namespace DndServer.Inventory.Models
                 Damage = Trim(Damage, 50),
                 Properties = Trim(Properties, 255),
                 ArmorClass = ArmorClass is >= 0 and <= 40 ? ArmorClass : null,
+                MagicBonus = Math.Clamp(MagicBonus, 0, 3),
                 UseEffect = UseEffect is >= 0 and <= 3 ? UseEffect : 0,
                 UseRoll = Trim(UseRoll, 50),
             };
