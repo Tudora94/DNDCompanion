@@ -98,7 +98,8 @@ jobs:
         working-directory: ./DndApplication
         run: |
           if [[ "$BUILD" == uat ]]; then
-            ./gradlew :app:assembleUat --stacktrace
+            # -PunsignedUat: build it unsigned (Android Studio builds sign it with the debug key, #214).
+            ./gradlew :app:assembleUat -PunsignedUat --stacktrace
           else
             ./gradlew :app:bundleRelease :app:assembleRelease --stacktrace
           fi
