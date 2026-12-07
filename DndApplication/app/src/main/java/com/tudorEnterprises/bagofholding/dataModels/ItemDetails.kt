@@ -21,6 +21,8 @@ data class ItemDetails(
     val armorClass: Int? = null,
     val useEffect: Int = 0,
     val useRoll: String? = null,
+    /** A magic weapon's +1 to +3 on attack and damage rolls (#221). 0 for players while the item is unidentified. */
+    val magicBonus: Int = 0,
 ) {
     /** True while players see the shown name instead of the real one. */
     val isUnidentified: Boolean get() = !nameRevealed && !shownName.isNullOrBlank()
@@ -69,7 +71,7 @@ fun ItemDetails.summary(): String = listOfNotNull(
 
 /**
  * Tidies details before they're saved: blank text becomes null, quantity is at least 1, charges stay within
- * 0..maxCharges, and fields that don't apply to the category are cleared (damage only for weapons, AC only for
+ * 0..maxCharges, and fields that don't apply to the category are cleared (damage and a magic bonus only for weapons, AC only for
  * armour, a use effect only for consumables). [refill] fills the charges, as for a new item.
  */
 fun ItemDetails.cleaned(refill: Boolean = false): ItemDetails {
@@ -89,12 +91,13 @@ fun ItemDetails.cleaned(refill: Boolean = false): ItemDetails {
         armorClass = armorClass?.takeIf { it > 0 && category == ItemCategory.Armour },
         useEffect = if (category == ItemCategory.Consumable) UseEffect.fromValue(useEffect).value else 0,
         useRoll = useRoll?.trim()?.takeIf { it.isNotEmpty() && category == ItemCategory.Consumable && useEffect != 0 },
+        magicBonus = if (category == ItemCategory.Weapon) magicBonus.coerceIn(0, 3) else 0,
     )
 }
 
 /** The stat line for an item's page, e.g. "1d8 slashing · Versatile", "AC 14" or "Heals 2d4+2". Empty if none. */
 fun ItemDetails.statLine(): String = when (ItemCategory.fromValue(category)) {
-    ItemCategory.Weapon -> listOfNotNull(damage, properties).joinToString(" · ")
+    ItemCategory.Weapon -> listOfNotNull(magicBonus.takeIf { it > 0 }?.let { "+$it" }, damage, properties).joinToString(" · ")
     ItemCategory.Armour -> armorClass?.let { "AC $it" } ?: ""
     ItemCategory.Consumable -> when (UseEffect.fromValue(useEffect)) {
         UseEffect.None -> ""

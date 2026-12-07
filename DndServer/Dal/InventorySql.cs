@@ -9,7 +9,7 @@ namespace DndServer.Dal
         ConnectionsSql connections = new ConnectionsSql();
 
         /// <summary>The detail columns, in the order the INSERT and SELECT lists below use.</summary>
-        public const string DetailColumns = "ShownName, NameRevealed, Category, Rarity, Attunement, Quantity, MaxCharges, Charges, ChargeRecovery, Damage, Properties, ArmorClass, UseEffect, UseRoll";
+        public const string DetailColumns = "ShownName, NameRevealed, Category, Rarity, Attunement, Quantity, MaxCharges, Charges, ChargeRecovery, Damage, Properties, ArmorClass, UseEffect, UseRoll, MagicBonus";
 
         /// <summary>
         /// Creates an item and its sections. With no campaign it's a library item. With a campaign and SaveToLibrary,
@@ -54,7 +54,7 @@ namespace DndServer.Dal
     (UserId, CampaignId, PlayerId, ItemName, Description, Detail, UpdateTime, ItemType, " + DetailColumns + @", IsLibrary, LibraryItemId)
     OUTPUT INSERTED.Id
     VALUES(@userId, @campaignId, null, @itemName, @itemDescription, @itemDetail, @updateTime, @itemType,
-    @shownName, @nameRevealed, @category, @rarity, @attunement, @quantity, @maxCharges, @charges, @chargeRecovery, @damage, @properties, @armorClass, @useEffect, @useRoll,
+    @shownName, @nameRevealed, @category, @rarity, @attunement, @quantity, @maxCharges, @charges, @chargeRecovery, @damage, @properties, @armorClass, @useEffect, @useRoll, @magicBonus,
     @isLibrary, @libraryItemId)", conn, transaction);
             cmd.Parameters.Add("@itemType", SqlDbType.TinyInt).Value = request.ItemType;
             cmd.Parameters.Add("@userId", System.Data.SqlDbType.Int).Value = request.UserId;
@@ -101,6 +101,7 @@ VALUES (@itemId, @sortOrder, @title, @body, @isRevealed)", conn, transaction);
             cmd.Parameters.Add("@armorClass", SqlDbType.Int).Value = d.ArmorClass ?? (object)DBNull.Value;
             cmd.Parameters.Add("@useEffect", SqlDbType.TinyInt).Value = d.UseEffect;
             cmd.Parameters.Add("@useRoll", SqlDbType.NVarChar).Value = d.UseRoll ?? (object)DBNull.Value;
+            cmd.Parameters.Add("@magicBonus", SqlDbType.TinyInt).Value = d.MagicBonus;
         }
 
         public bool UpdateInventoryItem(UpdateInventoryItemRequest request)
@@ -115,7 +116,7 @@ SET ItemName = @itemName, Description = @itemDescription, Detail = @itemDetail, 
     (request.Details == null ? "" : @",
     ShownName = @shownName, NameRevealed = @nameRevealed, Category = @category, Rarity = @rarity, Attunement = @attunement,
     Quantity = @quantity, MaxCharges = @maxCharges, Charges = @charges, ChargeRecovery = @chargeRecovery, Damage = @damage,
-    Properties = @properties, ArmorClass = @armorClass, UseEffect = @useEffect, UseRoll = @useRoll") + @"
+    Properties = @properties, ArmorClass = @armorClass, UseEffect = @useEffect, UseRoll = @useRoll, MagicBonus = @magicBonus") + @"
 WHERE Id = @itemId AND UserId = @userId";
 
                 SqlCommand cmd = new SqlCommand(UpdateInventoryItem, conn);
@@ -382,7 +383,7 @@ INSERT INTO DndDb.dbo.Inventory (UserId, CampaignId, PlayerId, ItemName, Descrip
 OUTPUT INSERTED.Id INTO @new
 SELECT I.UserId, C.Id, NULL, I.ItemName, I.Description, I.Detail, @t, I.ItemType,
     I.ShownName, CASE WHEN ISNULL(I.ShownName, N'') = N'' THEN 1 ELSE 0 END, I.Category, I.Rarity, I.Attunement, I.Quantity,
-    I.MaxCharges, I.MaxCharges, I.ChargeRecovery, I.Damage, I.Properties, I.ArmorClass, I.UseEffect, I.UseRoll, 0, I.Id
+    I.MaxCharges, I.MaxCharges, I.ChargeRecovery, I.Damage, I.Properties, I.ArmorClass, I.UseEffect, I.UseRoll, I.MagicBonus, 0, I.Id
 FROM DndDb.dbo.Inventory AS I
 JOIN DndDb.dbo.CampaignName AS C ON C.Id = @c AND C.UserId = @u
 WHERE I.Id = @i AND I.UserId = @u AND I.IsLibrary = 1;
