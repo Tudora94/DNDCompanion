@@ -4,19 +4,26 @@ name: Deploy Portal
 # (e.g. https://www.tudor-enterprises.com/portal/). The IIS application and app pool must already exist:
 # see Portal/README.md, "IIS server installation".
 #
-# Runs only from a portal_v* tag on Main (#164), for example:
-#   git tag portal_v1.0.0 origin/Main && git push origin portal_v1.0.0
-# A manual run must pick a portal_v* tag under "Use workflow from". PRs are tested by pr-checks.yml.
+# Runs only from a tag on Main (#164); the tag's prefix picks the server (#213):
+#   portal_v*      production (www.tudor-enterprises.com)   git tag portal_v1.0.0 origin/Main && git push origin portal_v1.0.0
+#   portal_uat_v*  UAT (uat.tudor-enterprises.com)          git tag portal_uat_v1.0.0 origin/Main && git push origin portal_uat_v1.0.0
+# Both servers have the same app pool and paths. The job runs in the GitHub environment "production" or "uat", with
+# the same secrets as the API deploy (an environment secret overrides the repository one).
+# UAT ignores the PORTAL_* repository variables below, which describe production: it keeps the committed
+# relative API address (/DndServer, so UAT's own API) and reads these optional UAT ones instead:
+#   PORTAL_UAT_API_BASE_URL, PORTAL_UAT_API_ORIGIN, PORTAL_UAT_PUBLIC_URL (default https://uat.tudor-enterprises.com/portal/)
+#   DEPLOY_SERVER   on the uat environment, the host to deploy to (default uat.tudor-enterprises.com), as for the API
+# A manual run must pick one of these tags under "Use workflow from". PRs are tested by pr-checks.yml.
 on:
   push:
-    tags: [ 'portal_v*' ]
+    tags: [ 'portal_v*', 'portal_uat_v*' ]
   workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: deploy-portal
+  group: deploy-portal-${{ startsWith(github.ref_name, 'portal_uat_v') && 'uat' || 'production' }}
   cancel-in-progress: false
 
 env:
@@ -30,9 +37,14 @@ env:
 
 jobs:
   deploy:
+    name: Deploy portal (${{ startsWith(github.ref_name, 'portal_uat_v') && 'UAT' || 'production' }})
     runs-on: windows-latest
     # Optional: add required reviewers to the "production" environment in Settings > Environments.
-    environment: production
+    environment: ${{ startsWith(github.ref_name, 'portal_uat_v') && 'uat' || 'production' }}
+    env:
+      # Where to deploy. Production: the WEBDEPLOY_SERVER secret, as before. UAT: the uat environment's DEPLOY_SERVER
+      # variable, or uat.tudor-enterprises.com. Set here, not at the top, so the job's environment applies.
+      SERVER: ${{ startsWith(github.ref_name, 'portal_uat_v') && (vars.DEPLOY_SERVER || 'uat.tudor-enterprises.com') || secrets.WEBDEPLOY_SERVER }}
 
     steps:
       - name: Checkout code
@@ -43,15 +55,15 @@ jobs:
       - name: Check release tag
         uses: ./.github/actions/check-release-tag
         with:
-          prefix: portal_v
+          prefix: ${{ startsWith(github.ref_name, 'portal_uat_v') && 'portal_uat_v' || 'portal_v' }}
 
       - name: Prepare package and apply environment config
         shell: pwsh
         env:
           # Repository VARIABLES (Settings > Secrets and variables > Actions > Variables). All optional:
-          # when one is empty, the value committed in config.json / web.config is kept.
-          API_BASE_URL: ${{ vars.PORTAL_API_BASE_URL }}   # e.g. /DndServer or https://api.example.com/DndServer
-          API_ORIGIN: ${{ vars.PORTAL_API_ORIGIN }}       # e.g. https://api.example.com (only if the API is on another origin)
+          # when one is empty, the value committed in config.json / web.config is kept. UAT uses PORTAL_UAT_* instead.
+          API_BASE_URL: ${{ startsWith(github.ref_name, 'portal_uat_v') && vars.PORTAL_UAT_API_BASE_URL || !startsWith(github.ref_name, 'portal_uat_v') && vars.PORTAL_API_BASE_URL || '' }}   # e.g. /DndServer or https://api.example.com/DndServer
+          API_ORIGIN: ${{ startsWith(github.ref_name, 'portal_uat_v') && vars.PORTAL_UAT_API_ORIGIN || !startsWith(github.ref_name, 'portal_uat_v') && vars.PORTAL_API_ORIGIN || '' }}       # e.g. https://api.example.com (only if the API is on another origin)
           SUPPORT_EMAIL: ${{ vars.PORTAL_SUPPORT_EMAIL }} # e.g. support@example.com
         run: |
           $ErrorActionPreference = 'Stop'
@@ -89,8 +101,8 @@ jobs:
       - name: Copy package to server
         shell: pwsh
         env:
-          # SECRETS: the same ones the server deploy (Publish-Dnd-server.yml) uses.
-          SERVER: ${{ secrets.WEBDEPLOY_SERVER }}       # server hostname, WinRM over HTTPS (port 5986)
+          # SECRETS: the same ones the server deploy (Publish-Dnd-server.yml) uses. SERVER (WinRM over HTTPS,
+          # port 5986) is set for the whole job above.
           USERNAME: ${{ secrets.WEBDEPLOY_USERNAME }}
           PASSWORD: ${{ secrets.WEBDEPLOY_PASSWORD }}
         run: |
@@ -104,7 +116,6 @@ jobs:
       - name: Deploy on server
         shell: pwsh
         env:
-          SERVER: ${{ secrets.WEBDEPLOY_SERVER }}
           USERNAME: ${{ secrets.WEBDEPLOY_USERNAME }}
           PASSWORD: ${{ secrets.WEBDEPLOY_PASSWORD }}
         run: |
@@ -146,7 +157,8 @@ jobs:
       - name: Check the public page
         shell: pwsh
         env:
-          PUBLIC_URL: ${{ vars.PORTAL_PUBLIC_URL }} # e.g. https://www.tudor-enterprises.com/portal/ (optional)
+          # e.g. https://www.tudor-enterprises.com/portal/ (optional for production)
+          PUBLIC_URL: ${{ startsWith(github.ref_name, 'portal_uat_v') && (vars.PORTAL_UAT_PUBLIC_URL || 'https://uat.tudor-enterprises.com/portal/') || vars.PORTAL_PUBLIC_URL }}
         run: |
           if (-not $env:PUBLIC_URL) { Write-Host 'PORTAL_PUBLIC_URL not set; skipping check.'; exit 0 }
           $base = $env:PUBLIC_URL.TrimEnd('/') + '/'
