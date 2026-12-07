@@ -105,16 +105,6 @@ fun SettingsScreen(navController: NavController) {
                 SectionHeader("Account")
                 AppCard {
                     SecondaryButton(
-                        "Switch between player and GM",
-                        onClick = {
-                            navController.navigate(Screen.DmOrPlayer.route) {
-                                popUpTo(Screen.DmOrPlayer.route) { inclusive = true }
-                                launchSingleTop = true
-                            }
-                        },
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                    SecondaryButton(
                         "Log out",
                         onClick = {
                             // Remove the tokens and every cached campaign, character, item and journal entry,

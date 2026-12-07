@@ -182,17 +182,6 @@ internal fun GmSheet(title: String, onDismiss: () -> Unit, content: @Composable 
     }
 }
 
-/** A square − or + button, 44 or 56dp. */
-@Composable
-private fun SquareStep(symbol: String, description: String, size: Dp, onClick: () -> Unit) {
-    Box(
-        Modifier.size(size).clip(RoundedCornerShape(if (size > 48.dp) 14.dp else 12.dp)).background(AppColors.Background)
-            .border(1.dp, AppColors.Outline, RoundedCornerShape(if (size > 48.dp) 14.dp else 12.dp))
-            .clickable(role = Role.Button, onClick = onClick).semantics { contentDescription = description },
-        contentAlignment = Alignment.Center,
-    ) { Text(symbol, fontSize = if (size > 48.dp) 26.sp else 20.sp, color = AppColors.Text) }
-}
-
 /** HP in a fight as the canvas colours it: green above half, gold above a quarter, then the warning colour. */
 private fun fightHpColor(current: Int, max: Int): Color = when (LiveSessionLogic.hpBand(current, max)) {
     LiveSessionLogic.HpBand.HEALTHY -> AppColors.Healthy
@@ -308,8 +297,7 @@ internal fun SelectedCharacterPanel(
     a: Attendee,
     roll: RollRequestState?,
     onOpenSheet: () -> Unit,
-    onDamage: () -> Unit,
-    onHeal: () -> Unit,
+    onHp: () -> Unit,
     onCondition: () -> Unit,
     onAskRoll: () -> Unit,
     onCloseRoll: () -> Unit,
@@ -330,8 +318,7 @@ internal fun SelectedCharacterPanel(
             DownBox(LiveSessionLogic.savesText(a.deathSuccesses, a.deathFailures))
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlineAction("Damage", onDamage, Modifier.weight(1f), color = AppColors.Warning, border = AppColors.Outline, background = AppColors.Card)
-            OutlineAction("Heal", onHeal, Modifier.weight(1f), color = AppColors.InfoText, border = AppColors.Outline, background = AppColors.Card)
+            OutlineAction("Change HP", onHp, Modifier.weight(2f), color = AppColors.GoldLight, border = AppColors.Outline, background = AppColors.Card)
             OutlineAction("Condition", onCondition, Modifier.weight(1f), border = AppColors.Outline, background = AppColors.Card)
         }
         OutlineAction("Ask for a roll", onAskRoll, Modifier.fillMaxWidth(), color = AppColors.GoldLight, border = AppColors.Gold, fontSize = 14)
@@ -371,29 +358,29 @@ private fun DownBox(saves: String) {
 }
 
 /**
- * Damage or heal someone: an amount with − and +, quick +1/+5/+10/+20, a preview of where it leaves them, and one
- * button to apply it. [heal] null shows a Damage / Heal switch first, for combat's single HP button.
+ * Change someone's HP in one view (#220): −5, −1, +1 and +5 build up a change, below zero for damage and above for
+ * healing, with a preview of where it leaves them and one button to apply it.
  */
 @Composable
-internal fun HpSheet(name: String, current: Int, max: Int, heal: Boolean?, onApply: (delta: Int) -> Unit, onDismiss: () -> Unit) {
-    var amount by remember { mutableIntStateOf(5) }
-    var healing by remember { mutableStateOf(heal ?: false) }
-    GmSheet(if (healing) "Heal $name" else "Damage $name", onDismiss) {
-        if (heal == null) Segmented(listOf("Damage", "Heal"), if (healing) 1 else 0) { healing = it == 1 }
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            SquareStep("−", "Less", 56.dp) { amount = (amount - 1).coerceAtLeast(1) }
-            Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                Text("$amount", fontFamily = Cinzel, fontWeight = FontWeight.SemiBold, fontSize = 44.sp, color = if (healing) AppColors.InfoText else AppColors.Warning)
-                if (max > 0) Text(LiveSessionLogic.hpPreview(current, max, if (healing) amount else -amount), fontSize = 13.sp, color = AppColors.Muted)
-            }
-            SquareStep("+", "More", 56.dp) { amount = (amount + 1).coerceAtMost(9999) }
+internal fun HpSheet(name: String, current: Int, max: Int, onApply: (delta: Int) -> Unit, onDismiss: () -> Unit) {
+    var delta by remember { mutableIntStateOf(0) }
+    GmSheet("HP · $name", onDismiss) {
+        Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+            Text(
+                LiveSessionLogic.signedChange(delta), fontFamily = Cinzel, fontWeight = FontWeight.SemiBold, fontSize = 44.sp,
+                color = when { delta < 0 -> AppColors.Warning; delta > 0 -> AppColors.InfoText; else -> AppColors.Muted },
+            )
+            if (max > 0) Text(LiveSessionLogic.hpPreview(current, max, delta), fontSize = 13.sp, color = AppColors.Muted)
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            listOf(1, 5, 10, 20).forEach { n ->
-                OutlineAction("+$n", { amount = (amount + n).coerceAtMost(9999) }, Modifier.weight(1f), background = AppColors.Background, fontSize = 14)
+            listOf(-5, -1, 1, 5).forEach { n ->
+                OutlineAction(
+                    LiveSessionLogic.signedChange(n), { delta = (delta + n).coerceIn(-9999, 9999) }, Modifier.weight(1f),
+                    color = if (n < 0) AppColors.Warning else AppColors.InfoText, background = AppColors.Background, fontSize = 16,
+                )
             }
         }
-        PrimaryButton(if (healing) "Heal $amount HP" else "Deal $amount damage", onClick = { onApply(if (healing) amount else -amount) })
+        PrimaryButton(LiveSessionLogic.hpApplyLabel(delta), onClick = { onApply(delta) }, enabled = delta != 0)
     }
 }
 

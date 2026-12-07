@@ -103,7 +103,8 @@ internal fun AskForRollSheet(attendees: List<Attendee>, preselected: Int?, onDis
     var kind by remember { mutableIntStateOf(2) }
     var ability by remember { mutableStateOf("WIS") }
     var dc by remember { mutableIntStateOf(13) }
-    val whoLabel = attendees.firstOrNull { it.characterId == who }?.name ?: "everyone"
+    // A first name keeps "Send to …" on one line beside Cancel (#220).
+    val whoLabel = attendees.firstOrNull { it.characterId == who }?.name?.trim()?.substringBefore(' ') ?: "all"
     LazyFormSheet(title = "Ask for a roll", onDismiss = onDismiss, confirmText = "Send to $whoLabel", onConfirm = { onSend(who, kind, ability, dc) }) {
         item {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
