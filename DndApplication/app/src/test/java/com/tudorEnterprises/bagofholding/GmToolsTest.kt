@@ -2,6 +2,9 @@ package com.tudorEnterprises.bagofholding
 
 import com.google.gson.Gson
 import com.tudorEnterprises.bagofholding.dataModels.CombatantState
+import com.tudorEnterprises.bagofholding.dataModels.EncounterGold
+import com.tudorEnterprises.bagofholding.dataModels.PreparedEncounter
+import com.tudorEnterprises.bagofholding.dataModels.PreparedLoot
 import com.tudorEnterprises.bagofholding.dataModels.Monster
 import com.tudorEnterprises.bagofholding.dataModels.Npc
 import com.tudorEnterprises.bagofholding.dataModels.NpcSection
@@ -66,6 +69,27 @@ class GmToolsTest {
         assertEquals(listOf(1, 3), all.matchingNpcs("gilded").map { it.id })
         assertEquals(3, all.matchingNpcs(" ").size)
         assertEquals(listOf("Ashen Saint" to listOf(1, 2), "Frostmaw" to listOf(3)), all.groupedByCampaign().map { (c, g) -> c to g.map { it.id } })
+    }
+
+    @Test
+    fun npcsKeptInGmToolsComeFirstUnderTheirOwnHeading() {
+        // The server lists NPCs kept in GM tools first; they group under one heading, not a campaign's (#222).
+        val all = listOf(Npc(4, null, "", "Vessa"), Npc(5, null, "", "Orrin"), Npc(1, 7, "Ashen Saint", "Bram"))
+        assertEquals(listOf("Not in a campaign yet" to listOf(4, 5), "Ashen Saint" to listOf(1)), all.groupedByCampaign().map { (c, g) -> c to g.map { it.id } })
+        // An NPC with no campaign comes without one.
+        assertEquals(null, Gson().fromJson("""{"id":9,"name":"Kit"}""", Npc::class.java).campaignId)
+    }
+
+    @Test
+    fun encounterLootAndWaitingGoldLines() {
+        val ambush = PreparedEncounter(1, null, "Goblin ambush", lootGold = 120, loot = listOf(PreparedLoot(3, "Amulet of Whispers")))
+        assertEquals("Loot: 120 gp, Amulet of Whispers", LiveSessionLogic.encounterLootLine(ambush))
+        assertEquals("Loot: 120 gp", LiveSessionLogic.encounterLootLine(ambush.copy(loot = null)))
+        assertEquals(null, LiveSessionLogic.encounterLootLine(ambush.copy(loot = emptyList(), lootGold = 0)))
+        assertEquals("150 gp from Goblin ambush", LiveSessionLogic.encounterGoldLine(EncounterGold(4, "Goblin ambush", 150)))
+        assertEquals("30 gp from the last fight", LiveSessionLogic.encounterGoldLine(EncounterGold(5, "", 30)))
+        // Gold is 0 when an older server leaves it out.
+        assertEquals(0, Gson().fromJson("""{"id":2,"campaignId":3,"name":"Crypt"}""", PreparedEncounter::class.java).lootGold)
     }
 
     @Test

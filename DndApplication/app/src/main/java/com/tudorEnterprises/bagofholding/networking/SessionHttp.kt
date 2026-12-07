@@ -99,8 +99,10 @@ class SessionHttp(val context: Context) {
     suspend fun deathSave(sessionId: Int, characterId: Int, roll: Int) = send { service.deathSave(DeathSaveRequest(userId, sessionId, characterId, roll)) }
     suspend fun useItem(sessionId: Int, characterId: Int, itemId: Int, amount: Int) =
         send { service.useItem(UseItemRequest(userId, sessionId, characterId, itemId, amount)) }
-    suspend fun giveCoins(sessionId: Int, gold: Int, characterIds: List<Int>, toPartyFund: Boolean) =
-        send { service.giveCoins(GiveCoinsRequest(userId, sessionId, gold, characterIds, toPartyFund)) }
+    suspend fun giveCoins(sessionId: Int, gold: Int, characterIds: List<Int>, toPartyFund: Boolean, fromEncounterId: Int? = null) =
+        send { service.giveCoins(GiveCoinsRequest(userId, sessionId, gold, characterIds, toPartyFund, fromEncounterId)) }
+    suspend fun skipEncounterGold(sessionId: Int, encounterId: Int) =
+        send { service.skipEncounterGold(com.tudorEnterprises.bagofholding.dataModels.requests.SkipEncounterGoldRequest(userId, sessionId, encounterId)) }
 
     // ----- combat -----
     suspend fun startEncounter(sessionId: Int, monsters: List<NewMonster>, preparedEncounterId: Int? = null) =

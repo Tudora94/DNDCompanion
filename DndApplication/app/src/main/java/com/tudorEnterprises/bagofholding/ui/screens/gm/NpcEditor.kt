@@ -31,6 +31,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.tudorEnterprises.bagofholding.dataModels.GmCampaign
+import com.tudorEnterprises.bagofholding.dataModels.NOT_IN_A_CAMPAIGN
 import com.tudorEnterprises.bagofholding.dataModels.Monster
 import com.tudorEnterprises.bagofholding.dataModels.Npc
 import com.tudorEnterprises.bagofholding.dataModels.NpcAttitude
@@ -54,11 +55,12 @@ import kotlinx.coroutines.launch
 
 /**
  * Creates or edits an NPC. For an existing NPC, the party actions (introduce, reveal the real name, reveal a secret,
- * heal, copy, delete) happen straight away; the form's fields are saved with Save.
+ * heal, copy, move, delete) happen straight away; the form's fields are saved with Save. With [allowNoCampaign] (GM
+ * tools) a new NPC can be kept out of every campaign until they're needed, then moved into one (#222).
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun NpcEditor(initial: Npc, campaigns: List<GmCampaign>, monsters: List<Monster>, onDismiss: () -> Unit, onChanged: () -> Unit) {
+internal fun NpcEditor(initial: Npc, campaigns: List<GmCampaign>, monsters: List<Monster>, onDismiss: () -> Unit, onChanged: () -> Unit, allowNoCampaign: Boolean = false) {
     val context = LocalContext.current
     val http = remember { GmHttp(context) }
     val scope = rememberCoroutineScope()
@@ -111,17 +113,19 @@ internal fun NpcEditor(initial: Npc, campaigns: List<GmCampaign>, monsters: List
             }
         },
     ) {
-        if (isNew && campaigns.size > 1) {
+        if (isNew && (campaigns.size > 1 || allowNoCampaign)) {
             item {
                 Column {
                     SectionHeader("Campaign")
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        if (allowNoCampaign) AppChip(NOT_IN_A_CAMPAIGN, selected = npc.campaignId == null, onClick = { npc = npc.copy(campaignId = null) })
                         campaigns.forEach { c -> AppChip(c.name, selected = npc.campaignId == c.id, onClick = { npc = npc.copy(campaignId = c.id) }) }
                     }
+                    if (npc.campaignId == null) MutedText("Kept in GM tools. Move them into a campaign when you need them.")
                 }
             }
         } else if (!isNew) {
-            item { MutedText(npc.campaignName.orEmpty()) }
+            item { MutedText(if (npc.campaignId == null) "$NOT_IN_A_CAMPAIGN: kept in GM tools" else npc.campaignName.orEmpty()) }
         }
         item { AppTextField(npc.name, { if (it.length <= 90) npc = npc.copy(name = it) }, "Name") }
         item {
@@ -245,7 +249,25 @@ internal fun NpcEditor(initial: Npc, campaigns: List<GmCampaign>, monsters: List
         }
         item { TextButton(onClick = { sections = sections + NpcSection() }) { Text("+ Add secret section", color = AppColors.Gold) } }
 
-        if (!isNew) {
+        if (!isNew && npc.campaignId == null) {
+            item {
+                Column {
+                    SectionHeader("Move into a campaign")
+                    MutedText("They leave GM tools and join that campaign as they are: HP, secrets and all.")
+                    if (campaigns.isEmpty()) MutedText("You don't have any campaigns yet.")
+                    campaigns.forEach { c ->
+                        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                            Text(c.name, color = AppColors.Text, modifier = Modifier.weight(1f))
+                            TextButton(onClick = { action({ http.moveToCampaign(npc.id, c.id) }, { it.copy(campaignId = c.id, campaignName = c.name) }, "Moved to ${c.name}") }, enabled = !busy) {
+                                Text("Move", color = AppColors.Gold)
+                            }
+                        }
+                    }
+                }
+            }
+            item { TextButton(onClick = { confirmDelete = true }) { Text("Delete NPC", color = AppColors.DangerText) } }
+        }
+        if (!isNew && npc.campaignId != null) {
             item {
                 AppCard(Modifier.fillMaxWidth()) {
                     SectionHeader("With the party")

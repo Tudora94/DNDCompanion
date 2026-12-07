@@ -37,4 +37,6 @@ data class RequestRollRequest(val userId: Int, val sessionId: Int, val character
 data class SendRollRequest(val userId: Int, val sessionId: Int, val requestId: Int, val characterId: Int, val total: Int)
 data class DeathSaveRequest(val userId: Int, val sessionId: Int, val characterId: Int, val roll: Int)
 data class UseItemRequest(val userId: Int, val sessionId: Int, val characterId: Int, val itemId: Int, val amount: Int)
-data class GiveCoinsRequest(val userId: Int, val sessionId: Int, val gold: Int, val characterIds: List<Int>, val toPartyFund: Boolean)
+/** [fromEncounterId]: the finished fight whose prepared gold this is, which clears it from the Loot tab. */
+data class GiveCoinsRequest(val userId: Int, val sessionId: Int, val gold: Int, val characterIds: List<Int>, val toPartyFund: Boolean, val fromEncounterId: Int? = null)
+data class SkipEncounterGoldRequest(val userId: Int, val sessionId: Int, val encounterId: Int)

@@ -58,6 +58,8 @@ class GmHttp(val context: Context) {
     suspend fun setSectionRevealed(sectionId: Int, revealed: Boolean) = send { service.setNpcSectionRevealed(SetNpcSectionRevealedRequest(userId, sectionId, revealed)) }.second
     suspend fun copyNpc(npcId: Int, toCampaignId: Int) = send { service.copyNpc(CopyNpcRequest(userId, npcId, toCampaignId)) }.second
     suspend fun deleteNpc(npcId: Int) = send { service.deleteNpc(userId, npcId) }.second
+    /** Moves an NPC kept in GM tools into a campaign: the same person, HP and secrets included. */
+    suspend fun moveToCampaign(npcId: Int, campaignId: Int) = send { service.moveNpcToCampaign(com.tudorEnterprises.bagofholding.dataModels.MoveNpcToCampaignRequest(userId, npcId, campaignId)) }.second
 
     suspend fun saveMonster(m: Monster): Pair<Int, String?> = send {
         service.saveMonster(

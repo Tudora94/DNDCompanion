@@ -5,8 +5,9 @@ using System.Data.SqlClient;
 namespace DndServer.Dal
 {
     /// <summary>
-    /// The GM's NPCs (per campaign) and monster library (per GM). Callers check access first: the campaign's owner
-    /// for NPCs; monster queries are limited to the caller's own monsters here.
+    /// The GM's NPCs (per campaign, or kept in GM tools with no campaign) and monster library (per GM). Callers check
+    /// access first: the NPC's owner, or the campaign's GM for a new one; monster queries are limited to the caller's
+    /// own monsters here.
     /// </summary>
     public class GmSql
     {
@@ -35,14 +36,14 @@ N.Status, N.Attitude, N.StatMonsterId, M.Name, N.MaxHp, N.CurrentHp, N.ArmorClas
 
         static Npc ReadNpc(SqlDataReader r) => new Npc
         {
-            Id = r.GetInt32(0), CampaignId = r.GetInt32(1), CampaignName = r.IsDBNull(2) ? "" : r.GetString(2), Name = r.GetString(3),
+            Id = r.GetInt32(0), CampaignId = r.IsDBNull(1) ? null : r.GetInt32(1), CampaignName = r.IsDBNull(2) ? "" : r.GetString(2), Name = r.GetString(3),
             ShownName = r.IsDBNull(4) ? null : r.GetString(4), NameRevealed = r.GetBoolean(5), Role = r.GetString(6), Location = r.GetString(7),
             Faction = r.GetString(8), Status = r.GetByte(9), Attitude = r.GetByte(10), StatMonsterId = r.IsDBNull(11) ? null : r.GetInt32(11),
             StatMonsterName = r.IsDBNull(12) ? null : r.GetString(12), MaxHp = r.GetInt32(13), CurrentHp = r.GetInt32(14), ArmorClass = r.GetInt32(15),
             InitiativeBonus = r.GetInt32(16), Description = r.GetString(17), Notes = r.GetString(18), Introduced = r.GetBoolean(19)
         };
 
-        /// <summary>Every NPC in the GM's campaigns, grouped by campaign. Null on error.</summary>
+        /// <summary>Every NPC the GM has: those kept in GM tools first, then by campaign. Null on error.</summary>
         public List<Npc>? GetNpcs(int userId)
         {
             try
@@ -50,9 +51,9 @@ N.Status, N.Attitude, N.StatMonsterId, M.Name, N.MaxHp, N.CurrentHp, N.ArmorClas
                 using var conn = Open();
                 var npcs = new Dictionary<int, Npc>();
                 using (var cmd = Cmd(conn, null, $@"SELECT {NpcColumns} FROM DndDb.dbo.Npc AS N
-JOIN DndDb.dbo.CampaignName AS C ON N.CampaignId = C.Id
+LEFT JOIN DndDb.dbo.CampaignName AS C ON N.CampaignId = C.Id
 LEFT JOIN DndDb.dbo.Monster AS M ON N.StatMonsterId = M.Id AND M.UserId = @u
-WHERE C.UserId = @u ORDER BY C.CampaignName, C.Id, N.Name, N.Id", ("@u", SqlDbType.Int, userId)))
+WHERE COALESCE(N.UserId, C.UserId) = @u ORDER BY CASE WHEN N.CampaignId IS NULL THEN 0 ELSE 1 END, C.CampaignName, C.Id, N.Name, N.Id", ("@u", SqlDbType.Int, userId)))
                 using (var r = cmd.ExecuteReader())
                     while (r.Read()) { var n = ReadNpc(r); npcs[n.Id] = n; }
                 if (npcs.Count == 0) return new List<Npc>();
@@ -73,11 +74,19 @@ JOIN DndDb.dbo.PreparedEncounter AS P ON PM.PreparedEncounterId = P.Id WHERE PM.
             }
         }
 
-        /// <summary>The NPC's campaign, or null if there's no such NPC.</summary>
-        public int? CampaignOfNpc(int npcId) => ScalarInt("SELECT CampaignId FROM DndDb.dbo.Npc WHERE Id = @id", npcId);
+        /// <summary>
+        /// Who owns the NPC: its UserId, or its campaign's GM for a row an older server made without one. Null if there's
+        /// no such NPC, so access checks fail closed.
+        /// </summary>
+        public int? OwnerOfNpc(int npcId) => ScalarInt(@"SELECT COALESCE(N.UserId, C.UserId) FROM DndDb.dbo.Npc AS N
+LEFT JOIN DndDb.dbo.CampaignName AS C ON N.CampaignId = C.Id WHERE N.Id = @id", npcId);
 
-        public int? CampaignOfNpcSection(int sectionId) =>
-            ScalarInt("SELECT N.CampaignId FROM DndDb.dbo.NpcSection AS S JOIN DndDb.dbo.Npc AS N ON S.NpcId = N.Id WHERE S.Id = @id", sectionId);
+        public int? OwnerOfNpcSection(int sectionId) => ScalarInt(@"SELECT COALESCE(N.UserId, C.UserId) FROM DndDb.dbo.NpcSection AS S
+JOIN DndDb.dbo.Npc AS N ON S.NpcId = N.Id LEFT JOIN DndDb.dbo.CampaignName AS C ON N.CampaignId = C.Id WHERE S.Id = @id", sectionId);
+
+        /// <summary>Moves an NPC kept in GM tools into a campaign. False if they're already in one.</summary>
+        public bool MoveToCampaign(int npcId, int campaignId) =>
+            Execute("UPDATE DndDb.dbo.Npc SET CampaignId = @c, UpdateTime = @t WHERE Id = @id AND CampaignId IS NULL", npcId, ("@c", SqlDbType.Int, campaignId));
 
         int? ScalarInt(string sql, int id)
         {
@@ -119,15 +128,15 @@ JOIN DndDb.dbo.PreparedEncounter AS P ON PM.PreparedEncounterId = P.Id WHERE PM.
                     ("@status", SqlDbType.TinyInt, req.Status), ("@att", SqlDbType.TinyInt, req.Attitude), ("@stat", SqlDbType.Int, statMonster),
                     ("@max", SqlDbType.Int, req.MaxHp), ("@cur", SqlDbType.Int, req.CurrentHp), ("@ac", SqlDbType.Int, req.ArmorClass), ("@init", SqlDbType.Int, req.InitiativeBonus),
                     ("@desc", SqlDbType.NVarChar, req.Description ?? ""), ("@notes", SqlDbType.NVarChar, req.Notes ?? ""), ("@t", SqlDbType.BigInt, now),
-                    ("@id", SqlDbType.Int, req.Id), ("@c", SqlDbType.Int, req.CampaignId)
+                    ("@id", SqlDbType.Int, req.Id), ("@c", SqlDbType.Int, req.CampaignId), ("@u", SqlDbType.Int, req.UserId)
                 };
                 int id = req.Id;
                 if (id == 0)
                 {
-                    using var cmd = Cmd(conn, tx, @"INSERT INTO DndDb.dbo.Npc (CampaignId, Name, ShownName, NameRevealed, Role, Location, Faction, Status, Attitude, StatMonsterId,
+                    using var cmd = Cmd(conn, tx, @"INSERT INTO DndDb.dbo.Npc (CampaignId, UserId, Name, ShownName, NameRevealed, Role, Location, Faction, Status, Attitude, StatMonsterId,
     MaxHp, CurrentHp, ArmorClass, InitiativeBonus, Description, Notes, UpdateTime)
 OUTPUT INSERTED.Id
-VALUES (@c, @n, @shown, CASE WHEN @shown IS NULL THEN 1 ELSE 0 END, @role, @loc, @fac, @status, @att, @stat,
+VALUES (@c, @u, @n, @shown, CASE WHEN @shown IS NULL THEN 1 ELSE 0 END, @role, @loc, @fac, @status, @att, @stat,
     @max, ISNULL(@cur, @max), @ac, @init, @desc, @notes, @t)", ps);
                     id = Convert.ToInt32(cmd.ExecuteScalar());
                 }
@@ -164,7 +173,8 @@ WHERE Id = @id", ps);
             }
         }
 
-        public bool Introduce(int npcId) => Execute("UPDATE DndDb.dbo.Npc SET Introduced = 1, UpdateTime = @t WHERE Id = @id", npcId);
+        /// <summary>Only an NPC in a campaign can be introduced: there's no party to meet one kept in GM tools.</summary>
+        public bool Introduce(int npcId) => Execute("UPDATE DndDb.dbo.Npc SET Introduced = 1, UpdateTime = @t WHERE Id = @id AND CampaignId IS NOT NULL", npcId);
         public bool RevealName(int npcId) => Execute("UPDATE DndDb.dbo.Npc SET NameRevealed = 1, UpdateTime = @t WHERE Id = @id", npcId);
         public bool HealToFull(int npcId) => Execute("UPDATE DndDb.dbo.Npc SET CurrentHp = MaxHp, UpdateTime = @t WHERE Id = @id", npcId);
 
@@ -193,16 +203,16 @@ UPDATE N SET UpdateTime = @t FROM DndDb.dbo.Npc AS N JOIN DndDb.dbo.NpcSection A
         /// Copies an NPC into another campaign as someone that party hasn't met: full HP, alive, secrets hidden,
         /// real name hidden if they have a cover name. Returns the new id, or 0.
         /// </summary>
-        public int CopyNpc(int npcId, int toCampaignId)
+        public int CopyNpc(int userId, int npcId, int toCampaignId)
         {
             try
             {
                 using var conn = Open();
                 using var cmd = Cmd(conn, null, @"SET XACT_ABORT ON; BEGIN TRANSACTION;
 DECLARE @new int;
-INSERT INTO DndDb.dbo.Npc (CampaignId, Name, ShownName, NameRevealed, Role, Location, Faction, Status, Attitude, StatMonsterId,
+INSERT INTO DndDb.dbo.Npc (CampaignId, UserId, Name, ShownName, NameRevealed, Role, Location, Faction, Status, Attitude, StatMonsterId,
     MaxHp, CurrentHp, ArmorClass, InitiativeBonus, Description, Notes, Introduced, UpdateTime)
-SELECT @to, Name, ShownName, CASE WHEN ISNULL(ShownName, N'') = N'' THEN 1 ELSE 0 END, Role, Location, Faction, 1, Attitude, StatMonsterId,
+SELECT @to, @u, Name, ShownName, CASE WHEN ISNULL(ShownName, N'') = N'' THEN 1 ELSE 0 END, Role, Location, Faction, 1, Attitude, StatMonsterId,
     MaxHp, MaxHp, ArmorClass, InitiativeBonus, Description, Notes, 0, @t
 FROM DndDb.dbo.Npc WHERE Id = @id;
 SET @new = CASE WHEN @@ROWCOUNT = 1 THEN SCOPE_IDENTITY() END;
@@ -210,7 +220,7 @@ IF @new IS NOT NULL
     INSERT INTO DndDb.dbo.NpcSection (NpcId, Title, Body, IsRevealed, SortOrder)
     SELECT @new, Title, Body, 0, SortOrder FROM DndDb.dbo.NpcSection WHERE NpcId = @id;
 COMMIT;
-SELECT @new;", ("@id", SqlDbType.Int, npcId), ("@to", SqlDbType.Int, toCampaignId), ("@t", SqlDbType.BigInt, DateTimeOffset.UtcNow.ToUnixTimeSeconds()));
+SELECT @new;", ("@id", SqlDbType.Int, npcId), ("@to", SqlDbType.Int, toCampaignId), ("@u", SqlDbType.Int, userId), ("@t", SqlDbType.BigInt, DateTimeOffset.UtcNow.ToUnixTimeSeconds()));
                 var v = cmd.ExecuteScalar();
                 return v == null || v == DBNull.Value ? 0 : Convert.ToInt32(v);
             }
@@ -294,8 +304,8 @@ FROM DndDb.dbo.Monster WHERE UserId = @u ORDER BY Name, Id", ("@u", SqlDbType.In
                 using (var cmd = Cmd(conn, null, $"SELECT MonsterId, Name, ToHit, Damage FROM DndDb.dbo.MonsterAttack WHERE MonsterId IN ({ids}) ORDER BY SortOrder, Id"))
                 using (var r = cmd.ExecuteReader())
                     while (r.Read()) monsters[r.GetInt32(0)].Attacks.Add(new MonsterAttack { Name = r.GetString(1), ToHit = r.IsDBNull(2) ? null : r.GetInt32(2), Damage = r.GetString(3) });
-                using (var cmd = Cmd(conn, null, $@"SELECT DISTINCT PM.MonsterId, P.Name + N' (' + C.CampaignName + N')' FROM DndDb.dbo.PreparedMonster AS PM
-JOIN DndDb.dbo.PreparedEncounter AS P ON PM.PreparedEncounterId = P.Id JOIN DndDb.dbo.CampaignName AS C ON P.CampaignId = C.Id
+                using (var cmd = Cmd(conn, null, $@"SELECT DISTINCT PM.MonsterId, P.Name + N' (' + ISNULL(C.CampaignName, N'GM tools') + N')' FROM DndDb.dbo.PreparedMonster AS PM
+JOIN DndDb.dbo.PreparedEncounter AS P ON PM.PreparedEncounterId = P.Id LEFT JOIN DndDb.dbo.CampaignName AS C ON P.CampaignId = C.Id
 WHERE PM.MonsterId IN ({ids})"))
                 using (var r = cmd.ExecuteReader())
                     while (r.Read()) monsters[r.GetInt32(0)].UsedIn.Add(r.GetString(1));

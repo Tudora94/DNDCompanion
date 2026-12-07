@@ -377,7 +377,9 @@ fun LiveSessionDmScreen(navController: NavController, campaignId: Int) {
                             loot = loot,
                             attendees = attendees,
                             partyGold = state?.partyGold ?: 0,
-                            onCoins = { gold, ids, fund -> run { http.giveCoins(it, gold, ids, fund) } },
+                            onCoins = { gold, ids, fund, fromFight -> run { http.giveCoins(it, gold, ids, fund, fromFight) } },
+                            encounterGold = state?.encounterGold.orEmpty(),
+                            onSkipGold = { encounterId -> run { http.skipEncounterGold(it, encounterId) } },
                             onHandOut = { choices ->
                                 run { sessionId ->
                                     var result = SessionResult()

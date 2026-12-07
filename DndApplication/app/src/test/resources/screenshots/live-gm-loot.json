@@ -114,5 +114,12 @@
    "preparedFor": "Drowned crypt"
   }
  ],
- "notices": []
+ "notices": [],
+ "encounterGold": [
+  {
+   "encounterId": 41,
+   "name": "Drowned Crypt",
+   "gold": 120
+  }
+ ]
 }

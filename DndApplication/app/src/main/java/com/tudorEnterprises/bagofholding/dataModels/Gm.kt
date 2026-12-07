@@ -22,7 +22,8 @@ data class NpcSection(val id: Int = 0, val title: String = "", val body: String 
 
 data class Npc(
     val id: Int = 0,
-    val campaignId: Int = 0,
+    /** Null for one kept in GM tools, not in a campaign yet (#222). */
+    val campaignId: Int? = null,
     val campaignName: String? = "",
     val name: String = "",
     /** What the party calls them while their real name is secret. */
@@ -73,7 +74,7 @@ data class Monster(
 data class SaveNpcRequest(
     val userId: Int,
     val id: Int,
-    val campaignId: Int,
+    val campaignId: Int?,
     val name: String,
     val shownName: String?,
     val role: String,
@@ -93,6 +94,7 @@ data class SaveNpcRequest(
 
 data class NpcRequest(val userId: Int, val npcId: Int)
 data class CopyNpcRequest(val userId: Int, val npcId: Int, val toCampaignId: Int)
+data class MoveNpcToCampaignRequest(val userId: Int, val npcId: Int, val campaignId: Int)
 data class SetNpcSectionRevealedRequest(val userId: Int, val sectionId: Int, val isRevealed: Boolean)
 
 data class SaveMonsterRequest(
@@ -177,7 +179,12 @@ fun parseToHit(text: String): Pair<Int?, Boolean> {
 
 /** NPCs grouped under their campaign's name, campaigns in the order they come (the server sorts by campaign). */
 fun List<Npc>.groupedByCampaign(): List<Pair<String, List<Npc>>> =
-    groupBy { it.campaignId }.values.map { group -> (group.first().campaignName?.takeIf { it.isNotBlank() } ?: "Campaign") to group }
+    groupBy { it.campaignId }.values.map { group ->
+        (if (group.first().campaignId == null) NOT_IN_A_CAMPAIGN else group.first().campaignName?.takeIf { it.isNotBlank() } ?: "Campaign") to group
+    }
+
+/** The heading for NPCs and encounters kept in GM tools, not in a campaign yet (#222). */
+const val NOT_IN_A_CAMPAIGN = "Not in a campaign yet"
 
 /** A campaign the GM runs, for choosing where an NPC goes or what to copy them to. */
 data class GmCampaign(val id: Int, val name: String)

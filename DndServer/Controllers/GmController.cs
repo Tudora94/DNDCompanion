@@ -6,7 +6,10 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace DndServer.Controllers
 {
-    /// <summary>GM tools: NPCs (per campaign) and the GM's monster library. Players can only read the NPCs they've met.</summary>
+    /// <summary>
+    /// GM tools: NPCs (per campaign, or kept in GM tools until they're moved into one, #222) and the GM's monster library.
+    /// Players can only read the NPCs they've met.
+    /// </summary>
     [Route("api/[controller]")]
     [ApiController]
     [Authorize]
@@ -36,8 +39,10 @@ namespace DndServer.Controllers
         {
             var response = new GmActionResponse { Id = request.Id };
             if (!callerIs(request.UserId)) { response.Message = "Invalid user"; return BadRequest(response); }
-            var campaignId = request.Id == 0 ? request.CampaignId : gmSql.CampaignOfNpc(request.Id);
-            if (campaignId == null || !accessSql.IsCampaignOwner(request.UserId, campaignId.Value)) return Forbidden(response, "Only the campaign's GM can change its NPCs");
+            var allowed = request.Id == 0
+                ? request.CampaignId == null || accessSql.IsCampaignOwner(request.UserId, request.CampaignId.Value)
+                : gmSql.OwnerOfNpc(request.Id) == request.UserId;
+            if (!allowed) return Forbidden(response, "Only the campaign's GM can change its NPCs");
             var invalid = request.Validate();
             if (invalid != null) { response.Message = invalid; return BadRequest(response); }
             var (id, error) = gmSql.SaveNpc(request);
@@ -60,8 +65,7 @@ namespace DndServer.Controllers
         {
             var response = new GmActionResponse { Id = request.NpcId };
             if (!callerIs(request.UserId)) { response.Message = "Invalid user"; return BadRequest(response); }
-            var campaignId = gmSql.CampaignOfNpc(request.NpcId);
-            if (campaignId == null || !accessSql.IsCampaignOwner(request.UserId, campaignId.Value)) return Forbidden(response, "Only the campaign's GM can change its NPCs");
+            if (gmSql.OwnerOfNpc(request.NpcId) != request.UserId) return Forbidden(response, "Only the campaign's GM can change its NPCs");
             response.Success = action(request.NpcId);
             response.Message = response.Success ? done : "couldn't change the NPC";
             return Ok(response);
@@ -72,8 +76,7 @@ namespace DndServer.Controllers
         {
             var response = new GmActionResponse { Id = request.SectionId };
             if (!callerIs(request.UserId)) { response.Message = "Invalid user"; return BadRequest(response); }
-            var campaignId = gmSql.CampaignOfNpcSection(request.SectionId);
-            if (campaignId == null || !accessSql.IsCampaignOwner(request.UserId, campaignId.Value)) return Forbidden(response, "Only the campaign's GM can reveal an NPC's secrets");
+            if (gmSql.OwnerOfNpcSection(request.SectionId) != request.UserId) return Forbidden(response, "Only the campaign's GM can reveal an NPC's secrets");
             response.Success = gmSql.SetSectionRevealed(request.SectionId, request.IsRevealed);
             response.Message = response.Success ? "section updated" : "couldn't update the section";
             return Ok(response);
@@ -84,12 +87,24 @@ namespace DndServer.Controllers
         {
             var response = new GmActionResponse();
             if (!callerIs(request.UserId)) { response.Message = "Invalid user"; return BadRequest(response); }
-            var campaignId = gmSql.CampaignOfNpc(request.NpcId);
-            if (campaignId == null || !accessSql.IsCampaignOwner(request.UserId, campaignId.Value) || !accessSql.IsCampaignOwner(request.UserId, request.ToCampaignId))
+            if (gmSql.OwnerOfNpc(request.NpcId) != request.UserId || !accessSql.IsCampaignOwner(request.UserId, request.ToCampaignId))
                 return Forbidden(response, "You can only copy NPCs between your own campaigns");
-            response.Id = gmSql.CopyNpc(request.NpcId, request.ToCampaignId);
+            response.Id = gmSql.CopyNpc(request.UserId, request.NpcId, request.ToCampaignId);
             response.Success = response.Id != 0;
             response.Message = response.Success ? "NPC copied" : "couldn't copy the NPC";
+            return Ok(response);
+        }
+
+        /// <summary>Moves an NPC kept in GM tools into one of the GM's campaigns, HP and secrets included.</summary>
+        [HttpPatch("MoveNpcToCampaign")]
+        public async Task<ActionResult<GmActionResponse>> MoveNpcToCampaign(MoveNpcToCampaignRequest request)
+        {
+            var response = new GmActionResponse { Id = request.NpcId };
+            if (!callerIs(request.UserId)) { response.Message = "Invalid user"; return BadRequest(response); }
+            if (gmSql.OwnerOfNpc(request.NpcId) != request.UserId || !accessSql.IsCampaignOwner(request.UserId, request.CampaignId))
+                return Forbidden(response, "You can only move your own NPCs into your own campaigns");
+            response.Success = gmSql.MoveToCampaign(request.NpcId, request.CampaignId);
+            response.Message = response.Success ? "NPC moved to the campaign" : "That NPC is already in a campaign";
             return Ok(response);
         }
 
@@ -98,8 +113,7 @@ namespace DndServer.Controllers
         {
             var response = new GmActionResponse { Id = npcId };
             if (!callerIs(userId)) { response.Message = "Invalid user"; return BadRequest(response); }
-            var campaignId = gmSql.CampaignOfNpc(npcId);
-            if (campaignId == null || !accessSql.IsCampaignOwner(userId, campaignId.Value)) return Forbidden(response, "Only the campaign's GM can delete its NPCs");
+            if (gmSql.OwnerOfNpc(npcId) != userId) return Forbidden(response, "Only the campaign's GM can delete its NPCs");
             response.Success = gmSql.DeleteNpc(npcId);
             response.Message = response.Success ? "NPC deleted" : "couldn't delete the NPC";
             return Ok(response);

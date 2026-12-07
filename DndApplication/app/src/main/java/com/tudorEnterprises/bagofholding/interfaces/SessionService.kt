@@ -113,6 +113,9 @@ interface SessionService {
     @POST("api/Session/GiveCoins")
     suspend fun giveCoins(@Body request: GiveCoinsRequest): Response<SessionActionResponse>
 
+    @POST("api/Session/SkipEncounterGold")
+    suspend fun skipEncounterGold(@Body request: com.tudorEnterprises.bagofholding.dataModels.requests.SkipEncounterGoldRequest): Response<SessionActionResponse>
+
     @POST("api/Session/NextTurn")
     suspend fun nextTurn(@Body request: SimpleSessionRequest): Response<SessionActionResponse>
 

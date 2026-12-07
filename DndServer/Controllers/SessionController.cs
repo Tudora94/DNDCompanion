@@ -167,6 +167,11 @@ namespace DndServer.Controllers
         public async Task<ActionResult<SessionActionResponse>> GiveCoins(GiveCoinsRequest request) =>
             Run(request, null, dmOnly: true, _ => sessionSql.GiveCoins(request));
 
+        /// <summary>Leaves a finished fight's prepared gold out, without handing anything out (#222).</summary>
+        [HttpPost("SkipEncounterGold")]
+        public async Task<ActionResult<SessionActionResponse>> SkipEncounterGold(SkipEncounterGoldRequest request) =>
+            Run(request, null, dmOnly: true, _ => sessionSql.SkipEncounterGold(request));
+
         // ----- Combat -----
 
         [HttpPost("StartEncounter")]
