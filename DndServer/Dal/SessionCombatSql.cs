@@ -138,11 +138,13 @@ JOIN DndDb.dbo.Encounter AS E ON C.EncounterId = E.Id WHERE C.Id = @c", conn);
                 }
                 var now = NowMs();
                 int encounterId;
-                using (var cmd = new SqlCommand(@"INSERT INTO DndDb.dbo.Encounter (SessionId, Status, Round, StartedTime, PreparedEncounterId) OUTPUT INSERTED.Id VALUES (@s, 1, 1, @now, @p)", conn, tx))
+                // The prepared gold is copied onto the fight: it waits in the Loot tab once the fight ends (#222).
+                using (var cmd = new SqlCommand(@"INSERT INTO DndDb.dbo.Encounter (SessionId, Status, Round, StartedTime, PreparedEncounterId, LootGold) OUTPUT INSERTED.Id VALUES (@s, 1, 1, @now, @p, @gold)", conn, tx))
                 {
                     cmd.Parameters.Add("@s", SqlDbType.Int).Value = req.SessionId;
                     cmd.Parameters.Add("@now", SqlDbType.BigInt).Value = now;
                     cmd.Parameters.Add("@p", SqlDbType.Int).Value = (object?)prepared?.Id ?? DBNull.Value;
+                    cmd.Parameters.Add("@gold", SqlDbType.Int).Value = prepared != null && prepared.LootGold > 0 ? prepared.LootGold : DBNull.Value;
                     encounterId = Convert.ToInt32(cmd.ExecuteScalar());
                 }
                 using (var cmd = new SqlCommand(@"INSERT INTO DndDb.dbo.Combatant (EncounterId, Kind, CharacterId, Name, InitiativeBonus, JoinedOrder)

@@ -160,6 +160,14 @@ ORDER BY CASE WHEN P.Name IS NULL THEN 1 ELSE 0 END, P.Name, I.ItemName", conn))
                             response.Loot.Add(new SessionItem { Id = r.GetInt32(0), Name = r.GetString(1), ItemType = r.GetByte(2), SectionCount = r.GetInt32(3), PreparedFor = r.IsDBNull(4) ? null : r.GetString(4) });
                         }
                     }
+                    using (var cmd = new SqlCommand(@"SELECT E.Id, ISNULL(P.Name, N''), E.LootGold FROM DndDb.dbo.Encounter AS E
+LEFT JOIN DndDb.dbo.PreparedEncounter AS P ON E.PreparedEncounterId = P.Id
+WHERE E.SessionId = @sessionId AND E.Status = 3 AND E.LootGold > 0 ORDER BY E.Id", conn))
+                    {
+                        cmd.Parameters.Add("@sessionId", SqlDbType.Int).Value = session.Id;
+                        using var r = cmd.ExecuteReader();
+                        while (r.Read()) response.EncounterGold.Add(new EncounterGold { EncounterId = r.GetInt32(0), Name = r.GetString(1), Gold = r.GetInt32(2) });
+                    }
                 }
 
                 response.Encounter = ReadEncounter(conn, session.Id, response.IsDm);

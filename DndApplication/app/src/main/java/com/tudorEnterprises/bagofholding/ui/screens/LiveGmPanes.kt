@@ -25,6 +25,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -47,6 +48,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.tudorEnterprises.bagofholding.dataModels.Attendee
 import com.tudorEnterprises.bagofholding.dataModels.CombatantState
+import com.tudorEnterprises.bagofholding.dataModels.EncounterGold
 import com.tudorEnterprises.bagofholding.dataModels.EncounterState
 import com.tudorEnterprises.bagofholding.dataModels.SessionItem
 import com.tudorEnterprises.bagofholding.objects.LiveSessionLogic
@@ -97,9 +99,11 @@ internal fun GmLootPane(
     loot: List<SessionItem>,
     attendees: List<Attendee>,
     partyGold: Int,
-    onCoins: (gold: Int, characterIds: List<Int>, toPartyFund: Boolean) -> Unit,
+    onCoins: (gold: Int, characterIds: List<Int>, toPartyFund: Boolean, fromEncounterId: Int?) -> Unit,
     onHandOut: (Map<Int, Int>) -> Unit,
     modifier: Modifier = Modifier,
+    encounterGold: List<EncounterGold> = emptyList(),
+    onSkipGold: (encounterId: Int) -> Unit = {},
 ) {
     var assigned by remember { mutableStateOf(mapOf<Int, Int>()) }
     var confirming by remember { mutableStateOf(false) }
@@ -111,7 +115,10 @@ internal fun GmLootPane(
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             GmSessionHeader(title, "Tap a name to give an item to that player", dot = null)
-            CoinsCard(attendees, partyGold, onCoins)
+            // A finished fight's prepared gold fills the coins card in, split between everyone at the table; nothing is
+            // given until the GM taps Give (#222). Several fights' gold comes one at a time.
+            val waiting = encounterGold.firstOrNull()
+            key(waiting?.encounterId) { CoinsCard(attendees, partyGold, onCoins, waiting, onSkipGold) }
             if (loot.isEmpty()) EmptyState("No unassigned items. Create items from the campaign's inventory.")
             loot.forEach { item ->
                 Column(
@@ -174,9 +181,15 @@ internal fun GmLootPane(
 /** Coins: what's in the party fund, an amount, and who gets it (split evenly, or into the fund). */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun CoinsCard(attendees: List<Attendee>, partyGold: Int, onGive: (gold: Int, characterIds: List<Int>, toPartyFund: Boolean) -> Unit) {
-    var text by remember { mutableStateOf("") }
-    var chosen by remember { mutableStateOf(setOf<Int>()) }
+internal fun CoinsCard(
+    attendees: List<Attendee>,
+    partyGold: Int,
+    onGive: (gold: Int, characterIds: List<Int>, toPartyFund: Boolean, fromEncounterId: Int?) -> Unit,
+    fromFight: EncounterGold? = null,
+    onSkip: (encounterId: Int) -> Unit = {},
+) {
+    var text by remember { mutableStateOf(fromFight?.gold?.toString().orEmpty()) }
+    var chosen by remember { mutableStateOf(if (fromFight != null) attendees.map { it.characterId }.toSet() else setOf()) }
     var toFund by remember { mutableStateOf(true) }
     val gold = text.toIntOrNull() ?: 0
     val everyone = attendees.isNotEmpty() && attendees.all { it.characterId in chosen }
@@ -215,7 +228,7 @@ internal fun CoinsCard(attendees: List<Attendee>, partyGold: Int, onGive: (gold:
             )
             OutlineAction(
                 "Give $gold gp",
-                { onGive(gold, attendees.filter { it.characterId in chosen }.map { it.characterId }, toFund); text = "" },
+                { onGive(gold, attendees.filter { it.characterId in chosen }.map { it.characterId }, toFund, fromFight?.encounterId); text = "" },
                 color = AppColors.GoldLight, border = AppColors.Gold,
                 enabled = gold in 1..1_000_000 && (chosen.isNotEmpty() || toFund),
             )
@@ -228,6 +241,12 @@ internal fun CoinsCard(attendees: List<Attendee>, partyGold: Int, onGive: (gold:
             NamePill("Party fund", toFund) { toFund = !toFund }
         }
         Text(LiveSessionLogic.coinSplitText(gold, names, toFund), fontSize = 12.sp, color = AppColors.Muted)
+        fromFight?.let { fight ->
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(LiveSessionLogic.encounterGoldLine(fight), fontSize = 13.sp, color = AppColors.GoldLight, modifier = Modifier.weight(1f))
+                OutlineAction("Skip", { onSkip(fight.encounterId) }, color = AppColors.Muted, border = AppColors.Outline)
+            }
+        }
     }
 }
 

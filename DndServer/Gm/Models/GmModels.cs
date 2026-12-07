@@ -19,7 +19,8 @@ namespace DndServer.Gm.Models
     public class Npc
     {
         public int Id { get; set; }
-        public int CampaignId { get; set; }
+        /// <summary>Null for one kept in GM tools, not in a campaign yet (#222).</summary>
+        public int? CampaignId { get; set; }
         public string CampaignName { get; set; } = "";
         public string Name { get; set; } = "";
         /// <summary>What the party calls them while their real name is secret.</summary>
@@ -51,8 +52,11 @@ namespace DndServer.Gm.Models
         public int UserId { get; set; }
         /// <summary>0 to create.</summary>
         public int Id { get; set; }
-        /// <summary>Only read when creating; an NPC stays in its campaign (copy it to use it elsewhere).</summary>
-        public int CampaignId { get; set; }
+        /// <summary>
+        /// Only read when creating; null keeps them in GM tools until MoveNpcToCampaign. An NPC stays in its campaign
+        /// (copy it to use it elsewhere).
+        /// </summary>
+        public int? CampaignId { get; set; }
         public string Name { get; set; } = "";
         public string? ShownName { get; set; }
         public string Role { get; set; } = "";
@@ -102,6 +106,14 @@ namespace DndServer.Gm.Models
         public int UserId { get; set; }
         public int NpcId { get; set; }
         public int ToCampaignId { get; set; }
+    }
+
+    /// <summary>Moves an NPC kept in GM tools into one of the GM's campaigns (#222). They're no longer in GM tools.</summary>
+    public class MoveNpcToCampaignRequest
+    {
+        public int UserId { get; set; }
+        public int NpcId { get; set; }
+        public int CampaignId { get; set; }
     }
 
     public class SetNpcSectionRevealedRequest

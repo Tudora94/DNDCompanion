@@ -112,6 +112,16 @@ object LiveSessionLogic {
         }
     }
 
+    /** An encounter card's loot line, e.g. "Loot: 120 gp, Amulet of Whispers"; null if there's none. */
+    fun encounterLootLine(e: com.tudorEnterprises.bagofholding.dataModels.PreparedEncounter): String? {
+        val parts = listOfNotNull(e.lootGold.takeIf { it > 0 }?.let { "$it gp" }) + e.loot.orEmpty().map { it.name }
+        return if (parts.isEmpty()) null else "Loot: " + parts.joinToString(", ")
+    }
+
+    /** Where a fight's waiting gold came from, for the Loot tab: "150 gp from Goblin ambush". */
+    fun encounterGoldLine(g: com.tudorEnterprises.bagofholding.dataModels.EncounterGold): String =
+        "${g.gold} gp from " + g.name.ifBlank { "the last fight" }
+
     /** "2× Skeleton, Drowned Priest", or "No monsters" */
     fun monsterSummary(monsters: List<NewMonster>?): String =
         monsters.orEmpty().joinToString(", ") { if (it.count > 1) "${it.count}× ${it.name}" else it.name }.ifEmpty { "No monsters" }

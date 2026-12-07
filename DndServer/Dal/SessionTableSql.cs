@@ -886,6 +886,7 @@ WHERE I.Id = @i", conn, tx))
                 using var tx = conn.BeginTransaction();
                 if (!SessionLive(conn, tx, req.SessionId)) return "This session isn't live";
                 foreach (var id in ids) if (!AttendingLive(conn, tx, req.SessionId, id)) return "Everyone you give coins to must be at the table";
+                if (req.FromEncounterId != null && !ClearEncounterGold(conn, tx, req.SessionId, req.FromEncounterId.Value)) return "That fight's gold has already been given out";
                 var each = ids.Count > 0 ? req.Gold / ids.Count : 0;
                 var left = req.Gold - each * ids.Count;
                 var toFund = req.ToPartyFund ? left : 0;
@@ -928,6 +929,34 @@ IF @@ROWCOUNT = 0 INSERT INTO DndDb.dbo.PartyFund (CampaignId, Gold) VALUES (@c,
             {
                 DbSettings.LogFailure(ex);
                 return "Couldn't give the coins";
+            }
+        }
+
+        /// <summary>Clears a finished fight's waiting gold. False if it isn't this session's, or was already cleared.</summary>
+        static bool ClearEncounterGold(SqlConnection conn, SqlTransaction tx, int sessionId, int encounterId)
+        {
+            using var cmd = new SqlCommand("UPDATE DndDb.dbo.Encounter SET LootGold = NULL WHERE Id = @e AND SessionId = @s AND Status = 3 AND LootGold > 0", conn, tx);
+            cmd.Parameters.Add("@e", SqlDbType.Int).Value = encounterId;
+            cmd.Parameters.Add("@s", SqlDbType.Int).Value = sessionId;
+            return cmd.ExecuteNonQuery() == 1;
+        }
+
+        public string? SkipEncounterGold(SkipEncounterGoldRequest req)
+        {
+            try
+            {
+                using var conn = Open();
+                using var tx = conn.BeginTransaction();
+                if (!SessionLive(conn, tx, req.SessionId)) return "This session isn't live";
+                if (!ClearEncounterGold(conn, tx, req.SessionId, req.EncounterId)) return "That fight's gold has already been given out";
+                Touch(conn, tx, req.SessionId, NowMs());
+                tx.Commit();
+                return null;
+            }
+            catch (Exception ex)
+            {
+                DbSettings.LogFailure(ex);
+                return "Couldn't skip the gold";
             }
         }
 

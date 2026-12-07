@@ -52,6 +52,8 @@ import com.tudorEnterprises.bagofholding.networking.PrepHttp
 import com.tudorEnterprises.bagofholding.objects.LiveSessionLogic
 import com.tudorEnterprises.bagofholding.objects.LiveSessionLogic.MonsterDraft
 import com.tudorEnterprises.bagofholding.ui.components.AppCard
+import com.tudorEnterprises.bagofholding.ui.components.AppTextField
+import androidx.compose.ui.text.input.KeyboardType
 import com.tudorEnterprises.bagofholding.ui.components.BodyText
 import com.tudorEnterprises.bagofholding.ui.components.EmptyState
 import com.tudorEnterprises.bagofholding.ui.components.InfoChip
@@ -125,18 +127,9 @@ fun PreparedEncountersScreen(navController: NavController, campaignId: Int, camp
                 npcs = npcs,
                 monsters = monsters,
                 onDismiss = { editing = null },
-                onSave = { name, notes, picked, custom, lootIds ->
+                onSave = { draft ->
                     scope.launch {
-                        // "Save for reuse" monsters go to the library first, then the encounter uses them from there.
-                        val toSave = mutableListOf<NewMonster>()
-                        var error: String? = null
-                        for ((monster, reuse) in custom) {
-                            if (!reuse) { toSave += monster; continue }
-                            val (id, failed) = gm.saveMonster(Monster(name = monster.name, shownName = monster.shownName, hp = monster.hp, armorClass = monster.armorClass, initiativeBonus = monster.initiativeBonus))
-                            if (failed != null) { error = failed; break }
-                            toSave += monster.copy(monsterId = id)
-                        }
-                        error = error ?: http.save(campaignId, e.id, name, notes, picked + toSave, lootIds)
+                        val error = saveEncounter(http, gm, campaignId, e.id, draft)
                         if (error == null) { editing = null; refresh() } else snackbar.showSnackbar(error)
                     }
                 }
@@ -158,6 +151,31 @@ fun PreparedEncountersScreen(navController: NavController, campaignId: Int, camp
             )
         }
     }
+}
+
+/** What the encounter form produces: custom monsters come with whether to save them for reuse. */
+internal data class EncounterDraft(
+    val name: String,
+    val notes: String,
+    val picked: List<NewMonster>,
+    val custom: List<Pair<NewMonster, Boolean>>,
+    val lootIds: List<Int>,
+    val lootGold: Int,
+)
+
+/**
+ * Saves an encounter, in a campaign or (with [campaignId] null) in GM tools. "Save for reuse" monsters go to the
+ * library first, then the encounter uses them from there. Returns null on success, otherwise a message.
+ */
+internal suspend fun saveEncounter(http: PrepHttp, gm: GmHttp, campaignId: Int?, id: Int, draft: EncounterDraft): String? {
+    val toSave = mutableListOf<NewMonster>()
+    for ((monster, reuse) in draft.custom) {
+        if (!reuse) { toSave += monster; continue }
+        val (monsterId, failed) = gm.saveMonster(Monster(name = monster.name, shownName = monster.shownName, hp = monster.hp, armorClass = monster.armorClass, initiativeBonus = monster.initiativeBonus))
+        if (failed != null) return failed
+        toSave += monster.copy(monsterId = monsterId)
+    }
+    return http.save(campaignId, id, draft.name, draft.notes, draft.picked + toSave, draft.lootIds, draft.lootGold)
 }
 
 @Composable
@@ -183,7 +201,7 @@ internal fun PreparedEncounterList(encounters: List<PreparedEncounter>?, onEdit:
                 e.monsters.orEmpty().filter { !it.shownName.isNullOrBlank() }.takeIf { it.isNotEmpty() }?.let { covered ->
                     MutedText("Players see " + covered.joinToString(", ") { "${it.name} as \"${it.shownName}\"" })
                 }
-                if (!e.loot.isNullOrEmpty()) Text("Loot: " + e.loot.joinToString(", ") { it.name }, fontSize = 13.sp, color = AppColors.Gold)
+                LiveSessionLogic.encounterLootLine(e)?.let { Text(it, fontSize = 13.sp, color = AppColors.Gold) }
                 if (!e.notes.isNullOrBlank()) MutedText(e.notes)
                 Row {
                     TextButton(onClick = { onEdit(e) }) { Text("Edit", color = AppColors.Gold) }
@@ -194,15 +212,20 @@ internal fun PreparedEncounterList(encounters: List<PreparedEncounter>?, onEdit:
     }
 }
 
+/**
+ * The encounter form. One kept in GM tools ([PreparedEncounter.campaignId] null) has no NPCs or items: those belong to
+ * a campaign, so they're added once it's copied into one. Gold works anywhere.
+ */
 @Composable
-private fun PreparedEncounterDialog(
+internal fun PreparedEncounterDialog(
     initial: PreparedEncounter,
     lootChoices: List<LootChoice>,
     npcs: List<Npc>,
     monsters: List<Monster>,
     onDismiss: () -> Unit,
-    onSave: (name: String, notes: String, picked: List<NewMonster>, custom: List<Pair<NewMonster, Boolean>>, lootIds: List<Int>) -> Unit
+    onSave: (EncounterDraft) -> Unit
 ) {
+    val inCampaign = initial.campaignId != null
     var name by remember { mutableStateOf(initial.name) }
     var notes by remember { mutableStateOf(initial.notes.orEmpty()) }
     // NPCs and library monsters are picked; custom ones are typed in rows.
@@ -210,6 +233,7 @@ private fun PreparedEncounterDialog(
     var rows by remember { mutableStateOf(initial.monsters.orEmpty().filterNot(LiveSessionLogic::isLinked).map(LiveSessionLogic::toDraft)) }
     var choosing by remember { mutableStateOf(false) }
     var chosenLoot by remember { mutableStateOf(initial.loot.orEmpty().map { it.itemId }.toSet()) }
+    var gold by remember { mutableStateOf(if (initial.lootGold > 0) initial.lootGold.toString() else "") }
     var error by remember { mutableStateOf<String?>(null) }
 
     LazyFormSheet(
@@ -223,13 +247,14 @@ private fun PreparedEncounterDialog(
             when {
                 name.isBlank() -> error = "Give the encounter a name"
                 firstError != null -> error = firstError
-                else -> onSave(name.trim(), notes, picked, parsed.mapIndexedNotNull { i, p -> p.first?.let { it to typed[i].saveForReuse } }, chosenLoot.toList())
+                (gold.toIntOrNull() ?: 0) > 1_000_000 -> error = "Gold can be up to 1,000,000 gp"
+                else -> onSave(EncounterDraft(name.trim(), notes, picked, parsed.mapIndexedNotNull { i, p -> p.first?.let { it to typed[i].saveForReuse } }, chosenLoot.toList(), gold.toIntOrNull() ?: 0))
             }
         },
     ) {
         item { OutlinedTextField(value = name, onValueChange = { name = it.take(100) }, label = { Text("Name (e.g. Drowned Crypt)") }, singleLine = true, colors = appFieldColors(), modifier = Modifier.fillMaxWidth()) }
         item { OutlinedTextField(value = notes, onValueChange = { notes = it }, label = { Text("Notes for you") }, minLines = 2, colors = appFieldColors(), modifier = Modifier.fillMaxWidth()) }
-        item { SectionHeader("Monsters and NPCs") }
+        item { SectionHeader(if (inCampaign) "Monsters and NPCs" else "Monsters") }
         itemsIndexed(picked) { i, m ->
             AppCard(Modifier.fillMaxWidth()) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -250,12 +275,12 @@ private fun PreparedEncounterDialog(
         item {
             // Done choosing is a gold button so it reads as one (#218); it's repeated after the lists below.
             if (choosing) PrimaryButton("Done choosing", onClick = { choosing = false })
-            else TextButton(onClick = { choosing = true }) { Text("+ From your NPCs and monsters", color = AppColors.Gold) }
+            else TextButton(onClick = { choosing = true }) { Text(if (inCampaign) "+ From your NPCs and monsters" else "+ From your monsters", color = AppColors.Gold) }
         }
         if (choosing) {
-            item { SectionHeader("Your NPCs") }
-            if (npcs.isEmpty()) item { MutedText("No NPCs in this campaign yet. Add them in GM tools.") }
-            items(npcs, key = { "npc" + it.id }) { n ->
+            if (inCampaign) item { SectionHeader("Your NPCs") }
+            if (inCampaign && npcs.isEmpty()) item { MutedText("No NPCs in this campaign yet. Add them in GM tools.") }
+            if (inCampaign) items(npcs, key = { "npc" + it.id }) { n ->
                 val added = picked.any { it.npcId == n.id }
                 PickRow(n.name, n.statLine(), if (added) "Added" else "Add", enabled = !added) {
                     picked = LiveSessionLogic.addPicked(picked, NewMonster(n.name, n.currentHp, n.armorClass, n.initiativeBonus, 1, npcId = n.id))
@@ -274,7 +299,14 @@ private fun PreparedEncounterDialog(
         item { SectionHeader("Custom monsters") }
         monsterRowsEditor(rows, onRows = { rows = it }, minRows = 0, withLibraryOptions = true)
         item { SectionHeader("Loot to hand out afterwards") }
-        if (lootChoices.isEmpty()) item { MutedText("No unassigned items. Create items from the campaign's inventory first.") }
+        item {
+            Column {
+                AppTextField(gold, { v -> gold = v.filter { it.isDigit() }.take(7) }, "Gold (gp)", keyboardType = KeyboardType.Number)
+                MutedText("When the fight ends it's ready to split in the Loot tab. Nothing is given out until you confirm.")
+            }
+        }
+        if (!inCampaign) item { MutedText("Items and NPCs can be added once the encounter is in a campaign.") }
+        else if (lootChoices.isEmpty()) item { MutedText("No unassigned items. Create items from the campaign's inventory first.") }
         items(lootChoices, key = { "loot" + it.itemId }) { choice ->
             val on = choice.itemId in chosenLoot
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().clickable { chosenLoot = if (on) chosenLoot - choice.itemId else chosenLoot + choice.itemId }) {

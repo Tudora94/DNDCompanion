@@ -210,6 +210,12 @@ UPDATE I SET UserId = C.UserId FROM DndDb.dbo.Inventory AS I JOIN DndDb.dbo.Camp
 DELETE X FROM DndDb.dbo.InventoryItemSection AS X JOIN DndDb.dbo.Inventory AS I ON X.ItemId = I.Id WHERE I.UserId = @u;
 DELETE FROM DndDb.dbo.Inventory WHERE UserId = @u;
 -- Their monster library.
+-- Encounters and NPCs kept in GM tools, not in any campaign (#222).
+DELETE M FROM DndDb.dbo.PreparedMonster AS M JOIN DndDb.dbo.PreparedEncounter AS P ON M.PreparedEncounterId = P.Id WHERE P.CampaignId IS NULL AND P.UserId = @u;
+DELETE FROM DndDb.dbo.PreparedEncounter WHERE CampaignId IS NULL AND UserId = @u;
+DELETE X FROM DndDb.dbo.NpcSection AS X JOIN DndDb.dbo.Npc AS N ON X.NpcId = N.Id WHERE N.CampaignId IS NULL AND N.UserId = @u;
+DELETE FROM DndDb.dbo.Npc WHERE CampaignId IS NULL AND UserId = @u;
+
 DELETE A FROM DndDb.dbo.MonsterAttack AS A JOIN DndDb.dbo.Monster AS M ON A.MonsterId = M.Id WHERE M.UserId = @u;
 UPDATE DndDb.dbo.PreparedMonster SET MonsterId = NULL WHERE MonsterId IN (SELECT Id FROM DndDb.dbo.Monster WHERE UserId = @u);
 UPDATE DndDb.dbo.Npc SET StatMonsterId = NULL WHERE StatMonsterId IN (SELECT Id FROM DndDb.dbo.Monster WHERE UserId = @u);

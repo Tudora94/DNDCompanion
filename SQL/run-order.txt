@@ -28,3 +28,4 @@ AddJournalEntrySession.sql
 AddCampaignArchiveAndLevelUp.sql
 SeedSrd521Reference.sql
 AddItemMagicBonus.sql
+AddGmToolsPrep.sql

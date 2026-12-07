@@ -20,7 +20,12 @@ data class LiveSessionState(
     val rollRequest: RollRequestState? = null,
     /** Coins in the party fund (gp). */
     val partyGold: Int = 0,
+    /** GM only: gold from finished fights' prepared encounters, waiting to be given out or skipped (#222). */
+    val encounterGold: List<EncounterGold>? = emptyList(),
 )
+
+/** Gold a finished fight's prepared encounter carried, ready to split in the Loot tab. */
+data class EncounterGold(val encounterId: Int, val name: String = "", val gold: Int = 0)
 
 /**
  * A roll the GM asked for. Kind 1 = ability check, 2 = saving throw. The GM gets the DC and everyone's results;

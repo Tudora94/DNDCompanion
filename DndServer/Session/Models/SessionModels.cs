@@ -150,6 +150,8 @@ namespace DndServer.Session.Models
         public List<SessionEvent> Events { get; set; } = new List<SessionEvent>();
         /// <summary>DM only. Campaign items not yet given to anyone.</summary>
         public List<SessionItem> Loot { get; set; } = new List<SessionItem>();
+        /// <summary>DM only. Gold from finished fights' prepared encounters, waiting to be given out or skipped (#222).</summary>
+        public List<EncounterGold> EncounterGold { get; set; } = new List<EncounterGold>();
         /// <summary>The active fight, or null.</summary>
         public EncounterState? Encounter { get; set; }
         /// <summary>Unseen pop-ups for the caller's characters.</summary>
@@ -259,6 +261,22 @@ namespace DndServer.Session.Models
         /// <summary>Split evenly between these characters (any left over goes to the party fund if it's included, otherwise to the first).</summary>
         public List<int> CharacterIds { get; set; } = new List<int>();
         public bool ToPartyFund { get; set; }
+        /// <summary>The finished fight whose gold this is, if any: giving it clears it from the Loot tab.</summary>
+        public int? FromEncounterId { get; set; }
+    }
+
+    /// <summary>Gold a finished fight's prepared encounter carried, ready to split in the Loot tab.</summary>
+    public class EncounterGold
+    {
+        public int EncounterId { get; set; }
+        public string Name { get; set; } = "";
+        public int Gold { get; set; }
+    }
+
+    /// <summary>Leaves a finished fight's gold out: it's cleared from the Loot tab without handing anything out.</summary>
+    public class SkipEncounterGoldRequest : SessionRequest
+    {
+        public int EncounterId { get; set; }
     }
 
     public class GiveItemRequest : SessionRequest

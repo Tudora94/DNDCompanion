@@ -39,6 +39,9 @@ interface GmService {
     @POST("api/Gm/CopyNpc")
     suspend fun copyNpc(@Body request: CopyNpcRequest): Response<GmActionResponse>
 
+    @PATCH("api/Gm/MoveNpcToCampaign")
+    suspend fun moveNpcToCampaign(@Body request: com.tudorEnterprises.bagofholding.dataModels.MoveNpcToCampaignRequest): Response<GmActionResponse>
+
     @DELETE("api/Gm/DeleteNpc/{userId}/{npcId}")
     suspend fun deleteNpc(@Path("userId") userId: Int, @Path("npcId") npcId: Int): Response<GmActionResponse>
 

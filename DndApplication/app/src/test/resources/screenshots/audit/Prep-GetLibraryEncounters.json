@@ -1,0 +1,18 @@
+{
+ "success": true,
+ "message": "prepared encounters",
+ "encounters": [
+  {
+   "id": 7,
+   "campaignId": null,
+   "name": "Bandit ambush",
+   "notes": "On the forest road at dusk.",
+   "timesRun": 0,
+   "lootGold": 45,
+   "monsters": [
+    { "name": "Bandit", "hp": 11, "armorClass": 12, "initiativeBonus": 1, "count": 4, "shownName": null, "monsterId": null, "npcId": null }
+   ],
+   "loot": []
+  }
+ ]
+}

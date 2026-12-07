@@ -5,7 +5,10 @@ using System.Data.SqlClient;
 
 namespace DndServer.Dal
 {
-    /// <summary>Prepared encounters. Callers check the user is the campaign's DM first.</summary>
+    /// <summary>
+    /// Prepared encounters, in a campaign or kept in the GM's tools (CampaignId NULL, #222). Callers check the user is the
+    /// encounter's owner, or the campaign's GM, first.
+    /// </summary>
     public class PrepSql
     {
         ConnectionsSql connections = new ConnectionsSql();
@@ -22,7 +25,22 @@ namespace DndServer.Dal
             try
             {
                 using var conn = Open();
-                return Load(conn, null, campaignId, null);
+                return Load(conn, null, campaignId, null, null);
+            }
+            catch (Exception ex)
+            {
+                DbSettings.LogFailure(ex);
+                return null;
+            }
+        }
+
+        /// <summary>The encounters the GM keeps in GM tools, not in any campaign.</summary>
+        public List<PreparedEncounter>? GetLibraryEncounters(int userId)
+        {
+            try
+            {
+                using var conn = Open();
+                return Load(conn, null, null, userId, null);
             }
             catch (Exception ex)
             {
@@ -33,18 +51,20 @@ namespace DndServer.Dal
 
         /// <summary>One prepared encounter in the campaign, or null.</summary>
         public static PreparedEncounter? LoadOne(SqlConnection conn, SqlTransaction? tx, int campaignId, int id) =>
-            Load(conn, tx, campaignId, id).FirstOrDefault();
+            Load(conn, tx, campaignId, null, id).FirstOrDefault();
 
-        static List<PreparedEncounter> Load(SqlConnection conn, SqlTransaction? tx, int campaignId, int? onlyId)
+        /// <summary>A campaign's encounters, or (with campaignId null) the ones the user keeps in GM tools.</summary>
+        static List<PreparedEncounter> Load(SqlConnection conn, SqlTransaction? tx, int? campaignId, int? libraryOf, int? onlyId)
         {
             var list = new Dictionary<int, PreparedEncounter>();
-            using (var cmd = new SqlCommand(@"SELECT Id, Name, Notes, TimesRun FROM DndDb.dbo.PreparedEncounter
-WHERE CampaignId = @c AND (@id IS NULL OR Id = @id) ORDER BY Name, Id", conn, tx))
+            using (var cmd = new SqlCommand(@"SELECT Id, Name, Notes, TimesRun, LootGold FROM DndDb.dbo.PreparedEncounter
+WHERE (CampaignId = @c OR (@c IS NULL AND CampaignId IS NULL AND UserId = @u)) AND (@id IS NULL OR Id = @id) ORDER BY Name, Id", conn, tx))
             {
-                cmd.Parameters.Add("@c", SqlDbType.Int).Value = campaignId;
+                cmd.Parameters.Add("@c", SqlDbType.Int).Value = (object?)campaignId ?? DBNull.Value;
+                cmd.Parameters.Add("@u", SqlDbType.Int).Value = (object?)libraryOf ?? DBNull.Value;
                 cmd.Parameters.Add("@id", SqlDbType.Int).Value = (object?)onlyId ?? DBNull.Value;
                 using var r = cmd.ExecuteReader();
-                while (r.Read()) list[r.GetInt32(0)] = new PreparedEncounter { Id = r.GetInt32(0), CampaignId = campaignId, Name = r.GetString(1), Notes = r.GetString(2), TimesRun = r.GetInt32(3) };
+                while (r.Read()) list[r.GetInt32(0)] = new PreparedEncounter { Id = r.GetInt32(0), CampaignId = campaignId, Name = r.GetString(1), Notes = r.GetString(2), TimesRun = r.GetInt32(3), LootGold = r.GetInt32(4) };
             }
             if (list.Count == 0) return new List<PreparedEncounter>();
             var ids = string.Join(",", list.Keys);
@@ -76,8 +96,9 @@ WHERE PM.PreparedEncounterId IN ({ids}) ORDER BY PM.SortOrder, PM.Id", conn, tx)
         }
 
         /// <summary>
-        /// Creates or replaces a prepared encounter. Loot must be items the DM created in this campaign that nobody holds;
-        /// items dropped from the list go back to plain loot. Returns the id, or an error message.
+        /// Creates or replaces a prepared encounter. Loot must be items the GM created in this campaign that nobody holds;
+        /// items dropped from the list go back to plain loot. With no campaign it's kept in GM tools (no NPCs or items:
+        /// Validate refuses them). Returns the id, or an error message.
         /// </summary>
         public (int id, string? error) Save(SavePreparedEncounterRequest req)
         {
@@ -89,8 +110,10 @@ WHERE PM.PreparedEncounterId IN ({ids}) ORDER BY PM.SortOrder, PM.Id", conn, tx)
                 int id = req.Id;
                 if (id == 0)
                 {
-                    using var cmd = new SqlCommand("INSERT INTO DndDb.dbo.PreparedEncounter (CampaignId, Name, Notes, UpdateTime) OUTPUT INSERTED.Id VALUES (@c, @n, @notes, @t)", conn, tx);
-                    cmd.Parameters.Add("@c", SqlDbType.Int).Value = req.CampaignId;
+                    using var cmd = new SqlCommand("INSERT INTO DndDb.dbo.PreparedEncounter (CampaignId, UserId, Name, Notes, LootGold, UpdateTime) OUTPUT INSERTED.Id VALUES (@c, @u, @n, @notes, @gold, @t)", conn, tx);
+                    cmd.Parameters.Add("@c", SqlDbType.Int).Value = (object?)req.CampaignId ?? DBNull.Value;
+                    cmd.Parameters.Add("@u", SqlDbType.Int).Value = req.UserId;
+                    cmd.Parameters.Add("@gold", SqlDbType.Int).Value = req.LootGold;
                     cmd.Parameters.Add("@n", SqlDbType.NVarChar).Value = req.Name.Trim();
                     cmd.Parameters.Add("@notes", SqlDbType.NVarChar).Value = req.Notes ?? "";
                     cmd.Parameters.Add("@t", SqlDbType.BigInt).Value = now;
@@ -98,13 +121,16 @@ WHERE PM.PreparedEncounterId IN ({ids}) ORDER BY PM.SortOrder, PM.Id", conn, tx)
                 }
                 else
                 {
-                    using var cmd = new SqlCommand("UPDATE DndDb.dbo.PreparedEncounter SET Name = @n, Notes = @notes, UpdateTime = @t WHERE Id = @id AND CampaignId = @c", conn, tx);
+                    using var cmd = new SqlCommand(@"UPDATE DndDb.dbo.PreparedEncounter SET Name = @n, Notes = @notes, LootGold = @gold, UpdateTime = @t
+WHERE Id = @id AND (CampaignId = @c OR (@c IS NULL AND CampaignId IS NULL AND UserId = @u))", conn, tx);
                     cmd.Parameters.Add("@id", SqlDbType.Int).Value = id;
-                    cmd.Parameters.Add("@c", SqlDbType.Int).Value = req.CampaignId;
+                    cmd.Parameters.Add("@c", SqlDbType.Int).Value = (object?)req.CampaignId ?? DBNull.Value;
+                    cmd.Parameters.Add("@u", SqlDbType.Int).Value = req.UserId;
+                    cmd.Parameters.Add("@gold", SqlDbType.Int).Value = req.LootGold;
                     cmd.Parameters.Add("@n", SqlDbType.NVarChar).Value = req.Name.Trim();
                     cmd.Parameters.Add("@notes", SqlDbType.NVarChar).Value = req.Notes ?? "";
                     cmd.Parameters.Add("@t", SqlDbType.BigInt).Value = now;
-                    if (cmd.ExecuteNonQuery() == 0) return (0, "That encounter isn't in this campaign");
+                    if (cmd.ExecuteNonQuery() == 0) return (0, req.CampaignId == null ? "That encounter isn't in your GM tools" : "That encounter isn't in this campaign");
                     using var del = new SqlCommand("DELETE FROM DndDb.dbo.PreparedMonster WHERE PreparedEncounterId = @id", conn, tx);
                     del.Parameters.Add("@id", SqlDbType.Int).Value = id;
                     del.ExecuteNonQuery();
@@ -119,7 +145,7 @@ WHERE PM.PreparedEncounterId IN ({ids}) ORDER BY PM.SortOrder, PM.Id", conn, tx)
                         // NPCs must be in this campaign; their stats are read from the NPC.
                         using var check = new SqlCommand("SELECT Name FROM DndDb.dbo.Npc WHERE Id = @n AND CampaignId = @c", conn, tx);
                         check.Parameters.Add("@n", SqlDbType.Int).Value = m.NpcId;
-                        check.Parameters.Add("@c", SqlDbType.Int).Value = req.CampaignId;
+                        check.Parameters.Add("@c", SqlDbType.Int).Value = (object?)req.CampaignId ?? DBNull.Value;
                         var npcName = check.ExecuteScalar() as string;
                         if (npcName == null) return (0, "That NPC isn't in this campaign");
                         name = npcName;
@@ -158,7 +184,7 @@ VALUES (@e, @n, @hp, @ac, @b, @count, @i, @shown, @monster, @npc)", conn, tx);
 WHERE Id = @i AND CampaignId = @c AND UserId = @u AND PlayerId IS NULL", conn, tx);
                     cmd.Parameters.Add("@e", SqlDbType.Int).Value = id;
                     cmd.Parameters.Add("@i", SqlDbType.Int).Value = itemId;
-                    cmd.Parameters.Add("@c", SqlDbType.Int).Value = req.CampaignId;
+                    cmd.Parameters.Add("@c", SqlDbType.Int).Value = (object?)req.CampaignId ?? DBNull.Value;
                     cmd.Parameters.Add("@u", SqlDbType.Int).Value = req.UserId;
                     if (cmd.ExecuteNonQuery() == 0) return (0, "Loot must be unassigned items from this campaign");
                 }
@@ -173,13 +199,13 @@ WHERE Id = @i AND CampaignId = @c AND UserId = @u AND PlayerId IS NULL", conn, t
         }
 
         /// <summary>Deletes a prepared encounter; its loot goes back to plain loot and past fights forget the link.</summary>
-        public bool Delete(int campaignId, int id)
+        public bool Delete(int id)
         {
             try
             {
                 using var conn = Open();
                 using var cmd = new SqlCommand(@"SET XACT_ABORT ON; BEGIN TRANSACTION;
-IF EXISTS (SELECT 1 FROM DndDb.dbo.PreparedEncounter WHERE Id = @id AND CampaignId = @c)
+IF EXISTS (SELECT 1 FROM DndDb.dbo.PreparedEncounter WHERE Id = @id)
 BEGIN
     UPDATE DndDb.dbo.Inventory SET PreparedEncounterId = NULL WHERE PreparedEncounterId = @id;
     UPDATE DndDb.dbo.Encounter SET PreparedEncounterId = NULL WHERE PreparedEncounterId = @id;
@@ -189,7 +215,6 @@ BEGIN
 END
 COMMIT;", conn);
                 cmd.Parameters.Add("@id", SqlDbType.Int).Value = id;
-                cmd.Parameters.Add("@c", SqlDbType.Int).Value = campaignId;
                 return cmd.ExecuteScalar() != null;
             }
             catch (Exception ex)
@@ -199,20 +224,60 @@ COMMIT;", conn);
             }
         }
 
-        public int? CampaignOf(int preparedEncounterId)
+        /// <summary>
+        /// Who owns the encounter: its UserId, or its campaign's GM for a row an older server made without one. Null if
+        /// there's no such encounter, so access checks fail closed.
+        /// </summary>
+        public int? OwnerOf(int preparedEncounterId)
         {
             try
             {
                 using var conn = Open();
-                using var cmd = new SqlCommand("SELECT CampaignId FROM DndDb.dbo.PreparedEncounter WHERE Id = @id", conn);
+                using var cmd = new SqlCommand(@"SELECT COALESCE(P.UserId, C.UserId) FROM DndDb.dbo.PreparedEncounter AS P
+LEFT JOIN DndDb.dbo.CampaignName AS C ON P.CampaignId = C.Id WHERE P.Id = @id", conn);
                 cmd.Parameters.Add("@id", SqlDbType.Int).Value = preparedEncounterId;
                 var v = cmd.ExecuteScalar();
-                return v == null ? null : Convert.ToInt32(v);
+                return v == null || v == DBNull.Value ? null : Convert.ToInt32(v);
             }
             catch (Exception ex)
             {
                 DbSettings.LogFailure(ex);
                 return null;
+            }
+        }
+
+        /// <summary>
+        /// Copies an encounter kept in GM tools into a campaign: its monsters, notes and gold. The original stays in GM
+        /// tools. Returns the new id, or an error message.
+        /// </summary>
+        public (int id, string? error) CopyToCampaign(int userId, int id, int campaignId)
+        {
+            try
+            {
+                using var conn = Open();
+                using var cmd = new SqlCommand(@"SET XACT_ABORT ON; BEGIN TRANSACTION;
+DECLARE @new int;
+IF EXISTS (SELECT 1 FROM DndDb.dbo.PreparedEncounter WHERE Id = @id AND CampaignId IS NULL AND UserId = @u)
+BEGIN
+    INSERT INTO DndDb.dbo.PreparedEncounter (CampaignId, UserId, Name, Notes, LootGold, UpdateTime)
+    SELECT @c, @u, Name, Notes, LootGold, @t FROM DndDb.dbo.PreparedEncounter WHERE Id = @id;
+    SET @new = SCOPE_IDENTITY();
+    INSERT INTO DndDb.dbo.PreparedMonster (PreparedEncounterId, Name, Hp, ArmorClass, InitiativeBonus, Count, SortOrder, ShownName, MonsterId, NpcId)
+    SELECT @new, Name, Hp, ArmorClass, InitiativeBonus, Count, SortOrder, ShownName, MonsterId, NULL FROM DndDb.dbo.PreparedMonster WHERE PreparedEncounterId = @id;
+END
+COMMIT;
+SELECT @new;", conn);
+                cmd.Parameters.Add("@id", SqlDbType.Int).Value = id;
+                cmd.Parameters.Add("@u", SqlDbType.Int).Value = userId;
+                cmd.Parameters.Add("@c", SqlDbType.Int).Value = campaignId;
+                cmd.Parameters.Add("@t", SqlDbType.BigInt).Value = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+                var v = cmd.ExecuteScalar();
+                return v == null || v == DBNull.Value ? (0, "Only encounters kept in GM tools can be added to a campaign") : (Convert.ToInt32(v), null);
+            }
+            catch (Exception ex)
+            {
+                DbSettings.LogFailure(ex);
+                return (0, "Couldn't add the encounter to the campaign");
             }
         }
     }

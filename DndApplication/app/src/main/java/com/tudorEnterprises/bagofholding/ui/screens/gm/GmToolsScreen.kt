@@ -7,6 +7,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.IntrinsicSize
 import com.tudorEnterprises.bagofholding.ui.components.ScreenInsets
 import android.widget.Toast
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -40,6 +42,13 @@ import com.tudorEnterprises.bagofholding.constants.ItemType
 import com.tudorEnterprises.bagofholding.dataModels.GmCampaign
 import com.tudorEnterprises.bagofholding.dataModels.Monster
 import com.tudorEnterprises.bagofholding.dataModels.Npc
+import com.tudorEnterprises.bagofholding.dataModels.PreparedEncounter
+import com.tudorEnterprises.bagofholding.networking.PrepHttp
+import com.tudorEnterprises.bagofholding.objects.LiveSessionLogic
+import com.tudorEnterprises.bagofholding.ui.components.BodyText
+import com.tudorEnterprises.bagofholding.ui.components.LazyFormSheet
+import com.tudorEnterprises.bagofholding.ui.screens.PreparedEncounterDialog
+import com.tudorEnterprises.bagofholding.ui.screens.saveEncounter
 import com.tudorEnterprises.bagofholding.dataModels.groupedByCampaign
 import com.tudorEnterprises.bagofholding.dataModels.matchingMonsters
 import com.tudorEnterprises.bagofholding.dataModels.matchingNpcs
@@ -70,11 +79,13 @@ import com.tudorEnterprises.bagofholding.ui.dialogs.matching
 import com.tudorEnterprises.bagofholding.ui.dialogs.usedInLine
 import com.tudorEnterprises.bagofholding.ui.theme.AppColors
 import com.tudorEnterprises.bagofholding.ui.theme.DndApplicationTheme
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import java.time.Instant
 
 enum class GmTab(val key: String, val label: String) {
-    Items("items", "Items"), Npcs("npcs", "NPCs"), Monsters("monsters", "Monsters");
+    Items("items", "Items"), Npcs("npcs", "NPCs"), Encounters("encounters", "Encounters"), Monsters("monsters", "Monsters");
 
     companion object {
         fun fromKey(key: String): GmTab = entries.firstOrNull { it.key == key } ?: Items
@@ -82,8 +93,9 @@ enum class GmTab(val key: String, val label: String) {
 }
 
 /**
- * GM tools: the GM's item library, NPCs (grouped by campaign) and monster library, each with search.
- * [defaultCampaignId] is where a new NPC goes unless the GM picks another campaign.
+ * GM tools: the GM's item library, NPCs (grouped by campaign), encounters kept here and the monster library, each with
+ * search. NPCs and encounters can be prepared before they're in a campaign (#222): NPCs are then moved into one,
+ * encounters copied (the original stays here). [defaultCampaignId] is where a new NPC goes unless the GM picks another.
  */
 @Composable
 fun GmToolsScreen(navController: NavController, initialTab: String = "items", defaultCampaignId: Int = 0, fromLiveSession: Boolean = false) {
@@ -98,6 +110,10 @@ fun GmToolsScreen(navController: NavController, initialTab: String = "items", de
         var library by remember { mutableStateOf<List<LibraryItemResponse>?>(null) }
         var npcs by remember { mutableStateOf<List<Npc>?>(null) }
         var monsters by remember { mutableStateOf<List<Monster>?>(null) }
+        var encounters by remember { mutableStateOf<List<PreparedEncounter>?>(null) }
+        var editingEncounter by remember { mutableStateOf<PreparedEncounter?>(null) }
+        var openEncounter by remember { mutableStateOf<PreparedEncounter?>(null) }
+        val prep = remember { PrepHttp(context) }
         var campaigns by remember { mutableStateOf<List<GmCampaign>>(emptyList()) }
         var failed by remember { mutableStateOf(false) }
         // Editors: null = closed; an id of 0 = a new one.
@@ -107,9 +123,13 @@ fun GmToolsScreen(navController: NavController, initialTab: String = "items", de
         var editingMonster by remember { mutableStateOf<Monster?>(null) }
 
         suspend fun refresh() {
-            val l = inventory.getLibrary(); val n = gm.getNpcs(); val m = gm.getMonsters()
-            failed = l == null || n == null || m == null
-            l?.let { library = it }; n?.let { npcs = it }; m?.let { monsters = it }
+            // The four lists load side by side, not one after another.
+            val (l, n, m, e) = coroutineScope {
+                val l = async { inventory.getLibrary() }; val n = async { gm.getNpcs() }; val m = async { gm.getMonsters() }; val e = async { prep.getLibrary() }
+                Quad(l.await(), n.await(), m.await(), e.await())
+            }
+            failed = l == null || n == null || m == null || e == null
+            l?.let { library = it }; n?.let { npcs = it }; m?.let { monsters = it }; e?.let { encounters = it }
             // The campaigns saved on the phone when the server can't be reached, so a failed call doesn't grey out New NPC (#218).
             campaigns = CampaignHttp(context).getCampaigns()?.map { GmCampaign(it.campaignId, it.name) }
                 ?: CampaignSqlActivity(context).getAllCampaigns().first().map { GmCampaign(it.syncCampaignId, it.campaignName) }
@@ -131,13 +151,14 @@ fun GmToolsScreen(navController: NavController, initialTab: String = "items", de
         ) { innerPadding ->
             Column(Modifier.padding(innerPadding).fillMaxSize()) {
                 ScreenHeader("GM tools", modifier = Modifier.padding(horizontal = 16.dp), onBack = { navController.navigateUp() })
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(horizontal = 16.dp)) {
+                // Four tabs can be wider than a small phone, so the row scrolls.
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp)) {
                     GmTab.entries.forEach { t -> AppChip(label = t.label, selected = t == tab, onClick = { tab = t; query = "" }) }
                 }
                 AppTextField(
                     value = query,
                     onValueChange = { query = it },
-                    label = when (tab) { GmTab.Items -> "Search items"; GmTab.Npcs -> "Search by name or place"; GmTab.Monsters -> "Search monsters" },
+                    label = when (tab) { GmTab.Items -> "Search items"; GmTab.Npcs -> "Search by name or place"; GmTab.Encounters -> "Search encounters"; GmTab.Monsters -> "Search monsters" },
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
                 )
                 LazyColumn(
@@ -174,6 +195,18 @@ fun GmToolsScreen(navController: NavController, initialTab: String = "items", de
                                 }
                             }
                         }
+                        GmTab.Encounters -> {
+                            val all = encounters
+                            val shown = all.orEmpty().filter { query.isBlank() || it.name.contains(query.trim(), ignoreCase = true) }
+                            when {
+                                all == null -> item { MutedText("Loading…") }
+                                all.isEmpty() -> item { EmptyState("No encounters here yet. Prepare fights you can reuse, then add a copy to any of your campaigns.") }
+                                shown.isEmpty() -> item { EmptyState("Nothing matches \"${query.trim()}\".") }
+                            }
+                            items(shown, key = { "e" + it.id }) { e ->
+                                GmRow(e.name, LiveSessionLogic.monsterSummary(e.monsters), LiveSessionLogic.encounterLootLine(e), null) { openEncounter = e }
+                            }
+                        }
                         GmTab.Monsters -> {
                             val all = monsters
                             val shown = all.orEmpty().matchingMonsters(query)
@@ -189,20 +222,18 @@ fun GmToolsScreen(navController: NavController, initialTab: String = "items", de
                     }
                 }
                 PrimaryButton(
-                    when (tab) { GmTab.Items -> "New item"; GmTab.Npcs -> "New NPC"; GmTab.Monsters -> "New monster" },
-                    enabled = tab != GmTab.Npcs || campaigns.isNotEmpty(),
+                    when (tab) { GmTab.Items -> "New item"; GmTab.Npcs -> "New NPC"; GmTab.Encounters -> "New encounter"; GmTab.Monsters -> "New monster" },
                     onClick = {
                         when (tab) {
                             GmTab.Items -> creatingItem = true
-                            GmTab.Npcs -> editingNpc = Npc(campaignId = campaigns.firstOrNull { it.id == defaultCampaignId }?.id ?: campaigns.first().id)
+                            // Into the campaign the GM came from, if any; otherwise kept here until they're needed.
+                            GmTab.Npcs -> editingNpc = Npc(campaignId = campaigns.firstOrNull { it.id == defaultCampaignId }?.id)
+                            GmTab.Encounters -> editingEncounter = PreparedEncounter(0, null, "")
                             GmTab.Monsters -> editingMonster = Monster(hp = 0)
                         }
                     },
                     modifier = Modifier.padding(16.dp),
                 )
-                if (tab == GmTab.Npcs && campaigns.isEmpty() && npcs != null) {
-                    MutedText("Create a campaign first: NPCs belong to one.", Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp))
-                }
             }
         }
 
@@ -255,6 +286,41 @@ fun GmToolsScreen(navController: NavController, initialTab: String = "items", de
                 monsters = monsters.orEmpty(),
                 onDismiss = { editingNpc = null },
                 onChanged = { scope.launch { refresh() } },
+                allowNoCampaign = true,
+            )
+        }
+
+        editingEncounter?.let { e ->
+            PreparedEncounterDialog(
+                initial = e,
+                lootChoices = emptyList(),
+                npcs = emptyList(),
+                monsters = monsters.orEmpty(),
+                onDismiss = { editingEncounter = null },
+                onSave = { draft ->
+                    scope.launch {
+                        val error = saveEncounter(prep, gm, null, e.id, draft)
+                        if (error == null) { editingEncounter = null; refresh() } else toast(error)
+                    }
+                },
+            )
+        }
+
+        openEncounter?.let { e ->
+            LibraryEncounterSheet(
+                encounter = e,
+                campaigns = campaigns,
+                onDismiss = { openEncounter = null },
+                onEdit = { openEncounter = null; editingEncounter = e },
+                onAddTo = { campaign ->
+                    scope.launch {
+                        toast(prep.copyToCampaign(e.id, campaign.id) ?: "Added a copy to ${campaign.name}")
+                    }
+                },
+                onDelete = {
+                    openEncounter = null
+                    scope.launch { prep.delete(e.id)?.let { toast(it) }; refresh() }
+                },
             )
         }
 
@@ -281,6 +347,46 @@ internal fun GmRow(title: String, detail: String, extra: String?, tag: String?, 
             }
             tag?.let { Text(it, color = AppColors.GoldLight, fontSize = 12.sp) }
         }
+    }
+}
+
+/**
+ * An encounter kept in GM tools: what's in it, a copy into any of the GM's campaigns (the original stays here for
+ * reuse), and edit or delete.
+ */
+@Composable
+private fun LibraryEncounterSheet(
+    encounter: PreparedEncounter,
+    campaigns: List<GmCampaign>,
+    onDismiss: () -> Unit,
+    onEdit: () -> Unit,
+    onAddTo: (GmCampaign) -> Unit,
+    onDelete: () -> Unit,
+) {
+    var confirmDelete by remember { mutableStateOf(false) }
+    LazyFormSheet(title = encounter.name, onDismiss = onDismiss, confirmText = "Edit", onConfirm = onEdit, dismissText = "Close") {
+        item { BodyText(LiveSessionLogic.monsterSummary(encounter.monsters)) }
+        LiveSessionLogic.encounterLootLine(encounter)?.let { line -> item { Text(line, color = AppColors.Gold, fontSize = 13.sp) } }
+        if (!encounter.notes.isNullOrBlank()) item { MutedText(encounter.notes) }
+        item { SectionHeader("Add to a campaign") }
+        item { MutedText("Each campaign gets its own copy to change, with NPCs and items from that campaign. This one stays here.") }
+        if (campaigns.isEmpty()) item { MutedText("You don't have any campaigns yet.") }
+        items(campaigns, key = { "c" + it.id }) { campaign ->
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                Text(campaign.name, color = AppColors.Text, modifier = Modifier.weight(1f))
+                TextButton(onClick = { onAddTo(campaign) }) { Text("Add", color = AppColors.Gold) }
+            }
+        }
+        item { TextButton(onClick = { confirmDelete = true }) { Text("Delete from GM tools", color = AppColors.DangerText) } }
+    }
+    if (confirmDelete) {
+        AlertDialog(
+            onDismissRequest = { confirmDelete = false },
+            title = { Text("Delete ${encounter.name}?") },
+            text = { Text("Copies already in a campaign stay where they are.") },
+            confirmButton = { Button(onClick = { confirmDelete = false; onDelete() }) { Text("Delete") } },
+            dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text("Keep it") } },
+        )
     }
 }
 
@@ -334,3 +440,6 @@ private fun LibraryItemEditor(
         )
     }
 }
+
+/** The four GM tools lists, loaded together. */
+private data class Quad<A, B, C, D>(val first: A, val second: B, val third: C, val fourth: D)
