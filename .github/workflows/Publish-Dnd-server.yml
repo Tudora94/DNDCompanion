@@ -8,7 +8,7 @@ name: Publish DndServer ASP.NET App
 # environment overrides the repository secret of the same name, so UAT can get its own later with no change here.
 # UAT also reads two environment variables, both optional:
 #   DEPLOY_SERVER   the host to deploy to (default uat.tudor-enterprises.com)
-#   SQL_DATASOURCE  Sql:DataSource for the API (default .\SQLEXPRESS, the UAT machine's own SQL Express), so UAT
+#   SQL_DATASOURCE  Sql:DataSource for the API (default WIN-ME5D1AGNCLJ\SQLEXPRESS, UAT's SQL Express), so UAT
 #                   never uses the production database named in appsettings.json.
 # Run any new SQL/ scripts on that server's database first. A manual run must pick one of these tags under
 # "Use workflow from". PRs are built and tested (without deploying) by pr-checks.yml.
@@ -38,7 +38,7 @@ jobs:
       # variable, or uat.tudor-enterprises.com.
       SERVER: ${{ startsWith(github.ref_name, 'api_uat_v') && (vars.DEPLOY_SERVER || 'uat.tudor-enterprises.com') || secrets.WEBDEPLOY_SERVER }}
       # UAT only: the SQL Server the API connects to. Blank for production, which keeps appsettings.json's value.
-      SQL_DATASOURCE: ${{ startsWith(github.ref_name, 'api_uat_v') && (vars.SQL_DATASOURCE || '.\SQLEXPRESS') || '' }}
+      SQL_DATASOURCE: ${{ startsWith(github.ref_name, 'api_uat_v') && (vars.SQL_DATASOURCE || 'WIN-ME5D1AGNCLJ\SQLEXPRESS') || '' }}
 
     steps:
       - name: Checkout code
