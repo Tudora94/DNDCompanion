@@ -1,5 +1,6 @@
 package com.tudorEnterprises.bagofholding.ui.screens
 
+import com.tudorEnterprises.bagofholding.ui.components.ScreenInsets
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -77,7 +78,7 @@ fun CampaignNpcsScreen(navController: NavController, campaignId: Int, campaignNa
         }
         LaunchedEffect(campaignId) { refresh() }
 
-        Scaffold { innerPadding ->
+        Scaffold(contentWindowInsets = ScreenInsets) { innerPadding ->
             CampaignNpcsView(
                 campaignName = campaignName,
                 npcs = npcs,

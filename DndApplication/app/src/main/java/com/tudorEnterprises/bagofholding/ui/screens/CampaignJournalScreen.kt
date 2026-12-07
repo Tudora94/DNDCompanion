@@ -1,5 +1,6 @@
 package com.tudorEnterprises.bagofholding.ui.screens
 
+import com.tudorEnterprises.bagofholding.ui.components.ScreenInsets
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -123,6 +124,7 @@ fun CampaignJournalScreen(navController: NavController, campaignId: Int, campaig
         }
 
         Scaffold(
+            contentWindowInsets = ScreenInsets,
             snackbarHost = { SnackbarHost(snackbar) },
             bottomBar = { PlayerBottomNav(navController, PlayerTab.Journal, campaignId = campaignId) }
         ) { innerPadding ->

@@ -1,5 +1,6 @@
 package com.tudorEnterprises.bagofholding.ui.screens
 
+import com.tudorEnterprises.bagofholding.ui.components.ScreenInsets
 import com.tudorEnterprises.bagofholding.networking.GmHttp
 import com.tudorEnterprises.bagofholding.dataModels.statLine
 import com.tudorEnterprises.bagofholding.dataModels.Npc
@@ -101,6 +102,7 @@ fun PreparedEncountersScreen(navController: NavController, campaignId: Int, camp
         LaunchedEffect(campaignId) { refresh() }
 
         Scaffold(
+            contentWindowInsets = ScreenInsets,
             snackbarHost = { SnackbarHost(snackbar) }
         ) { innerPadding ->
             Column(Modifier.padding(innerPadding).fillMaxSize()) {
@@ -246,9 +248,9 @@ private fun PreparedEncounterDialog(
             }
         }
         item {
-            TextButton(onClick = { choosing = !choosing }) {
-                Text(if (choosing) "Done choosing" else "+ From your NPCs and monsters", color = AppColors.Gold)
-            }
+            // Done choosing is a gold button so it reads as one (#218); it's repeated after the lists below.
+            if (choosing) PrimaryButton("Done choosing", onClick = { choosing = false })
+            else TextButton(onClick = { choosing = true }) { Text("+ From your NPCs and monsters", color = AppColors.Gold) }
         }
         if (choosing) {
             item { SectionHeader("Your NPCs") }
@@ -266,6 +268,8 @@ private fun PreparedEncounterDialog(
                     picked = LiveSessionLogic.addPicked(picked, NewMonster(m.name, m.hp, m.armorClass, m.initiativeBonus, 1, shownName = m.shownName, monsterId = m.id))
                 }
             }
+            // Also at the end, so finishing doesn't mean scrolling back up the sheet (#218).
+            item { PrimaryButton("Done choosing", onClick = { choosing = false }) }
         }
         item { SectionHeader("Custom monsters") }
         monsterRowsEditor(rows, onRows = { rows = it }, minRows = 0, withLibraryOptions = true)

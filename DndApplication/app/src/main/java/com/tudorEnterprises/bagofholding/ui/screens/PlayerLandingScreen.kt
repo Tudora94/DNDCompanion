@@ -1,5 +1,6 @@
 package com.tudorEnterprises.bagofholding.ui.screens
 
+import com.tudorEnterprises.bagofholding.ui.components.ScreenInsets
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -132,7 +133,7 @@ fun PlayerLandingScreen(navController: NavController) {
             navController.navigate(characterSheetRoute(c.syncCharacterId, c.characterName, canEdit = true))
         }
 
-        Scaffold { innerPadding ->
+        Scaffold(contentWindowInsets = ScreenInsets) { innerPadding ->
             Column(
                 modifier = Modifier
                     .padding(innerPadding)

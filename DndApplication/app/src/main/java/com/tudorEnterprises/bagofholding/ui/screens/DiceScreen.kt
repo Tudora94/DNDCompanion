@@ -1,5 +1,6 @@
 package com.tudorEnterprises.bagofholding.ui.screens
 
+import com.tudorEnterprises.bagofholding.ui.components.ScreenInsets
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -79,7 +80,7 @@ private object DiceTray {
 fun DiceScreen(navController: NavController, characterId: Int, characterName: String) {
     remember(characterId) { DiceTray.forCharacter(characterId); true }
     DndApplicationTheme {
-        Scaffold(bottomBar = { PlayerBottomNav(navController, PlayerTab.Dice, characterId = characterId) }) { innerPadding ->
+        Scaffold(contentWindowInsets = ScreenInsets, bottomBar = { PlayerBottomNav(navController, PlayerTab.Dice, characterId = characterId) }) { innerPadding ->
             DiceTrayView(
                 characterName = characterName,
                 sides = DiceTray.sides,

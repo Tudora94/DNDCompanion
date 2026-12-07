@@ -1,5 +1,6 @@
 package com.tudorEnterprises.bagofholding.ui.screens
 
+import com.tudorEnterprises.bagofholding.ui.components.ScreenInsets
 import com.tudorEnterprises.bagofholding.ui.theme.LabelStyle
 import androidx.compose.material3.Text
 import androidx.compose.material.icons.filled.Build
@@ -89,7 +90,7 @@ fun DMLandingScreen(navController: NavController) {
             }
         }
 
-        Scaffold { innerPadding ->
+        Scaffold(contentWindowInsets = ScreenInsets) { innerPadding ->
             Column(
                 modifier = Modifier
                     .padding(innerPadding)
@@ -100,7 +101,7 @@ fun DMLandingScreen(navController: NavController) {
                     modifier = Modifier
                         .weight(1f)
                         .fillMaxWidth(),
-                    contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 16.dp),
+                    contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 8.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
                     if (campaigns.isEmpty()) {
@@ -133,15 +134,15 @@ fun DMLandingScreen(navController: NavController) {
                             )
                         }
                     }
-                    item {
-                        NavCard(
-                            title = "GM tools",
-                            description = "Custom items, NPCs and monsters, shared across campaigns",
-                            onClick = { navController.navigate(gmToolsRoute()) },
-                            icon = Icons.Filled.Build,
-                        )
-                    }
                 }
+                // Always at the bottom of the screen, not after the last campaign (#218).
+                NavCard(
+                    title = "GM tools",
+                    description = "Custom items, NPCs and monsters, shared across campaigns",
+                    onClick = { navController.navigate(gmToolsRoute()) },
+                    icon = Icons.Filled.Build,
+                    modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 16.dp),
+                )
             }
         }
 

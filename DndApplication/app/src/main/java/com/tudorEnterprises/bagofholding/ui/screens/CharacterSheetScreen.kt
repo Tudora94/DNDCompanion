@@ -1,5 +1,6 @@
 package com.tudorEnterprises.bagofholding.ui.screens
 
+import com.tudorEnterprises.bagofholding.ui.components.ScreenInsets
 import android.content.Context
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -113,6 +114,7 @@ fun CharacterSheetScreen(
         val attacks = items.mapNotNull { SheetLogic.attackFor(sheet, it.itemId, it.itemName, it.details()) }
 
         Scaffold(
+            contentWindowInsets = ScreenInsets,
             bottomBar = { if (canEdit) PlayerBottomNav(navController, PlayerTab.Sheet, characterId = characterId) },
             snackbarHost = { SnackbarHost(snackbar) { ParchmentSnackbar(it) } },
         ) { innerPadding ->

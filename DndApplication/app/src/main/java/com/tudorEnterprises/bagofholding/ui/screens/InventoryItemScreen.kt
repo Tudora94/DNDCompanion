@@ -1,5 +1,6 @@
 package com.tudorEnterprises.bagofholding.ui.screens
 
+import com.tudorEnterprises.bagofholding.ui.components.ScreenInsets
 import com.tudorEnterprises.bagofholding.ui.dialogs.ItemFormSheet
 import com.tudorEnterprises.bagofholding.ui.components.SecondaryButton
 import com.tudorEnterprises.bagofholding.ui.components.HeaderIconButton
@@ -150,7 +151,7 @@ fun GetInventoryItemScreen(
             ))
 
 
-        Scaffold { innerPadding ->
+        Scaffold(contentWindowInsets = ScreenInsets) { innerPadding ->
             Column(
                 modifier = Modifier
                     .padding(innerPadding)

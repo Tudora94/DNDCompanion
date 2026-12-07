@@ -50,3 +50,5 @@ Product and technical decisions made so far, with the reason, so they don't get 
 - **Attacks on the sheet come from the weapons the character holds** that have damage dice. They use DEX for ranged weapons, the better of STR and DEX for Finesse weapons, and STR otherwise, and they assume proficiency. *(#185)*
 - **The NPCs tile on the GM's campaign page opens that campaign's NPCs** (met, not met, secrets kept), not GM tools as the canvas drew it. Each NPC opens the NPC editor. *(Sheldon, #187)*
 - **A session's recap is linked to it** through `CampaignJournalEntry.SessionId`: the GM's first entry for the session is the recap, the second their private notes. Recaps saved before this link show as "Session N" with "Write a recap". *(#187)*
+- **Form sheets with a save button don't close on a swipe down or a tap outside,** only on Cancel or the back gesture, so scrolling back up a long form can't throw the work away. Sheets without a save button still swipe away. *(Sheldon, #218)*
+- **Screens keep clear of the camera cutout as well as the system bars** (`ScreenInsets` on every Scaffold), so headers stay readable when a phone hides its bars. *(Sheldon, #218)*

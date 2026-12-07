@@ -1,5 +1,6 @@
 package com.tudorEnterprises.bagofholding.ui.screens
 
+import com.tudorEnterprises.bagofholding.ui.components.ScreenInsets
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -79,7 +80,7 @@ fun SessionRecapScreen(navController: NavController, sessionId: Int) {
         }
         LaunchedEffect(sessionId) { refresh() }
 
-        Scaffold(snackbarHost = { SnackbarHost(snackbar) { ParchmentSnackbar(it) } }) { innerPadding ->
+        Scaffold(contentWindowInsets = ScreenInsets, snackbarHost = { SnackbarHost(snackbar) { ParchmentSnackbar(it) } }) { innerPadding ->
             SessionRecapView(
                 recap = recap,
                 failed = failed,
