@@ -87,10 +87,6 @@ fun DmOrPlayerScreen(navController: NavController) {
                             icon = Icons.Filled.Star,
                             onClick = { navController.navigate(Buttons.DungeonMaster.buttonRoute.route) },
                         )
-                        MutedText(
-                            "You can switch roles any time from Settings.",
-                            Modifier.fillMaxWidth(),
-                        )
                     }
                     Spacer(Modifier.weight(1f))
                     // The header's height again, so the cards are centred on the screen rather than below the header.

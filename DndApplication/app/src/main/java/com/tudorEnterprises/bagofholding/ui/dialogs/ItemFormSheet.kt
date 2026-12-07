@@ -129,7 +129,6 @@ private fun ItemFormFields(item: InventoryItem, isEdit: Boolean, keepReveal: Boo
     PickerChips("Category", ItemCategory.entries.map { it.value to it.label }, details.category) { set(details.copy(category = it)) }
     PickerChips("Rarity", ItemRarity.entries.map { it.value to it.label }, details.rarity) { set(details.copy(rarity = it)) }
     SwitchRow(label = "Needs attunement", checked = details.attunement, onCheckedChange = { set(details.copy(attunement = it)) })
-    NumberField("Quantity", details.quantity) { set(details.copy(quantity = it ?: 1)) }
 
     when (ItemCategory.fromValue(details.category)) {
         ItemCategory.Weapon -> {

@@ -113,15 +113,17 @@ fun NavigationController() {
                 campaignName = backStackEntry.arguments?.getString("name") ?: ""
             )
         }
-        composable(route = Screen.GmTools.route + "?tab={tab}&campaignId={campaignId}",
+        composable(route = Screen.GmTools.route + "?tab={tab}&campaignId={campaignId}&live={live}",
             arguments = listOf(
                 navArgument("tab") { type = NavType.StringType; defaultValue = "items" },
-                navArgument("campaignId") { type = NavType.IntType; defaultValue = 0 }
+                navArgument("campaignId") { type = NavType.IntType; defaultValue = 0 },
+                navArgument("live") { type = NavType.BoolType; defaultValue = false }
             )) { backStackEntry ->
             GmToolsScreen(
                 navController = navController,
                 initialTab = backStackEntry.arguments?.getString("tab") ?: "items",
                 defaultCampaignId = backStackEntry.arguments?.getInt("campaignId") ?: 0,
+                fromLiveSession = backStackEntry.arguments?.getBoolean("live") ?: false,
             )
         }
         composable(route = Screen.CampaignNpcs.route + "/{campaignId}?name={name}",

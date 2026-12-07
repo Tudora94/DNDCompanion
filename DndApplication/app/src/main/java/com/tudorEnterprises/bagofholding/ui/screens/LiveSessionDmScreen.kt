@@ -1,5 +1,6 @@
 package com.tudorEnterprises.bagofholding.ui.screens
 
+import com.tudorEnterprises.bagofholding.constants.LIVE_SESSION_TAB_KEY
 import com.tudorEnterprises.bagofholding.ui.components.ScreenInsets
 import androidx.compose.runtime.produceState
 import androidx.compose.material3.Snackbar
@@ -121,6 +122,14 @@ fun LiveSessionDmScreen(navController: NavController, campaignId: Int) {
         var failures by remember { mutableIntStateOf(0) }
         var selectedId by remember { mutableStateOf<Int?>(null) }
         var tab by remember { mutableStateOf(GmTab.Table) }
+        // GM tools, opened from here, says which tab to come back to (#220).
+        val entry = navController.currentBackStackEntry
+        LaunchedEffect(entry) {
+            val handle = entry?.savedStateHandle ?: return@LaunchedEffect
+            handle.getStateFlow<String?>(LIVE_SESSION_TAB_KEY, null).collect { name ->
+                GmTab.entries.firstOrNull { it.name == name }?.let { tab = it; handle[LIVE_SESSION_TAB_KEY] = null }
+            }
+        }
         var hpTarget by remember { mutableStateOf<HpTarget?>(null) }
         var conditionTarget by remember { mutableStateOf<HpTarget?>(null) }
         var logOpen by remember { mutableStateOf(false) }
@@ -231,7 +240,7 @@ fun LiveSessionDmScreen(navController: NavController, campaignId: Int) {
             bottomBar = {
                 if (session != null && recap == null) {
                     GmSessionBar(tab, fighting = encounter != null) { t ->
-                        if (t == GmTab.Tools) navController.navigate(gmToolsRoute("items", campaignId)) else tab = t
+                        if (t == GmTab.Tools) navController.navigate(gmToolsRoute("items", campaignId, live = true)) else tab = t
                     }
                 }
             }
@@ -299,8 +308,7 @@ fun LiveSessionDmScreen(navController: NavController, campaignId: Int) {
                                         a = selected,
                                         roll = state?.rollRequest,
                                         onOpenSheet = { navController.navigate(characterSheetRoute(selected.characterId, selected.name, canEdit = false)) },
-                                        onDamage = { hpTarget = HpTarget(characterId = selected.characterId, heal = false) },
-                                        onHeal = { hpTarget = HpTarget(characterId = selected.characterId, heal = true) },
+                                        onHp = { hpTarget = HpTarget(characterId = selected.characterId) },
                                         onCondition = { conditionTarget = HpTarget(characterId = selected.characterId) },
                                         onAskRoll = { askRoll = selected.characterId },
                                         onCloseRoll = { run { http.closeRoll(it) } },
@@ -340,7 +348,7 @@ fun LiveSessionDmScreen(navController: NavController, campaignId: Int) {
                                 if (selectedCombatant != null) {
                                     CombatantPanel(
                                         c = selectedCombatant,
-                                        onHp = { hpTarget = HpTarget(characterId = selectedCombatant.characterId.takeIf { !selectedCombatant.isMonster }, combatantId = selectedCombatant.id, heal = null) },
+                                        onHp = { hpTarget = HpTarget(characterId = selectedCombatant.characterId.takeIf { !selectedCombatant.isMonster }, combatantId = selectedCombatant.id) },
                                         onCondition = { conditionTarget = HpTarget(characterId = selectedCombatant.characterId.takeIf { !selectedCombatant.isMonster }, combatantId = selectedCombatant.id) },
                                         onRemove = { selectedCombatantId = null; run { http.removeCombatant(it, selectedCombatant.id) } },
                                         onRevealName = { run { http.revealCombatantName(it, selectedCombatant.id) } },
@@ -418,7 +426,6 @@ fun LiveSessionDmScreen(navController: NavController, campaignId: Int) {
                     name = name,
                     current = who?.currentHp ?: c?.hp ?: 0,
                     max = who?.maxHp ?: c?.maxHp ?: 0,
-                    heal = t.heal,
                     onApply = { delta ->
                         hpTarget = null
                         when {
@@ -487,7 +494,7 @@ fun LiveSessionDmScreen(navController: NavController, campaignId: Int) {
                     val m = NewMonster(n.name, n.currentHp.coerceAtLeast(1), n.armorClass, n.initiativeBonus, 1, npcId = n.id)
                     if (encounter != null) run { http.addMonsters(it, listOf(m)) } else run { http.startEncounter(it, listOf(m)) }
                 },
-                onEditNpcs = { npcsOpen = false; navController.navigate(gmToolsRoute("npcs", campaignId)) }
+                onEditNpcs = { npcsOpen = false; navController.navigate(gmToolsRoute("npcs", campaignId, live = true)) }
             )
         }
 
@@ -585,8 +592,8 @@ private fun LazyListScope.sectionTitle(text: String) {
     item { SectionHeader(text) }
 }
 
-/** Who an HP or conditions sheet is for: a character at the table, a combatant in the fight, or both. [heal] null asks. */
-internal data class HpTarget(val characterId: Int? = null, val combatantId: Int? = null, val heal: Boolean? = null)
+/** Who an HP or conditions sheet is for: a character at the table, a combatant in the fight, or both. */
+internal data class HpTarget(val characterId: Int? = null, val combatantId: Int? = null)
 
 /** The canvas's reconnecting note, inside the page rather than a strip across it. */
 @Composable

@@ -1,5 +1,10 @@
 package com.tudorEnterprises.bagofholding.ui.screens.gm
 
+import com.tudorEnterprises.bagofholding.constants.LIVE_SESSION_TAB_KEY
+import com.tudorEnterprises.bagofholding.ui.screens.GmSessionBar
+import com.tudorEnterprises.bagofholding.ui.screens.GmTab as LiveTab
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.IntrinsicSize
 import com.tudorEnterprises.bagofholding.ui.components.ScreenInsets
 import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
@@ -81,7 +86,7 @@ enum class GmTab(val key: String, val label: String) {
  * [defaultCampaignId] is where a new NPC goes unless the GM picks another campaign.
  */
 @Composable
-fun GmToolsScreen(navController: NavController, initialTab: String = "items", defaultCampaignId: Int = 0) {
+fun GmToolsScreen(navController: NavController, initialTab: String = "items", defaultCampaignId: Int = 0, fromLiveSession: Boolean = false) {
     val context = LocalContext.current
     val gm = remember { GmHttp(context) }
     val inventory = remember { InventoryHttp(context) }
@@ -112,7 +117,18 @@ fun GmToolsScreen(navController: NavController, initialTab: String = "items", de
         LaunchedEffect(Unit) { refresh() }
         fun toast(text: String) = Toast.makeText(context, text, Toast.LENGTH_SHORT).show()
 
-        Scaffold(contentWindowInsets = ScreenInsets) { innerPadding ->
+        Scaffold(
+            contentWindowInsets = ScreenInsets,
+            bottomBar = {
+                // From a live session, the session's own bar stays, so Table, Combat and Loot are one tap away (#220).
+                if (fromLiveSession) GmSessionBar(LiveTab.Tools, fighting = false) { t ->
+                    if (t != LiveTab.Tools) {
+                        navController.previousBackStackEntry?.savedStateHandle?.set(LIVE_SESSION_TAB_KEY, t.name)
+                        navController.popBackStack()
+                    }
+                }
+            },
+        ) { innerPadding ->
             Column(Modifier.padding(innerPadding).fillMaxSize()) {
                 ScreenHeader("GM tools", modifier = Modifier.padding(horizontal = 16.dp), onBack = { navController.navigateUp() })
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(horizontal = 16.dp)) {
@@ -301,7 +317,8 @@ private fun LibraryItemEditor(
                         Text(campaign.name, color = AppColors.Text)
                         MutedText(if (has) "Has a copy" else "Not in this campaign")
                     }
-                    SecondaryButton(if (has) "Add another" else "Add", onClick = { onAddTo(campaign) })
+                    // Its own width: SecondaryButton fills the row by default, which left the name no room (#220).
+                    SecondaryButton(if (has) "Add another" else "Add", onClick = { onAddTo(campaign) }, modifier = Modifier.padding(start = 12.dp).width(IntrinsicSize.Max))
                 }
             }
             TextButton(onClick = { confirmDelete = true }) { Text("Delete from library", color = AppColors.DangerText) }

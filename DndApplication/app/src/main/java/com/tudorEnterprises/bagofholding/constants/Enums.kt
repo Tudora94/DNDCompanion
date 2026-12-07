@@ -79,7 +79,12 @@ fun playerCombatRoute(campaignId: Int, characterId: Int): String = Screen.Player
 fun diceRoute(characterId: Int, characterName: String): String = Screen.Dice.route + "/$characterId?name=" + android.net.Uri.encode(characterName)
 
 /** GM tools, opened on a tab ("items", "npcs" or "monsters"); [campaignId] is the campaign new NPCs go in by default. */
-fun gmToolsRoute(tab: String = "items", campaignId: Int = 0): String = Screen.GmTools.route + "?tab=$tab&campaignId=$campaignId"
+/** GM tools. From a live session ([live]), it keeps the session's bottom bar so the GM can get straight back (#220). */
+fun gmToolsRoute(tab: String = "items", campaignId: Int = 0, live: Boolean = false): String =
+    Screen.GmTools.route + "?tab=$tab&campaignId=$campaignId&live=$live"
+
+/** The saved-state key GM tools sets on the live session's entry to say which tab to show on return. */
+const val LIVE_SESSION_TAB_KEY = "liveSessionTab"
 
 /** The GM's summary of one campaign's NPCs. */
 fun campaignNpcsRoute(campaignId: Int, campaignName: String): String =
