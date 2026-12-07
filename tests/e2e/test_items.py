@@ -180,5 +180,25 @@ check("Add to campaign puts a copy in Unassigned", r["success"] and copy is not 
 s, r, _ = call("GET", f"/api/Inventory/GetLibrary/{gm_id}", o)
 check("another user can't read the GM's library", s == 400)
 
+# --- magic bonus (#221) ---
+sword = create("Flame Tongue", {"ShownName": "Warm longsword", "NameRevealed": False, "Category": 1, "Damage": "1d8 slashing", "MagicBonus": 2})
+check("a weapon keeps its magic bonus", gm_item(sword)["details"]["magicBonus"] == 2, json.dumps(gm_item(sword)["details"]))
+check("an item without one gets 0", gm_item(old)["details"]["magicBonus"] == 0)
+check("a bonus over +3 is cut to +3", gm_item(create("Too good", {"MagicBonus": 9}))["details"]["magicBonus"] == 3)
+s, r, _ = call("PUT", "/api/Inventory/UpdateInventoryItem", gm, {"UserId": gm_id, "ItemId": sword, "ItemName": "Flame Tongue", "ItemDescription": "",
+               "ItemDetail": "", "UpdateTime": now(), "Details": {"ShownName": "Warm longsword", "NameRevealed": False, "Category": 0,
+               "Damage": "1d8 slashing", "MagicBonus": 1}})
+check("an update changes the bonus", r["success"] and gm_item(sword)["details"]["magicBonus"] == 1)
+give(sword, sv)
+mine = next(i for i in player_items(a_id, a, sv)[0] if i["id"] == sword)
+check("a player doesn't see the bonus while the item is unidentified", mine["details"]["magicBonus"] == 0)
+call("PATCH", "/api/Inventory/SetNameRevealed", gm, {"UserId": gm_id, "ItemId": sword, "IsRevealed": True, "UpdateTime": now()})
+mine = next(i for i in player_items(a_id, a, sv)[0] if i["id"] == sword)
+check("...and does once the GM reveals it", mine["details"]["magicBonus"] == 1)
+lib_sword = call("POST", "/api/Inventory/CreateInventoryItem", gm, {"UserId": gm_id, "CampaignId": None, "ItemName": "Dagger +3" + RUN,
+                 "ItemDescription": "", "ItemDetail": "", "UpdateTime": now(), "Details": {"Category": 1, "MagicBonus": 3}})[1]["itemId"]
+r = call("POST", "/api/Inventory/AddLibraryItemToCampaign", gm, {"UserId": gm_id, "LibraryItemId": lib_sword, "CampaignId": camp, "UpdateTime": now()})[1]
+check("a library weapon's bonus comes with it into a campaign", gm_item(r["itemId"])["details"]["magicBonus"] == 3)
+
 print(f"\n{sum(results)}/{len(results)} checks passed")
 sys.exit(0 if all(results) else 1)

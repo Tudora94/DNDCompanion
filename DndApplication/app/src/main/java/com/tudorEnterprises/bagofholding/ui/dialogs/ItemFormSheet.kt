@@ -129,12 +129,12 @@ private fun ItemFormFields(item: InventoryItem, isEdit: Boolean, keepReveal: Boo
     PickerChips("Category", ItemCategory.entries.map { it.value to it.label }, details.category) { set(details.copy(category = it)) }
     PickerChips("Rarity", ItemRarity.entries.map { it.value to it.label }, details.rarity) { set(details.copy(rarity = it)) }
     SwitchRow(label = "Needs attunement", checked = details.attunement, onCheckedChange = { set(details.copy(attunement = it)) })
-    NumberField("Quantity", details.quantity) { set(details.copy(quantity = it ?: 1)) }
 
     when (ItemCategory.fromValue(details.category)) {
         ItemCategory.Weapon -> {
             AppTextField(value = details.damage ?: "", onValueChange = { if (it.length <= 50) set(details.copy(damage = it)) }, label = "Damage (e.g. 1d8 slashing)")
             AppTextField(value = details.properties ?: "", onValueChange = { if (it.length <= 255) set(details.copy(properties = it)) }, label = "Properties (e.g. Versatile, Finesse)")
+            PickerChips("Magic bonus", MAGIC_BONUSES.map { it to if (it == 0) "None" else "+$it" }, details.magicBonus) { set(details.copy(magicBonus = it ?: 0)) }
         }
         ItemCategory.Armour -> NumberField("Armour class", details.armorClass) { set(details.copy(armorClass = it)) }
         ItemCategory.Consumable -> {
@@ -167,6 +167,9 @@ private fun ItemFormFields(item: InventoryItem, isEdit: Boolean, keepReveal: Boo
         singleLine = false,
     )
 }
+
+/** A magic weapon's bonus to attack and damage rolls (#221). */
+private val MAGIC_BONUSES = listOf(0, 1, 2, 3)
 
 /** One-of chips; tapping the picked one clears it. */
 @OptIn(ExperimentalLayoutApi::class)

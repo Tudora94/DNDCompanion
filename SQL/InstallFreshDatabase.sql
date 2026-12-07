@@ -48,7 +48,7 @@ ALTER ROLE [db_owner] ADD MEMBER [DnDLogin];
 GO
 
 -- ----------------------------------------------------------------------------------------------
--- 1/25: SQL/CreateUserTables.sql
+-- 1/26: SQL/CreateUserTables.sql
 -- ----------------------------------------------------------------------------------------------
 PRINT 'Running CreateUserTables.sql';
 GO
@@ -86,7 +86,7 @@ END
 GO
 
 -- ----------------------------------------------------------------------------------------------
--- 2/25: SQL/CreateCampaignTables.sql
+-- 2/26: SQL/CreateCampaignTables.sql
 -- ----------------------------------------------------------------------------------------------
 PRINT 'Running CreateCampaignTables.sql';
 GO
@@ -143,7 +143,7 @@ END;
 GO
 
 -- ----------------------------------------------------------------------------------------------
--- 3/25: SQL/CreatePlayerTables.sql
+-- 3/26: SQL/CreatePlayerTables.sql
 -- ----------------------------------------------------------------------------------------------
 PRINT 'Running CreatePlayerTables.sql';
 GO
@@ -164,7 +164,7 @@ END;
 GO
 
 -- ----------------------------------------------------------------------------------------------
--- 4/25: SQL/CreateInventoryTables.sql
+-- 4/26: SQL/CreateInventoryTables.sql
 -- ----------------------------------------------------------------------------------------------
 PRINT 'Running CreateInventoryTables.sql';
 GO
@@ -189,7 +189,7 @@ END;
 GO
 
 -- ----------------------------------------------------------------------------------------------
--- 5/25: SQL/CreateCampaignSpo.sql
+-- 5/26: SQL/CreateCampaignSpo.sql
 -- ----------------------------------------------------------------------------------------------
 PRINT 'Running CreateCampaignSpo.sql';
 GO
@@ -220,7 +220,7 @@ END
 GO
 
 -- ----------------------------------------------------------------------------------------------
--- 6/25: SQL/AddPlayerNameSpo.sql
+-- 6/26: SQL/AddPlayerNameSpo.sql
 -- ----------------------------------------------------------------------------------------------
 PRINT 'Running AddPlayerNameSpo.sql';
 GO
@@ -249,7 +249,7 @@ END
 GO
 
 -- ----------------------------------------------------------------------------------------------
--- 7/25: SQL/SetCampaignAttributesSpo.sql
+-- 7/26: SQL/SetCampaignAttributesSpo.sql
 -- ----------------------------------------------------------------------------------------------
 PRINT 'Running SetCampaignAttributesSpo.sql';
 GO
@@ -295,7 +295,7 @@ END
 GO
 
 -- ----------------------------------------------------------------------------------------------
--- 8/25: SQL/AddPlayerToCampaignSpo.sql
+-- 8/26: SQL/AddPlayerToCampaignSpo.sql
 -- ----------------------------------------------------------------------------------------------
 PRINT 'Running AddPlayerToCampaignSpo.sql';
 GO
@@ -332,7 +332,7 @@ END;
 GO
 
 -- ----------------------------------------------------------------------------------------------
--- 9/25: SQL/CreateInventorySectionTables.sql
+-- 9/26: SQL/CreateInventorySectionTables.sql
 -- ----------------------------------------------------------------------------------------------
 PRINT 'Running CreateInventorySectionTables.sql';
 GO
@@ -364,7 +364,7 @@ END;
 GO
 
 -- ----------------------------------------------------------------------------------------------
--- 10/25: SQL/CreateCharacterSheetTables.sql
+-- 10/26: SQL/CreateCharacterSheetTables.sql
 -- ----------------------------------------------------------------------------------------------
 PRINT 'Running CreateCharacterSheetTables.sql';
 GO
@@ -403,7 +403,7 @@ END;
 GO
 
 -- ----------------------------------------------------------------------------------------------
--- 11/25: SQL/CreateCampaignJournalTables.sql
+-- 11/26: SQL/CreateCampaignJournalTables.sql
 -- ----------------------------------------------------------------------------------------------
 PRINT 'Running CreateCampaignJournalTables.sql';
 GO
@@ -433,7 +433,7 @@ END;
 GO
 
 -- ----------------------------------------------------------------------------------------------
--- 12/25: SQL/CreateSessionTables.sql
+-- 12/26: SQL/CreateSessionTables.sql
 -- ----------------------------------------------------------------------------------------------
 PRINT 'Running CreateSessionTables.sql';
 GO
@@ -505,7 +505,7 @@ END;
 GO
 
 -- ----------------------------------------------------------------------------------------------
--- 13/25: SQL/CreateEncounterTables.sql
+-- 13/26: SQL/CreateEncounterTables.sql
 -- ----------------------------------------------------------------------------------------------
 PRINT 'Running CreateEncounterTables.sql';
 GO
@@ -564,7 +564,7 @@ END;
 GO
 
 -- ----------------------------------------------------------------------------------------------
--- 14/25: SQL/CreatePreparedEncounterTables.sql
+-- 14/26: SQL/CreatePreparedEncounterTables.sql
 -- ----------------------------------------------------------------------------------------------
 PRINT 'Running CreatePreparedEncounterTables.sql';
 GO
@@ -617,7 +617,7 @@ END;
 GO
 
 -- ----------------------------------------------------------------------------------------------
--- 15/25: SQL/CreateRulesTables.sql
+-- 15/26: SQL/CreateRulesTables.sql
 -- ----------------------------------------------------------------------------------------------
 PRINT 'Running CreateRulesTables.sql';
 GO
@@ -649,7 +649,7 @@ END;
 GO
 
 -- ----------------------------------------------------------------------------------------------
--- 16/25: SQL/SeedSrd521Level1Rules.sql
+-- 16/26: SQL/SeedSrd521Level1Rules.sql
 -- ----------------------------------------------------------------------------------------------
 PRINT 'Running SeedSrd521Level1Rules.sql';
 GO
@@ -841,7 +841,7 @@ GO
 GO
 
 -- ----------------------------------------------------------------------------------------------
--- 17/25: SQL/CreateCharacterBuildTables.sql
+-- 17/26: SQL/CreateCharacterBuildTables.sql
 -- ----------------------------------------------------------------------------------------------
 PRINT 'Running CreateCharacterBuildTables.sql';
 GO
@@ -870,7 +870,7 @@ END;
 GO
 
 -- ----------------------------------------------------------------------------------------------
--- 18/25: SQL/AddItemDetailsAndLibrary.sql
+-- 18/26: SQL/AddItemDetailsAndLibrary.sql
 -- ----------------------------------------------------------------------------------------------
 PRINT 'Running AddItemDetailsAndLibrary.sql';
 GO
@@ -926,7 +926,7 @@ IF COL_LENGTH('DndDb.dbo.Inventory', 'LibraryItemId') IS NULL
 GO
 
 -- ----------------------------------------------------------------------------------------------
--- 19/25: SQL/CreateNpcAndMonsterTables.sql
+-- 19/26: SQL/CreateNpcAndMonsterTables.sql
 -- ----------------------------------------------------------------------------------------------
 PRINT 'Running CreateNpcAndMonsterTables.sql';
 GO
@@ -1026,7 +1026,7 @@ IF COL_LENGTH('DndDb.dbo.Combatant', 'MonsterId') IS NULL
 GO
 
 -- ----------------------------------------------------------------------------------------------
--- 20/25: SQL/CreateLiveTableTables.sql
+-- 20/26: SQL/CreateLiveTableTables.sql
 -- ----------------------------------------------------------------------------------------------
 PRINT 'Running CreateLiveTableTables.sql';
 GO
@@ -1120,7 +1120,7 @@ END;
 GO
 
 -- ----------------------------------------------------------------------------------------------
--- 21/25: SQL/AddCharacterSheetDetails.sql
+-- 21/26: SQL/AddCharacterSheetDetails.sql
 -- ----------------------------------------------------------------------------------------------
 PRINT 'Running AddCharacterSheetDetails.sql';
 GO
@@ -1152,7 +1152,7 @@ IF COL_LENGTH('DndDb.dbo.CharacterSheet', 'Proficiencies') IS NULL
 GO
 
 -- ----------------------------------------------------------------------------------------------
--- 22/25: SQL/AddJournalEntrySession.sql
+-- 22/26: SQL/AddJournalEntrySession.sql
 -- ----------------------------------------------------------------------------------------------
 PRINT 'Running AddJournalEntrySession.sql';
 GO
@@ -1180,7 +1180,7 @@ GO
 GO
 
 -- ----------------------------------------------------------------------------------------------
--- 23/25: SQL/AddCampaignArchiveAndLevelUp.sql
+-- 23/26: SQL/AddCampaignArchiveAndLevelUp.sql
 -- ----------------------------------------------------------------------------------------------
 PRINT 'Running AddCampaignArchiveAndLevelUp.sql';
 GO
@@ -1245,7 +1245,7 @@ END
 GO
 
 -- ----------------------------------------------------------------------------------------------
--- 24/25: SQL/SeedSrd521Reference.sql
+-- 24/26: SQL/SeedSrd521Reference.sql
 -- ----------------------------------------------------------------------------------------------
 PRINT 'Running SeedSrd521Reference.sql';
 GO
@@ -2735,7 +2735,22 @@ GO
 GO
 
 -- ----------------------------------------------------------------------------------------------
--- 25/25: SQL/AddGmToolsPrep.sql
+-- 25/26: SQL/AddItemMagicBonus.sql
+-- ----------------------------------------------------------------------------------------------
+PRINT 'Running AddItemMagicBonus.sql';
+GO
+USE [DndDb];
+GO
+USE DndDb
+
+-- #221 A weapon's magic bonus (+1, +2 or +3), added to its attack and damage rolls on the character sheet.
+-- Re-runnable: the column is added only if it's missing.
+IF COL_LENGTH('DndDb.dbo.Inventory', 'MagicBonus') IS NULL
+	ALTER TABLE Inventory ADD MagicBonus tinyint NOT NULL DEFAULT 0;
+GO
+
+-- ----------------------------------------------------------------------------------------------
+-- 26/26: SQL/AddGmToolsPrep.sql
 -- ----------------------------------------------------------------------------------------------
 PRINT 'Running AddGmToolsPrep.sql';
 GO

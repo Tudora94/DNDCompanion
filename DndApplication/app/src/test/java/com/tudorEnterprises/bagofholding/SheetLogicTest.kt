@@ -2,6 +2,8 @@ package com.tudorEnterprises.bagofholding
 
 import com.tudorEnterprises.bagofholding.dataModels.CharacterSheet
 import com.tudorEnterprises.bagofholding.dataModels.ItemDetails
+import com.tudorEnterprises.bagofholding.dataModels.cleaned
+import com.tudorEnterprises.bagofholding.dataModels.statLine
 import com.tudorEnterprises.bagofholding.dataStorage.tables.toData
 import com.tudorEnterprises.bagofholding.dataStorage.tables.toSheet
 import com.tudorEnterprises.bagofholding.objects.SheetLogic
@@ -82,6 +84,25 @@ class SheetLogicTest {
         assertEquals("1d6 − 1", staff.damage)
         assertNull(SheetLogic.attackFor(wizard, 5, "Rope", ItemDetails(category = 5)))
         assertNull(SheetLogic.attackFor(wizard, 6, "Odd sword", ItemDetails(category = 1)))
+    }
+
+    @Test
+    fun aMagicWeaponAddsItsBonusToAttackAndDamage() {
+        val fighter = wizard.copy(strength = 16) // STR +3, proficiency +3
+        val sword = SheetLogic.attackFor(fighter, 1, "Longsword +2", ItemDetails(category = 1, damage = "1d8 slashing", magicBonus = 2))!!
+        assertEquals(8, sword.bonus)
+        assertEquals("1d8 slashing + 5", sword.damage)
+        val staff = SheetLogic.attackFor(wizard, 2, "Staff +1", ItemDetails(category = 1, damage = "1d6", magicBonus = 1))!!
+        assertEquals("1d6", staff.damage) // STR −1 and +1 cancel out
+        assertEquals(9, SheetLogic.attackFor(fighter, 3, "Odd", ItemDetails(category = 1, damage = "1d6", magicBonus = 7))!!.bonus) // at most +3
+    }
+
+    @Test
+    fun aMagicBonusIsOnlyKeptOnWeapons() {
+        assertEquals(2, ItemDetails(category = 1, magicBonus = 2).cleaned().magicBonus)
+        assertEquals(3, ItemDetails(category = 1, magicBonus = 9).cleaned().magicBonus)
+        assertEquals(0, ItemDetails(category = 3, magicBonus = 2).cleaned().magicBonus)
+        assertEquals("+1 · 1d8 slashing", ItemDetails(category = 1, damage = "1d8 slashing", magicBonus = 1).statLine())
     }
 
     @Test

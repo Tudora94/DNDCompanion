@@ -101,7 +101,7 @@ object SheetLogic {
     /**
      * An attack for a weapon the character holds: a weapon with damage dice. Ranged weapons (Ammunition) use DEX,
      * Finesse ones the better of STR and DEX, the rest STR. Proficiency is assumed, as most characters are proficient
-     * with the weapons they carry.
+     * with the weapons they carry. A magic weapon's bonus (+1 to +3) adds to both the attack and the damage.
      */
     fun attackFor(sheet: CharacterSheet, itemId: Int, name: String, details: ItemDetails): Attack? {
         if (ItemCategory.fromValue(details.category) != ItemCategory.Weapon) return null
@@ -114,7 +114,8 @@ object SheetLogic {
             "finesse" in props -> if (modifier(sheet, "dex") > modifier(sheet, "str")) "dex" else "str"
             else -> "str"
         }
-        val mod = modifier(sheet, ability)
+        val magic = details.magicBonus.coerceIn(0, 3)
+        val mod = modifier(sheet, ability) + magic
         val damageText = if (mod == 0) damage else "$damage ${if (mod > 0) "+" else "−"} ${kotlin.math.abs(mod)}"
         val meta = listOf(if (ranged) "Ranged" else "Melee", damageText).joinToString(" · ")
         return Attack(itemId, name, meta, mod + proficiency(sheet), damageText)

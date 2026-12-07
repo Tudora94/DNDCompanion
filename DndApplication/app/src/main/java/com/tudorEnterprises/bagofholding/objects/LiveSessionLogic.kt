@@ -431,6 +431,16 @@ object LiveSessionLogic {
     }
 
     /** "HP 38 → 33 of 52": what applying [delta] would leave them on. */
+    /** "−6", "+3", "0": an HP change as the HP sheet shows it. */
+    fun signedChange(n: Int): String = when { n < 0 -> "−${-n}"; n > 0 -> "+$n"; else -> "0" }
+
+    /** The HP sheet's button: "Deal 6 damage", "Heal 3 HP", or "Choose an amount" before anything is picked. */
+    fun hpApplyLabel(delta: Int): String = when {
+        delta < 0 -> "Deal ${-delta} damage"
+        delta > 0 -> "Heal $delta HP"
+        else -> "Choose an amount"
+    }
+
     fun hpPreview(current: Int, max: Int, delta: Int): String {
         val after = (current + delta).coerceIn(0, if (max > 0) max else Int.MAX_VALUE)
         return "HP $current → $after of $max"

@@ -56,6 +56,16 @@ class GmLayoutLogicTest {
     }
 
     @Test
+    fun hpChangeLabels() {
+        assertEquals("−6", LiveSessionLogic.signedChange(-6))
+        assertEquals("+5", LiveSessionLogic.signedChange(5))
+        assertEquals("0", LiveSessionLogic.signedChange(0))
+        assertEquals("Deal 6 damage", LiveSessionLogic.hpApplyLabel(-6))
+        assertEquals("Heal 3 HP", LiveSessionLogic.hpApplyLabel(3))
+        assertEquals("Choose an amount", LiveSessionLogic.hpApplyLabel(0))
+    }
+
+    @Test
     fun hpPreviewStaysInRange() {
         assertEquals("HP 38 → 33 of 52", LiveSessionLogic.hpPreview(38, 52, -5))
         assertEquals("HP 50 → 52 of 52", LiveSessionLogic.hpPreview(50, 52, 10))

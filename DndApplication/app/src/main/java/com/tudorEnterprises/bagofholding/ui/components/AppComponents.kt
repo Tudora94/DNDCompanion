@@ -235,7 +235,8 @@ fun PrimaryButton(
         if (loading) {
             CircularProgressIndicator(color = AppColors.OnGold, strokeWidth = 2.dp, modifier = Modifier.size(20.dp))
         } else {
-            Text(text, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+            // One line: a second line would be cut off by the button's fixed height (#220).
+            Text(text, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
 }
@@ -251,7 +252,7 @@ fun SecondaryButton(text: String, onClick: () -> Unit, modifier: Modifier = Modi
         colors = ButtonDefaults.outlinedButtonColors(contentColor = AppColors.GoldLight, disabledContentColor = AppColors.Dim),
         modifier = modifier.fillMaxWidth().height(52.dp),
     ) {
-        Text(text, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+        Text(text, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 
