@@ -1,7 +1,7 @@
 name: PR checks
 
 # Builds and tests every PR into Main, to catch breaking changes before merging (#164).
-# No secrets and no deploys: releases deploy only from tags (api_v*, app_v*, portal_v*; see CLAUDE.md, "Deploying").
+# No secrets and no deploys: releases deploy only from tags (api_v*, app_v*, portal_v* and their _uat_ versions; see CLAUDE.md, "Deploying").
 #
 # Each part runs only when the PR changes it (or this file). A skipped job counts as passing, so for branch
 # protection require the single "All checks" job.

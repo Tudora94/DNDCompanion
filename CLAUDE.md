@@ -64,6 +64,7 @@ cd DndApplication && ./gradlew :app:assembleDebug :app:testDebugUnitTest
 | `app_v*` | `android-sign-release.yml` | Builds and signs the release AAB (for Google Play) and APK (for sideloading) with the upload key, as artifacts. Use the app's `versionName` as the version, and raise `versionCode` for every Play upload. |
 | `app_uat_v*` | `android-sign-release.yml` | Instead of the AAB and release APK: a signed APK of the `uat` build type: talks to the UAT API and installs next to the store app as "Bag Of Holding UAT". |
 | `portal_v*` | `deploy-portal.yml` | Deploys `Portal/site` to `/portal`. |
+| `portal_uat_v*` | `deploy-portal.yml` | The same as `portal_v*`, deployed to the UAT server; the UAT portal calls UAT's own API (#213). |
 
 ```bash
 git tag api_v1.0.0 origin/Main && git push origin api_v1.0.0
