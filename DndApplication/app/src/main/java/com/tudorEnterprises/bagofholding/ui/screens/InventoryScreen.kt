@@ -1,5 +1,6 @@
 package com.tudorEnterprises.bagofholding.ui.screens
 
+import com.tudorEnterprises.bagofholding.ui.components.ScreenInsets
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.Button
 import androidx.compose.material3.AlertDialog
@@ -116,7 +117,7 @@ fun GetCampaignInventoryScreen(
             }
         }
 
-        Scaffold { innerPadding ->
+        Scaffold(contentWindowInsets = ScreenInsets) { innerPadding ->
             Column(
                 modifier = Modifier
                     .padding(innerPadding)

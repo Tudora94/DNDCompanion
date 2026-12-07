@@ -1,5 +1,6 @@
 package com.tudorEnterprises.bagofholding.ui.screens
 
+import com.tudorEnterprises.bagofholding.ui.components.ScreenInsets
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -90,7 +91,7 @@ fun SettingsScreen(navController: NavController) {
     }
 
     DndApplicationTheme {
-        Scaffold { innerPadding ->
+        Scaffold(contentWindowInsets = ScreenInsets) { innerPadding ->
             Column(
                 modifier = Modifier
                     .padding(innerPadding)

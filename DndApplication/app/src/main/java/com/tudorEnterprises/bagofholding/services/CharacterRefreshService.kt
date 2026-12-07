@@ -2,6 +2,8 @@ package com.tudorEnterprises.bagofholding.services
 
 import android.content.Context
 import com.tudorEnterprises.bagofholding.dataStorage.CharacterSqlActivity
+import com.tudorEnterprises.bagofholding.dataStorage.tables.CharacterNameData
+import com.tudorEnterprises.bagofholding.dataModels.responses.Player
 import com.tudorEnterprises.bagofholding.networking.CharacterHttp
 import kotlinx.coroutines.flow.first
 
@@ -28,10 +30,20 @@ class CharacterRefreshService(val context: Context, private val dbCalls: Charact
                 if(localCharacter != null) {
                     localCharacterUpdateTime = localCharacter.updateTime
                 }
-                if(character.updateTime > localCharacterUpdateTime) {
+                if (needsUpdate(localCharacter, character)) {
                     dbCalls.upsertCharacter(character)
                 }
             }
         }
+    }
+
+    companion object {
+        /**
+         * Whether the server's copy of a character should replace the one on the phone: it's newer, or it's in a
+         * different campaign. The wizard saves a character locally with the same update time the server gives it when
+         * it joins a campaign, so comparing times alone never picked up that campaign (#218).
+         */
+        fun needsUpdate(local: CharacterNameData?, server: Player): Boolean =
+            local == null || server.updateTime > local.updateTime || server.campaignId != local.campaignId
     }
 }

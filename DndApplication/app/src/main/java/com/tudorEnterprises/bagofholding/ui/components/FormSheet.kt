@@ -13,6 +13,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
@@ -25,6 +26,9 @@ import com.tudorEnterprises.bagofholding.ui.theme.HeadingStyle
 /**
  * A form that slides up from the bottom: a title, the fields, then Cancel and the confirm button.
  * Forms use this; yes/no confirmations stay as dialogs (#176).
+ *
+ * A sheet with a confirm button doesn't close when it's swiped down or the screen behind it is tapped, so
+ * scrolling back up a long form can't throw away what was entered (#218). Cancel and the back gesture close it.
  */
 @Composable
 fun FormSheet(
@@ -53,9 +57,13 @@ fun LazyFormSheet(
     dismissText: String = "Cancel",
     content: LazyListScope.() -> Unit,
 ) {
+    val keepOpen = confirmText != null
     ModalBottomSheet(
         onDismissRequest = onDismiss,
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        sheetState = rememberModalBottomSheetState(
+            skipPartiallyExpanded = true,
+            confirmValueChange = { !keepOpen || it != SheetValue.Hidden },
+        ),
         containerColor = AppColors.Card,
     ) {
         LazyColumn(

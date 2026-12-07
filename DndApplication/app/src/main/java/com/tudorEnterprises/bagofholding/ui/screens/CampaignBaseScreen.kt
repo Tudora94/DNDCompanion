@@ -1,5 +1,14 @@
 package com.tudorEnterprises.bagofholding.ui.screens
 
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.semantics.onLongClick
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.gestures.detectTapGestures
+import android.widget.Toast
+import android.os.Build
+import com.tudorEnterprises.bagofholding.ui.components.ScreenInsets
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -147,7 +156,7 @@ fun GetCampaignBaseScreen(navController: NavController, campaignId: Int) {
             scope.launch { CampaignHttp(context).getRoomCode(campaignId)?.takeIf { it.isNotBlank() }?.let { roomCode = it } }
         }
 
-        Scaffold { innerPadding ->
+        Scaffold(contentWindowInsets = ScreenInsets) { innerPadding ->
             CampaignPageView(
                 campaignName = campaign.campaignName,
                 archived = campaign.archived,
@@ -166,6 +175,7 @@ fun GetCampaignBaseScreen(navController: NavController, campaignId: Int) {
                     }
                 },
                 onShare = { showInvite = true },
+                onCopyCode = { roomCode?.takeIf { it.isNotBlank() }?.let { copyRoomCode(context, it) } },
                 onMakeCode = ::newCode,
                 onCharacter = { c -> navController.navigate(characterSheetRoute(c.playerId ?: 0, c.characterName.orEmpty(), canEdit = false)) },
                 onInventory = { navController.navigate(Screen.CampaignInventory.route + "/$campaignId/${campaign.campaignName}/${UserRole.DUNGEON_MASTER.role}") },
@@ -261,6 +271,7 @@ internal fun CampaignPageView(
     onAwardLevel: () -> Unit = {},
     onRestore: () -> Unit = {},
     onShare: () -> Unit,
+    onCopyCode: () -> Unit = {},
     onMakeCode: () -> Unit,
     onCharacter: (CampaignCharactersData) -> Unit,
     onInventory: () -> Unit,
@@ -284,7 +295,7 @@ internal fun CampaignPageView(
             HeaderIconButton(CanvasIcons.Sliders, "Campaign settings", onSettings)
         }
 
-        if (archived) ArchivedCard(onRestore) else InviteCodeCard(roomCode, onShare, onMakeCode)
+        if (archived) ArchivedCard(onRestore) else InviteCodeCard(roomCode, onShare, onMakeCode, onCopyCode)
 
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -345,7 +356,7 @@ private fun ArchivedCard(onRestore: () -> Unit) {
 
 /** The blue invite code card: the code and Share, or a button to make one. */
 @Composable
-private fun InviteCodeCard(code: String?, onShare: () -> Unit, onMakeCode: () -> Unit) {
+private fun InviteCodeCard(code: String?, onShare: () -> Unit, onMakeCode: () -> Unit, onCopy: () -> Unit = {}) {
     val shape = RoundedCornerShape(16.dp)
     Row(
         Modifier.fillMaxWidth().clip(shape).background(AppColors.Info).border(1.dp, AppColors.InfoBorder, shape).padding(horizontal = 16.dp, vertical = 14.dp),
@@ -357,7 +368,8 @@ private fun InviteCodeCard(code: String?, onShare: () -> Unit, onMakeCode: () ->
             when {
                 code == null -> Text("…", fontSize = 14.sp, color = AppColors.InfoText)
                 code.isEmpty() -> Text("Make a code and share it so players can join.", fontSize = 14.sp, lineHeight = 20.sp, color = AppColors.Text)
-                else -> Text(code, fontFamily = Cinzel, fontWeight = FontWeight.Bold, fontSize = 22.sp, letterSpacing = 4.sp, color = AppColors.Text, maxLines = 1)
+                else -> Text(code, fontFamily = Cinzel, fontWeight = FontWeight.Bold, fontSize = 22.sp, letterSpacing = 4.sp, color = AppColors.Text, maxLines = 1,
+                    modifier = Modifier.copyOnLongPress(onCopy))
             }
         }
         if (code != null) {
@@ -465,7 +477,8 @@ private fun InviteSheet(code: String, onDismiss: () -> Unit, onCopy: () -> Unit,
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             Text("INVITE CODE", style = LabelStyle.copy(color = AppColors.InfoText))
-            Text(code, fontFamily = Cinzel, fontWeight = FontWeight.Bold, fontSize = 34.sp, letterSpacing = 6.sp, color = AppColors.Text, maxLines = 1)
+            Text(code, fontFamily = Cinzel, fontWeight = FontWeight.Bold, fontSize = 34.sp, letterSpacing = 6.sp, color = AppColors.Text, maxLines = 1,
+                modifier = Modifier.copyOnLongPress { onCopy(); copied = true })
         }
         Text(
             buildAnnotatedString {
@@ -563,6 +576,18 @@ private fun StartSessionSheet(
 private fun copyRoomCode(context: Context, roomCode: String) {
     val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager ?: return
     clipboard.setPrimaryClip(ClipData.newPlainText("Invite code", roomCode))
+    // Android 13 and later show their own "Copied" confirmation.
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) Toast.makeText(context, "Invite code copied", Toast.LENGTH_SHORT).show()
+}
+
+/** A long press copies the invite code, as well as the Share and Copy buttons (#218). */
+@Composable
+private fun Modifier.copyOnLongPress(onCopy: () -> Unit): Modifier {
+    val haptics = LocalHapticFeedback.current
+    val copy by rememberUpdatedState(onCopy)
+    return pointerInput(Unit) {
+        detectTapGestures(onLongPress = { haptics.performHapticFeedback(HapticFeedbackType.LongPress); copy() })
+    }.semantics { onLongClick(label = "Copy the invite code") { copy(); true } }
 }
 
 /** Opens Android's share sheet with the campaign's invite code. */

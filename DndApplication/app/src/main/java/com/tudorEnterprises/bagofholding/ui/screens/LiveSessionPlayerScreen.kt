@@ -1,5 +1,6 @@
 package com.tudorEnterprises.bagofholding.ui.screens
 
+import com.tudorEnterprises.bagofholding.ui.components.ScreenInsets
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -119,6 +120,7 @@ fun LiveSessionPlayerScreen(navController: NavController, campaignId: Int, chara
         val myCombatant = state?.encounter?.combatants.orEmpty().firstOrNull { it.characterId == characterId }
 
         Scaffold(
+            contentWindowInsets = ScreenInsets,
             snackbarHost = { SnackbarHost(snackbar) },
             bottomBar = { PlayerBottomNav(navController, PlayerTab.Table, characterId = characterId, watchTable = false) }
         ) { innerPadding ->

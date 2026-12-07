@@ -1,5 +1,6 @@
 package com.tudorEnterprises.bagofholding.ui.screens.gm
 
+import com.tudorEnterprises.bagofholding.ui.components.ScreenInsets
 import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -44,6 +45,8 @@ import com.tudorEnterprises.bagofholding.dataModels.summary
 import com.tudorEnterprises.bagofholding.dataModels.tag
 import com.tudorEnterprises.bagofholding.dataModels.usedInEncounters
 import com.tudorEnterprises.bagofholding.networking.CampaignHttp
+import com.tudorEnterprises.bagofholding.dataStorage.CampaignSqlActivity
+import kotlinx.coroutines.flow.first
 import com.tudorEnterprises.bagofholding.networking.GmHttp
 import com.tudorEnterprises.bagofholding.networking.InventoryHttp
 import com.tudorEnterprises.bagofholding.objects.InventoryItem
@@ -102,12 +105,14 @@ fun GmToolsScreen(navController: NavController, initialTab: String = "items", de
             val l = inventory.getLibrary(); val n = gm.getNpcs(); val m = gm.getMonsters()
             failed = l == null || n == null || m == null
             l?.let { library = it }; n?.let { npcs = it }; m?.let { monsters = it }
-            CampaignHttp(context).getCampaigns()?.let { list -> campaigns = list.map { GmCampaign(it.campaignId, it.name) } }
+            // The campaigns saved on the phone when the server can't be reached, so a failed call doesn't grey out New NPC (#218).
+            campaigns = CampaignHttp(context).getCampaigns()?.map { GmCampaign(it.campaignId, it.name) }
+                ?: CampaignSqlActivity(context).getAllCampaigns().first().map { GmCampaign(it.syncCampaignId, it.campaignName) }
         }
         LaunchedEffect(Unit) { refresh() }
         fun toast(text: String) = Toast.makeText(context, text, Toast.LENGTH_SHORT).show()
 
-        Scaffold { innerPadding ->
+        Scaffold(contentWindowInsets = ScreenInsets) { innerPadding ->
             Column(Modifier.padding(innerPadding).fillMaxSize()) {
                 ScreenHeader("GM tools", modifier = Modifier.padding(horizontal = 16.dp), onBack = { navController.navigateUp() })
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(horizontal = 16.dp)) {

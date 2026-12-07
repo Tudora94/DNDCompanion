@@ -1,5 +1,6 @@
 package com.tudorEnterprises.bagofholding.ui.screens
 
+import com.tudorEnterprises.bagofholding.ui.components.ScreenInsets
 import androidx.compose.runtime.produceState
 import androidx.compose.material3.Snackbar
 import androidx.compose.foundation.verticalScroll
@@ -219,6 +220,7 @@ fun LiveSessionDmScreen(navController: NavController, campaignId: Int) {
         }
 
         Scaffold(
+            contentWindowInsets = ScreenInsets,
             containerColor = AppColors.Background,
             snackbarHost = {
                 SnackbarHost(snackbar) { data ->

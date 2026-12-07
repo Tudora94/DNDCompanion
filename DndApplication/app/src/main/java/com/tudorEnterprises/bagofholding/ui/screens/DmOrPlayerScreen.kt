@@ -1,5 +1,6 @@
 package com.tudorEnterprises.bagofholding.ui.screens
 
+import com.tudorEnterprises.bagofholding.ui.components.ScreenInsets
 import com.tudorEnterprises.bagofholding.ui.theme.HeadingStyle
 import com.tudorEnterprises.bagofholding.ui.theme.AppColors
 import com.tudorEnterprises.bagofholding.ui.components.MutedText
@@ -26,6 +27,10 @@ import com.tudorEnterprises.bagofholding.constants.Screen
 import com.tudorEnterprises.bagofholding.ui.components.SettingsButton
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
@@ -53,36 +58,44 @@ fun DmOrPlayerScreen(navController: NavController) {
     val username = remember { SecureStorage.getUsername(context)?.takeIf { it.isNotBlank() } }
 
     DndApplicationTheme {
-        Scaffold { innerPadding ->
-            Column(
-                modifier = Modifier
-                    .padding(innerPadding)
-                    .fillMaxSize()
-                    .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                ScreenHeader(
-                    title = username?.let { "Welcome back, $it" } ?: "Welcome back",
-                    subtitle = "Who sits at the table tonight?",
-                    actions = { SettingsButton(onClick = { navController.navigate(Screen.Settings.route) }) },
-                )
-                RoleCard(
-                    title = Buttons.Player.buttonText,
-                    description = "Your characters, their sheets and items, and joining a live session.",
-                    icon = Icons.Filled.Person,
-                    onClick = { navController.navigate(Buttons.Player.buttonRoute.route) },
-                )
-                RoleCard(
-                    title = Buttons.DungeonMaster.buttonText,
-                    description = "Run campaigns: items and secrets, the journal, prep and live sessions.",
-                    icon = Icons.Filled.Star,
-                    onClick = { navController.navigate(Buttons.DungeonMaster.buttonRoute.route) },
-                )
-                MutedText(
-                    "You can switch roles any time from Settings.",
-                    Modifier.fillMaxWidth().padding(top = 4.dp),
-                )
+        Scaffold(contentWindowInsets = ScreenInsets) { innerPadding ->
+            // The two role cards sit in the middle of the space under the header (#218). heightIn keeps that space
+            // at least the screen's height, so the column still scrolls on short screens or with large text.
+            BoxWithConstraints(Modifier.padding(innerPadding).fillMaxSize()) {
+                Column(
+                    modifier = Modifier
+                        .verticalScroll(rememberScrollState())
+                        .heightIn(min = maxHeight)
+                        .padding(horizontal = 16.dp),
+                ) {
+                    ScreenHeader(
+                        title = username?.let { "Welcome back, $it" } ?: "Welcome back",
+                        subtitle = "Who sits at the table tonight?",
+                        actions = { SettingsButton(onClick = { navController.navigate(Screen.Settings.route) }) },
+                    )
+                    Spacer(Modifier.weight(1f))
+                    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                        RoleCard(
+                            title = Buttons.Player.buttonText,
+                            description = "Your characters, their sheets and items, and joining a live session.",
+                            icon = Icons.Filled.Person,
+                            onClick = { navController.navigate(Buttons.Player.buttonRoute.route) },
+                        )
+                        RoleCard(
+                            title = Buttons.DungeonMaster.buttonText,
+                            description = "Run campaigns: items and secrets, the journal, prep and live sessions.",
+                            icon = Icons.Filled.Star,
+                            onClick = { navController.navigate(Buttons.DungeonMaster.buttonRoute.route) },
+                        )
+                        MutedText(
+                            "You can switch roles any time from Settings.",
+                            Modifier.fillMaxWidth(),
+                        )
+                    }
+                    Spacer(Modifier.weight(1f))
+                    // The header's height again, so the cards are centred on the screen rather than below the header.
+                    Spacer(Modifier.height(72.dp))
+                }
             }
         }
     }

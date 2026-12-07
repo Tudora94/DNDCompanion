@@ -1,5 +1,6 @@
 package com.tudorEnterprises.bagofholding.ui.screens
 
+import com.tudorEnterprises.bagofholding.ui.components.ScreenInsets
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -106,6 +107,7 @@ fun PlayerCombatScreen(navController: NavController, campaignId: Int, characterI
         }
 
         Scaffold(
+            contentWindowInsets = ScreenInsets,
             snackbarHost = { SnackbarHost(snackbar) },
             bottomBar = { PlayerBottomNav(navController, PlayerTab.Combat, characterId = characterId, watchTable = false) },
         ) { innerPadding ->
