@@ -38,15 +38,20 @@ namespace DndServer.Dal
             }
         }
 
+        /// <summary>
+        /// Joins the character to the campaign with that code and, the first time it joins one, makes its starting
+        /// equipment (#228), in one transaction. Returns (0, "") if either fails.
+        /// </summary>
         public (int campaignId, string campaignName) AddPlayerToCampaign(PlayerToCampaignRequest request)
         {
-            SqlConnection conn = new SqlConnection();
+            using SqlConnection conn = new SqlConnection();
             try
             {
                 connections.SqlOpenConnection(conn);
+                using SqlTransaction transaction = conn.BeginTransaction();
 
                 string query = @"DndDb.dbo.AddPlayerToCampaign";
-                SqlCommand command = new SqlCommand(query, conn);
+                SqlCommand command = new SqlCommand(query, conn, transaction);
                 command.CommandType = CommandType.StoredProcedure;
 
                 command.Parameters.Add("@userId", SqlDbType.Int).Value = request.UserId;
@@ -61,9 +66,15 @@ namespace DndServer.Dal
 
 
                 command.ExecuteNonQuery();
-                int campaignId = Convert.ToInt32(command.Parameters["@campaignId"].Value);
+                var campaignValue = command.Parameters["@campaignId"].Value;
+                int campaignId = campaignValue == DBNull.Value ? 0 : Convert.ToInt32(campaignValue);
                 string campaignName = command.Parameters["@campaignName"].Value.ToString()??"";
 
+                if (campaignId != 0)
+                {
+                    StartingEquipmentSql.Give(conn, transaction, request.UserId, request.CharacterId, request.UpdateTime);
+                }
+                transaction.Commit();
                 connections.SQLCloseConnection(conn);
                 return (campaignId, campaignName);
 

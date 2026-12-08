@@ -22,7 +22,7 @@ import sys
 
 RULES_VERSION = "srd-5.2.1"
 SOURCE = "SRD 5.2.1"
-SEED_TIME = 1796342400  # bump on every change
+SEED_TIME = 1796688000  # bump on every change
 
 ABILITIES = [("str", "Strength"), ("dex", "Dexterity"), ("con", "Constitution"),
              ("int", "Intelligence"), ("wis", "Wisdom"), ("cha", "Charisma")]
@@ -39,6 +39,7 @@ SKILLS = [
 ]
 
 # category: artisan, instrument, gaming or other
+# (key, name, category). Each tool's SRD equipment entry (#228) has the same key unless TOOL_EQUIPMENT says otherwise.
 TOOLS = [
     ("alchemists-supplies", "Alchemist's Supplies", "artisan"), ("brewers-supplies", "Brewer's Supplies", "artisan"),
     ("calligraphers-supplies", "Calligrapher's Supplies", "artisan"), ("carpenters-tools", "Carpenter's Tools", "artisan"),
@@ -59,6 +60,9 @@ TOOLS = [
     ("herbalism-kit", "Herbalism Kit", "other"), ("navigators-tools", "Navigator's Tools", "other"),
     ("poisoners-kit", "Poisoner's Kit", "other"), ("thieves-tools", "Thieves' Tools", "other"),
 ]
+
+TOOL_EQUIPMENT = {"cartographers-tools": "cartographer-tools", "dice-set": "dice", "dragonchess-set": "dragonchess",
+                  "playing-card-set": "playing-cards", "three-dragon-ante-set": "three-dragon-ante"}
 
 # (key, name, standard): standard languages are the ones anyone can pick at level 1.
 LANGUAGES = [
@@ -177,8 +181,43 @@ FEATS = [
 # ---- Classes ------------------------------------------------------------------------------------------------
 
 def equipment(*packages):
-    """packages: (key, description, gold)"""
-    return [{"key": k, "description": d, "gold": g} for k, d, g in packages]
+    """packages: (key, description, gold) or (key, description, gold, items). items (#228) are what the server
+    creates when the character joins a campaign: see item(), focus(), placeholder() and chosen_tool()."""
+    out = []
+    for k, d, g, *rest in packages:
+        p = {"key": k, "description": d, "gold": g}
+        if rest and rest[0]:
+            p["items"] = rest[0]
+        out.append(p)
+    return out
+
+
+def item(key, quantity=1, name=None):
+    """An SRD equipment entry (kind "equipment", SeedSrd521Reference.sql), optionally under another name."""
+    i = {"key": key, "quantity": quantity}
+    if name:
+        i["name"] = name
+    return i
+
+
+def focus(key, name):
+    """A spellcasting focus the package names, e.g. "Arcane Focus (crystal)": the SRD item, under that name."""
+    return item(key, 1, name)
+
+
+def placeholder(name, description):
+    """An item with no single SRD entry (the player picks which one, e.g. a Holy Symbol): a plain gear item."""
+    return {"name": name, "description": description, "quantity": 1}
+
+
+def chosen_tool(source):
+    """The tool the player chose in the wizard: "class" = the first of the build's classTools, "background" = its
+    backgroundTool. Made from that tool's SRD equipment entry (the tool entry's "equipment" key)."""
+    return {"chosenTool": source, "quantity": 1}
+
+
+HOLY_SYMBOL = placeholder("Holy Symbol", "An amulet, emblem or reliquary: your choice. A spellcasting focus for "
+                                         "Cleric and Paladin spells.")
 
 
 def array(s, d, c, i, w, ch):
@@ -194,14 +233,16 @@ CLASSES = [
          skillChoice={"count": 2, "from": ["animal-handling", "athletics", "intimidation", "nature", "perception", "survival"]},
          masteryCount=2, masteryFilter={"martial": True, "meleeOnly": True},
          unarmoredDefense="con",
-         equipment=equipment(("A", "Greataxe, 4 Handaxes, Explorer's Pack and 15 GP", 15), ("B", "75 GP", 75)),
+         equipment=equipment(("A", "Greataxe, 4 Handaxes, Explorer's Pack and 15 GP", 15,
+                                [item("greataxe"), item("handaxe", 4), item("explorers-pack")]), ("B", "75 GP", 75)),
          standardArray=array(15, 13, 14, 10, 12, 8)),
     dict(key="bard", name="Bard", hitDie=8, primary=["cha"], saves=["dex", "cha"],
          description="A performer whose music and words weave magic.",
          weapons="Simple weapons", armor="Light armor",
          skillChoice={"count": 3, "from": []},
          toolChoice={"count": 3, "categories": ["instrument"], "label": "Musical instruments"},
-         equipment=equipment(("A", "Leather Armor, 2 Daggers, a Musical Instrument of your choice, Entertainer's Pack and 19 GP", 19),
+         equipment=equipment(("A", "Leather Armor, 2 Daggers, a Musical Instrument of your choice, Entertainer's Pack and 19 GP", 19,
+                              [item("leather-armor"), item("dagger", 2), chosen_tool("class"), item("entertainers-pack")]),
                              ("B", "90 GP", 90)),
          standardArray=array(8, 14, 12, 13, 10, 15)),
     dict(key="cleric", name="Cleric", hitDie=8, primary=["wis"], saves=["wis", "cha"],
@@ -212,7 +253,8 @@ CLASSES = [
              opt("protector", "Protector", "Trained for battle: you gain proficiency with Martial weapons and training with Heavy armor."),
              opt("thaumaturge", "Thaumaturge", "You know one extra Cleric cantrip, and you add your Wisdom modifier (minimum +1) to Intelligence (Arcana or Religion) checks."),
          ]}],
-         equipment=equipment(("A", "Chain Shirt, Shield, Mace, Holy Symbol, Priest's Pack and 7 GP", 7), ("B", "110 GP", 110)),
+         equipment=equipment(("A", "Chain Shirt, Shield, Mace, Holy Symbol, Priest's Pack and 7 GP", 7,
+                                [item("chain-shirt"), item("shield"), item("mace"), HOLY_SYMBOL, item("priests-pack")]), ("B", "110 GP", 110)),
          standardArray=array(14, 8, 13, 10, 15, 12)),
     dict(key="druid", name="Druid", hitDie=8, primary=["wis"], saves=["int", "wis"],
          description="A priest of the Old Faith who wields the powers of nature.",
@@ -223,7 +265,9 @@ CLASSES = [
              opt("magician", "Magician", "You know one extra Druid cantrip, and you add your Wisdom modifier (minimum +1) to Intelligence (Arcana or Nature) checks."),
              opt("warden", "Warden", "Trained for battle: you gain proficiency with Martial weapons and training with Medium armor."),
          ]}],
-         equipment=equipment(("A", "Leather Armor, Shield, Sickle, Druidic Focus (Quarterstaff), Explorer's Pack, Herbalism Kit and 9 GP", 9),
+         equipment=equipment(("A", "Leather Armor, Shield, Sickle, Druidic Focus (Quarterstaff), Explorer's Pack, Herbalism Kit and 9 GP", 9,
+                              [item("leather-armor"), item("shield"), item("sickle"), focus("quarterstaff", "Quarterstaff (Druidic Focus)"),
+                               item("explorers-pack"), item("herbalism-kit")]),
                              ("B", "50 GP", 50)),
          standardArray=array(8, 12, 14, 13, 15, 10)),
     dict(key="fighter", name="Fighter", hitDie=10, primary=["str", "dex"], saves=["str", "con"],
@@ -234,8 +278,11 @@ CLASSES = [
          options=[{"key": "fighting-style", "label": "Fighting Style feat", "count": 1, "grants": "feat",
                    "options": [opt("archery", "Archery"), opt("defense", "Defense"),
                                opt("great-weapon-fighting", "Great Weapon Fighting"), opt("two-weapon-fighting", "Two-Weapon Fighting")]}],
-         equipment=equipment(("A", "Chain Mail, Greatsword, Flail, 8 Javelins, Dungeoneer's Pack and 4 GP", 4),
-                             ("B", "Studded Leather Armor, Scimitar, Shortsword, Longbow, 20 Arrows, Quiver, Dungeoneer's Pack and 11 GP", 11),
+         equipment=equipment(("A", "Chain Mail, Greatsword, Flail, 8 Javelins, Dungeoneer's Pack and 4 GP", 4,
+                              [item("chain-mail"), item("greatsword"), item("flail"), item("javelin", 8), item("dungeoneer-pack")]),
+                             ("B", "Studded Leather Armor, Scimitar, Shortsword, Longbow, 20 Arrows, Quiver, Dungeoneer's Pack and 11 GP", 11,
+                              [item("studded-leather-armor"), item("scimitar"), item("shortsword"), item("longbow"), item("arrows", 20),
+                               item("quiver"), item("dungeoneer-pack")]),
                              ("C", "155 GP", 155)),
          standardArray=array(15, 14, 13, 8, 10, 12)),
     dict(key="monk", name="Monk", hitDie=8, primary=["dex", "wis"], saves=["str", "dex"],
@@ -244,7 +291,8 @@ CLASSES = [
          skillChoice={"count": 2, "from": ["acrobatics", "athletics", "history", "insight", "religion", "stealth"]},
          toolChoice={"count": 1, "categories": ["artisan", "instrument"], "label": "Artisan's tools or a musical instrument"},
          unarmoredDefense="wis",
-         equipment=equipment(("A", "Spear, 5 Daggers, the Artisan's Tools or Musical Instrument you chose, Explorer's Pack and 11 GP", 11),
+         equipment=equipment(("A", "Spear, 5 Daggers, the Artisan's Tools or Musical Instrument you chose, Explorer's Pack and 11 GP", 11,
+                              [item("spear"), item("dagger", 5), chosen_tool("class"), item("explorers-pack")]),
                              ("B", "50 GP", 50)),
          standardArray=array(12, 15, 13, 10, 14, 8)),
     dict(key="paladin", name="Paladin", hitDie=10, primary=["str", "cha"], saves=["wis", "cha"],
@@ -252,14 +300,17 @@ CLASSES = [
          weapons="Simple and Martial weapons", armor="Light, Medium and Heavy armor, Shields",
          skillChoice={"count": 2, "from": ["athletics", "insight", "intimidation", "medicine", "persuasion", "religion"]},
          masteryCount=2, masteryFilter=ALL_MARTIAL,
-         equipment=equipment(("A", "Chain Mail, Shield, Longsword, 6 Javelins, Holy Symbol, Priest's Pack and 9 GP", 9), ("B", "150 GP", 150)),
+         equipment=equipment(("A", "Chain Mail, Shield, Longsword, 6 Javelins, Holy Symbol, Priest's Pack and 9 GP", 9,
+                              [item("chain-mail"), item("shield"), item("longsword"), item("javelin", 6), HOLY_SYMBOL, item("priests-pack")]), ("B", "150 GP", 150)),
          standardArray=array(15, 10, 13, 8, 12, 14)),
     dict(key="ranger", name="Ranger", hitDie=10, primary=["dex", "wis"], saves=["str", "dex"],
          description="A wandering warrior who uses martial prowess and nature magic.",
          weapons="Simple and Martial weapons", armor="Light and Medium armor, Shields",
          skillChoice={"count": 3, "from": ["animal-handling", "athletics", "insight", "investigation", "nature", "perception", "stealth", "survival"]},
          masteryCount=2, masteryFilter=ALL_MARTIAL,
-         equipment=equipment(("A", "Studded Leather Armor, Scimitar, Shortsword, Longbow, 20 Arrows, Quiver, Druidic Focus (sprig of mistletoe), Explorer's Pack and 7 GP", 7),
+         equipment=equipment(("A", "Studded Leather Armor, Scimitar, Shortsword, Longbow, 20 Arrows, Quiver, Druidic Focus (sprig of mistletoe), Explorer's Pack and 7 GP", 7,
+                              [item("studded-leather-armor"), item("scimitar"), item("shortsword"), item("longbow"), item("arrows", 20),
+                               item("quiver"), focus("sprig-of-mistletoe", "Sprig of Mistletoe (Druidic Focus)"), item("explorers-pack")]),
                              ("B", "150 GP", 150)),
          standardArray=array(12, 15, 13, 8, 14, 10)),
     dict(key="rogue", name="Rogue", hitDie=8, primary=["dex"], saves=["dex", "int"],
@@ -269,14 +320,17 @@ CLASSES = [
                                             "perception", "performance", "persuasion", "sleight-of-hand", "stealth"]},
          fixedTools=["thieves-tools"], fixedLanguages=["thieves-cant"], extraLanguages=1, expertise=2,
          masteryCount=2, masteryFilter={"martial": True, "meleeOnly": False, "martialProperties": ["finesse", "light"]},
-         equipment=equipment(("A", "Leather Armor, 2 Daggers, Shortsword, Shortbow, 20 Arrows, Quiver, Thieves' Tools, Burglar's Pack and 8 GP", 8),
+         equipment=equipment(("A", "Leather Armor, 2 Daggers, Shortsword, Shortbow, 20 Arrows, Quiver, Thieves' Tools, Burglar's Pack and 8 GP", 8,
+                              [item("leather-armor"), item("dagger", 2), item("shortsword"), item("shortbow"), item("arrows", 20),
+                               item("quiver"), item("thieves-tools"), item("burglars-pack")]),
                              ("B", "100 GP", 100)),
          standardArray=array(12, 15, 13, 14, 10, 8)),
     dict(key="sorcerer", name="Sorcerer", hitDie=6, primary=["cha"], saves=["con", "cha"],
          description="A spellcaster who draws on magic from an inborn gift.",
          weapons="Simple weapons", armor="None",
          skillChoice={"count": 2, "from": ["arcana", "deception", "insight", "intimidation", "persuasion", "religion"]},
-         equipment=equipment(("A", "Spear, 2 Daggers, Arcane Focus (crystal), Dungeoneer's Pack and 28 GP", 28), ("B", "50 GP", 50)),
+         equipment=equipment(("A", "Spear, 2 Daggers, Arcane Focus (crystal), Dungeoneer's Pack and 28 GP", 28,
+                              [item("spear"), item("dagger", 2), focus("crystal", "Crystal (Arcane Focus)"), item("dungeoneer-pack")]), ("B", "50 GP", 50)),
          standardArray=array(10, 13, 14, 8, 12, 15)),
     dict(key="warlock", name="Warlock", hitDie=8, primary=["cha"], saves=["wis", "cha"],
          description="A wielder of magic granted by a bargain with an otherworldly being.",
@@ -289,14 +343,18 @@ CLASSES = [
              opt("pact-of-the-chain", "Pact of the Chain", "You learn Find Familiar and can cast it as a Magic action without a spell slot; your familiar can take a special form."),
              opt("pact-of-the-tome", "Pact of the Tome", "Conjure a Book of Shadows that gives you three extra cantrips and two level 1 ritual spells."),
          ]}],
-         equipment=equipment(("A", "Leather Armor, Sickle, 2 Daggers, Arcane Focus (orb), Book (occult lore), Scholar's Pack and 15 GP", 15),
+         equipment=equipment(("A", "Leather Armor, Sickle, 2 Daggers, Arcane Focus (orb), Book (occult lore), Scholar's Pack and 15 GP", 15,
+                              [item("leather-armor"), item("sickle"), item("dagger", 2), focus("orb", "Orb (Arcane Focus)"),
+                               item("book", 1, "Book (occult lore)"), item("scholars-pack")]),
                              ("B", "100 GP", 100)),
          standardArray=array(8, 14, 13, 12, 10, 15)),
     dict(key="wizard", name="Wizard", hitDie=6, primary=["int"], saves=["int", "wis"],
          description="A scholarly magic-user who studies arcane lore.",
          weapons="Simple weapons", armor="None",
          skillChoice={"count": 2, "from": ["arcana", "history", "insight", "investigation", "medicine", "religion"]},
-         equipment=equipment(("A", "2 Daggers, Arcane Focus (Quarterstaff), Robe, Spellbook, Scholar's Pack and 5 GP", 5), ("B", "55 GP", 55)),
+         equipment=equipment(("A", "2 Daggers, Arcane Focus (Quarterstaff), Robe, Spellbook, Scholar's Pack and 5 GP", 5,
+                              [item("dagger", 2), focus("quarterstaff", "Quarterstaff (Arcane Focus)"), item("robe"), item("spellbook"),
+                               item("scholars-pack")]), ("B", "55 GP", 55)),
          standardArray=array(8, 12, 13, 15, 14, 10)),
 ]
 
@@ -306,19 +364,25 @@ BACKGROUNDS = [
     dict(key="acolyte", name="Acolyte", abilities=["int", "wis", "cha"],
          feat={"key": "magic-initiate", "label": "Magic Initiate (Cleric)", "fixed": {"spellList": ["cleric"]}},
          skills=["insight", "religion"], tool={"fixed": "calligraphers-supplies"},
-         equipment=equipment(("A", "Calligrapher's Supplies, Book (prayers), Holy Symbol, Parchment (10 sheets), Robe and 8 GP", 8), ("B", "50 GP", 50))),
+         equipment=equipment(("A", "Calligrapher's Supplies, Book (prayers), Holy Symbol, Parchment (10 sheets), Robe and 8 GP", 8,
+                              [item("calligraphers-supplies"), item("book", 1, "Book (prayers)"), HOLY_SYMBOL, item("parchment", 10), item("robe")]), ("B", "50 GP", 50))),
     dict(key="criminal", name="Criminal", abilities=["dex", "con", "int"],
          feat={"key": "alert", "label": "Alert"},
          skills=["sleight-of-hand", "stealth"], tool={"fixed": "thieves-tools"},
-         equipment=equipment(("A", "2 Daggers, Thieves' Tools, Crowbar, 2 Pouches, Traveler's Clothes and 16 GP", 16), ("B", "50 GP", 50))),
+         equipment=equipment(("A", "2 Daggers, Thieves' Tools, Crowbar, 2 Pouches, Traveler's Clothes and 16 GP", 16,
+                              [item("dagger", 2), item("thieves-tools"), item("crowbar"), item("pouch", 2),
+                               item("clothes-travelers", 1, "Traveler's Clothes")]), ("B", "50 GP", 50))),
     dict(key="sage", name="Sage", abilities=["con", "int", "wis"],
          feat={"key": "magic-initiate", "label": "Magic Initiate (Wizard)", "fixed": {"spellList": ["wizard"]}},
          skills=["arcana", "history"], tool={"fixed": "calligraphers-supplies"},
-         equipment=equipment(("A", "Quarterstaff, Calligrapher's Supplies, Book (history), Parchment (8 sheets), Robe and 8 GP", 8), ("B", "50 GP", 50))),
+         equipment=equipment(("A", "Quarterstaff, Calligrapher's Supplies, Book (history), Parchment (8 sheets), Robe and 8 GP", 8,
+                              [item("quarterstaff"), item("calligraphers-supplies"), item("book", 1, "Book (history)"), item("parchment", 8), item("robe")]), ("B", "50 GP", 50))),
     dict(key="soldier", name="Soldier", abilities=["str", "dex", "con"],
          feat={"key": "savage-attacker", "label": "Savage Attacker"},
          skills=["athletics", "intimidation"], tool={"categories": ["gaming"], "label": "a gaming set"},
-         equipment=equipment(("A", "Spear, Shortbow, 20 Arrows, the Gaming Set you chose, Healer's Kit, Quiver, Traveler's Clothes and 14 GP", 14), ("B", "50 GP", 50))),
+         equipment=equipment(("A", "Spear, Shortbow, 20 Arrows, the Gaming Set you chose, Healer's Kit, Quiver, Traveler's Clothes and 14 GP", 14,
+                              [item("spear"), item("shortbow"), item("arrows", 20), chosen_tool("background"), item("healers-kit"), item("quiver"),
+                               item("clothes-travelers", 1, "Traveler's Clothes")]), ("B", "50 GP", 50))),
     dict(key="custom", name="Custom background", custom=True,
          description="Build your own: 3 abilities, an origin feat, 2 skills and a tool. Use this for backgrounds "
                      "from other books, with your GM's OK.",
@@ -423,7 +487,7 @@ def rows():
     for i, (k, n, a) in enumerate(SKILLS):
         yield entry("skill", k, n, i, {"ability": a})
     for i, (k, n, c) in enumerate(TOOLS):
-        yield entry("tool", k, n, i, {"category": c})
+        yield entry("tool", k, n, i, {"category": c, "equipment": TOOL_EQUIPMENT.get(k, k)})
     for i, (k, n, std) in enumerate(LANGUAGES):
         yield entry("language", k, n, i, {"standard": std})
     for i, (k, n, cat, rng, mastery, props) in enumerate(WEAPONS):
@@ -480,6 +544,44 @@ def check(all_rows):
                     for x in c["options"]:
                         assert x["key"] in skills, f"{where}: unknown skill {x['key']}"
     assert len([1 for k, *_ in all_rows if k == "class"]) == 12
+    check_equipment(all_rows)
+
+
+def reference_equipment_keys():
+    """The equipment keys in SQL/SeedSrd521Reference.sql (#204), which the server makes starting items from."""
+    import os
+    import re
+    path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "SQL", "SeedSrd521Reference.sql")
+    pattern = re.compile(r"VALUES \('" + RULES_VERSION + r"', 'equipment', '([^']+)'")
+    with open(path, encoding="utf-8") as f:
+        return {m.group(1) for line in f for m in [pattern.search(line)] if m}
+
+
+def check_equipment(all_rows):
+    """Every package that hands over gear lists it as items (#228), and every item exists in the reference seed."""
+    known = reference_equipment_keys()
+    assert known, "no equipment in SQL/SeedSrd521Reference.sql"
+    for kind, key, name, _, data in all_rows:
+        if kind == "tool":
+            assert data["equipment"] in known, f"tool {key}: no equipment entry {data['equipment']}"
+        if kind not in ("class", "background"):
+            continue
+        for p in data["equipment"]:
+            where = f"{kind} {key} package {p['key']}"
+            items = p.get("items", [])
+            gold_only = p["description"].startswith(f"{p['gold']} GP")
+            assert items or gold_only, f"{where}: gear but no items"
+            for i in items:
+                assert i.get("quantity", 0) >= 1, f"{where}: quantity"
+                if "key" in i:
+                    assert i["key"] in known, f"{where}: unknown equipment {i['key']}"
+                elif "chosenTool" in i:
+                    if i["chosenTool"] == "class":
+                        assert data.get("toolChoice"), f"{where}: no tool choice to take the tool from"
+                    else:
+                        assert i["chosenTool"] == "background" and "categories" in data.get("tool", {}), where
+                else:
+                    assert i.get("name") and i.get("description"), f"{where}: placeholder needs a name and description"
 
 
 def sql_str(s):

@@ -184,6 +184,18 @@ object SheetLogic {
         return if (existing.isEmpty()) note else "$existing\n\n$note"
     }
 
+    // ---- Gear ----------------------------------------------------------------------------------------------------
+
+    const val NO_ITEMS = "No items yet. Items the GM gives you, or that you add, show here."
+    const val STARTING_EQUIPMENT_LATER = "Your starting equipment arrives when you join a campaign."
+
+    /**
+     * What the Gear tab says with no items. A character made in the creation wizard gets its starting equipment when
+     * it first joins a campaign (#228), so until then it says so; name-only characters have none to wait for.
+     */
+    fun emptyGearText(inCampaign: Boolean, madeInWizard: Boolean): String =
+        if (!inCampaign && madeInWizard) STARTING_EQUIPMENT_LATER else NO_ITEMS
+
     // ---- Coins ---------------------------------------------------------------------------------------------------
 
     fun coins(sheet: CharacterSheet): List<Pair<String, Int>> = listOf(

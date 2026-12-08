@@ -126,6 +126,7 @@ fun CharacterSheetScreen(
                     profs = profs,
                     attacks = attacks,
                     items = items.map { GearRow(it.itemName, gearMeta(it.details()), it.details().quantity) },
+                    emptyGearText = SheetLogic.emptyGearText(inCampaign = campaignId != null, madeInWizard = buildProfs != null),
                     tab = tab,
                     message = message,
                     onTab = { tab = it },
