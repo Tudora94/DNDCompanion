@@ -111,6 +111,7 @@ internal fun CharacterSheetView(
     onAddItem: (() -> Unit)?,
     onAddNote: () -> Unit,
     onLevelUp: (() -> Unit)? = null,
+    emptyGearText: String = SheetLogic.NO_ITEMS,
 ) {
     Column(Modifier.fillMaxSize()) {
         SheetHero(sheet, characterName, canEdit, onBack, onEdit)
@@ -135,7 +136,7 @@ internal fun CharacterSheetView(
         ) {
             when (tab) {
                 SheetTab.Actions -> ActionsTab(sheet, canEdit, profs, attacks, onRoll)
-                SheetTab.Gear -> GearTab(sheet, items, onAddItem)
+                SheetTab.Gear -> GearTab(sheet, items, emptyGearText, onAddItem)
                 SheetTab.Notes -> NotesTab(sheet, canEdit, onAddNote)
             }
         }
@@ -367,7 +368,7 @@ private fun ActionsTab(sheet: CharacterSheet, canEdit: Boolean, profs: Set<Strin
 }
 
 @Composable
-private fun GearTab(sheet: CharacterSheet, items: List<GearRow>, onAddItem: (() -> Unit)?) {
+private fun GearTab(sheet: CharacterSheet, items: List<GearRow>, emptyText: String, onAddItem: (() -> Unit)?) {
     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         SheetLogic.coins(sheet).forEach { (k, v) ->
             val color = when (k) { "CP" -> AppColors.Copper; "SP" -> AppColors.Silver; "EP" -> AppColors.Muted; "GP" -> AppColors.GoldLight; else -> AppColors.Text }
@@ -380,7 +381,7 @@ private fun GearTab(sheet: CharacterSheet, items: List<GearRow>, onAddItem: (() 
             }
         }
     }
-    if (items.isEmpty()) Text("No items yet. Items the GM gives you, or that you add, show here.", fontSize = 13.sp, color = AppColors.Muted)
+    if (items.isEmpty()) Text(emptyText, fontSize = 13.sp, color = AppColors.Muted)
     items.forEach { it ->
         Row(
             Modifier.fillMaxWidth().clip(TileShape).background(AppColors.Card).padding(horizontal = 12.dp, vertical = 10.dp),

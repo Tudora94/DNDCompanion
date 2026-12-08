@@ -32,14 +32,24 @@ A choice, used by classes, species and feats:
 |---|---|
 | `ability` | none (`str`, `dex`, `con`, `int`, `wis`, `cha`) |
 | `skill` | `ability` |
-| `tool` | `category`: `artisan`, `instrument`, `gaming` or `other` |
+| `tool` | `category`: `artisan`, `instrument`, `gaming` or `other`; `equipment`: its `equipment` reference entry's key |
 | `language` | `standard`: true for the ones anyone can pick at level 1 |
 | `weapon` | `category` (`simple`/`martial`), `range` (`melee`/`ranged`), `mastery`, `properties` |
 | `alignment` | `evil` |
 | `feat` | `type` (`origin` or `fighting-style`), `description`, `choices` |
-| `class` | `hitDie`, `description`, `primary`, `saves`, `weapons`, `armor` (display text), `skillChoice` {`count`, `from`: skill keys, empty for any}, `toolChoice` {`count`, `categories`, `label`}, `fixedTools`, `fixedLanguages`, `extraLanguages`, `expertise`, `masteryCount`, `masteryFilter` {`martial`, `meleeOnly`, `martialProperties`}, `unarmoredDefense` (`con`/`wis`), `options` (choices, e.g. Divine Order), `equipment` [{`key`, `description`, `gold`}], `standardArray` {ability: score} |
+| `class` | `hitDie`, `description`, `primary`, `saves`, `weapons`, `armor` (display text), `skillChoice` {`count`, `from`: skill keys, empty for any}, `toolChoice` {`count`, `categories`, `label`}, `fixedTools`, `fixedLanguages`, `extraLanguages`, `expertise`, `masteryCount`, `masteryFilter` {`martial`, `meleeOnly`, `martialProperties`}, `unarmoredDefense` (`con`/`wis`), `options` (choices, e.g. Divine Order), `equipment` [{`key`, `description`, `gold`, `items`}] (see "Starting equipment items" below), `standardArray` {ability: score} |
 | `background` | `abilities` (3), `feat` {`key`, `label`, `fixed`: {choice key: [option keys]}}, `skills` (2), `tool` {`fixed`} or {`categories`, `label`}, `equipment`; or `custom: true` with `description` and `equipment` |
 | `species` | `sizes`, `speed`, `darkvision`, `hpPerLevel`, `traits` [{`name`, `description`}], `choices` |
+
+### Starting equipment items (#228)
+
+A class or background package that hands over gear lists it in `items`; gold-only packages have none. When the character joins a campaign, the server makes one item per entry, held by the character and owned by the campaign's GM (see "Character build" below). Each entry is one of:
+
+- `{"key": "dagger", "quantity": 2}`: the `equipment` reference entry with that key. `name` (optional) replaces the entry's name, e.g. `{"key": "book", "quantity": 1, "name": "Book (prayers)"}` or a focus, `"Crystal (Arcane Focus)"`.
+- `{"chosenTool": "class", "quantity": 1}`: the tool the player chose: `class` is the first of the build's `classTools` (the Bard's instrument, the Monk's tool), `background` is its `backgroundTool` (the Soldier's gaming set). Made from the tool entry's `equipment` key.
+- `{"name": "Holy Symbol", "description": "...", "quantity": 1}`: no single SRD entry (the player picks which). A plain gear item.
+
+`tools/srd/build_level1_seed.py` checks every key against `SQL/SeedSrd521Reference.sql`.
 
 ## Reference kinds (`DataJson`, #204)
 
@@ -77,6 +87,7 @@ Sent as `build` in `POST api/Player/CreateCharacterFromBuild` and returned by `G
 - `customBackground` (custom background only): `abilities`, `featKey`, `skills`, `tool`.
 - `featChoices[].source` is `background` (the origin feat) or `species` (the Human's Versatile feat).
 - `abilityMethod` is `standard`, `pointBuy` or `roll`. With `roll` the player rolls real dice and types the totals in (the app doesn't roll for players).
+- **Starting equipment** (#228): `CharacterBuild.StartingEquipmentGiven` is 0 until the character first joins a campaign (`AddPlayerToCampaign`, or `CreateCharacterFromBuild` with a campaign code). In the same transaction as the join, the server makes the items of the `classEquipment` and `backgroundEquipment` packages and sets it to 1, so it happens once: rejoining or moving campaign makes nothing. Weapons get their damage and properties, armour its AC, everything its quantity and the entry's summary line as the description. Characters made with "Skip, just a name" have no build and get nothing.
 - The server checks the four keys exist in `RulesEntry` and the size (32,000 characters at most); the rest is the app's job. The sheet the app sends with it (HP, AC, final scores, gold, notes) is validated like any sheet, at level 1.
 
 ## Not covered yet

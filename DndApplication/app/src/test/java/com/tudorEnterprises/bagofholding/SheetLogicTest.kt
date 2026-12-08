@@ -168,4 +168,14 @@ class SheetLogicTest {
         val s = wizard.copy(copper = 3, platinum = 1, proficiencies = listOf("save:int"))
         assertEquals(s, s.toData().toSheet())
     }
+
+    @Test
+    fun gearTabSaysStartingEquipmentComesWithACampaign() {
+        // A wizard-made character's starting items are made when it first joins a campaign (#228).
+        assertEquals(SheetLogic.STARTING_EQUIPMENT_LATER, SheetLogic.emptyGearText(inCampaign = false, madeInWizard = true))
+        // Once it's in one, or for a name-only character, the usual empty text.
+        assertEquals(SheetLogic.NO_ITEMS, SheetLogic.emptyGearText(inCampaign = true, madeInWizard = true))
+        assertEquals(SheetLogic.NO_ITEMS, SheetLogic.emptyGearText(inCampaign = false, madeInWizard = false))
+        assertEquals(SheetLogic.NO_ITEMS, SheetLogic.emptyGearText(inCampaign = true, madeInWizard = false))
+    }
 }

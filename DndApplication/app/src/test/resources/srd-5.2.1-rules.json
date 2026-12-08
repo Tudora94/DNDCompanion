@@ -1,6 +1,6 @@
 {
  "rulesVersion": "srd-5.2.1",
- "revision": "1796342400-161",
+ "revision": "1796688000-161",
  "entries": [
   {
    "kind": "ability",
@@ -237,7 +237,8 @@
    "source": "SRD 5.2.1",
    "sortOrder": 0,
    "data": {
-    "category": "artisan"
+    "category": "artisan",
+    "equipment": "alchemists-supplies"
    }
   },
   {
@@ -247,7 +248,8 @@
    "source": "SRD 5.2.1",
    "sortOrder": 1,
    "data": {
-    "category": "artisan"
+    "category": "artisan",
+    "equipment": "brewers-supplies"
    }
   },
   {
@@ -257,7 +259,8 @@
    "source": "SRD 5.2.1",
    "sortOrder": 2,
    "data": {
-    "category": "artisan"
+    "category": "artisan",
+    "equipment": "calligraphers-supplies"
    }
   },
   {
@@ -267,7 +270,8 @@
    "source": "SRD 5.2.1",
    "sortOrder": 3,
    "data": {
-    "category": "artisan"
+    "category": "artisan",
+    "equipment": "carpenters-tools"
    }
   },
   {
@@ -277,7 +281,8 @@
    "source": "SRD 5.2.1",
    "sortOrder": 4,
    "data": {
-    "category": "artisan"
+    "category": "artisan",
+    "equipment": "cartographer-tools"
    }
   },
   {
@@ -287,7 +292,8 @@
    "source": "SRD 5.2.1",
    "sortOrder": 5,
    "data": {
-    "category": "artisan"
+    "category": "artisan",
+    "equipment": "cobblers-tools"
    }
   },
   {
@@ -297,7 +303,8 @@
    "source": "SRD 5.2.1",
    "sortOrder": 6,
    "data": {
-    "category": "artisan"
+    "category": "artisan",
+    "equipment": "cooks-utensils"
    }
   },
   {
@@ -307,7 +314,8 @@
    "source": "SRD 5.2.1",
    "sortOrder": 7,
    "data": {
-    "category": "artisan"
+    "category": "artisan",
+    "equipment": "glassblowers-tools"
    }
   },
   {
@@ -317,7 +325,8 @@
    "source": "SRD 5.2.1",
    "sortOrder": 8,
    "data": {
-    "category": "artisan"
+    "category": "artisan",
+    "equipment": "jewelers-tools"
    }
   },
   {
@@ -327,7 +336,8 @@
    "source": "SRD 5.2.1",
    "sortOrder": 9,
    "data": {
-    "category": "artisan"
+    "category": "artisan",
+    "equipment": "leatherworkers-tools"
    }
   },
   {
@@ -337,7 +347,8 @@
    "source": "SRD 5.2.1",
    "sortOrder": 10,
    "data": {
-    "category": "artisan"
+    "category": "artisan",
+    "equipment": "masons-tools"
    }
   },
   {
@@ -347,7 +358,8 @@
    "source": "SRD 5.2.1",
    "sortOrder": 11,
    "data": {
-    "category": "artisan"
+    "category": "artisan",
+    "equipment": "painters-supplies"
    }
   },
   {
@@ -357,7 +369,8 @@
    "source": "SRD 5.2.1",
    "sortOrder": 12,
    "data": {
-    "category": "artisan"
+    "category": "artisan",
+    "equipment": "potters-tools"
    }
   },
   {
@@ -367,7 +380,8 @@
    "source": "SRD 5.2.1",
    "sortOrder": 13,
    "data": {
-    "category": "artisan"
+    "category": "artisan",
+    "equipment": "smiths-tools"
    }
   },
   {
@@ -377,7 +391,8 @@
    "source": "SRD 5.2.1",
    "sortOrder": 14,
    "data": {
-    "category": "artisan"
+    "category": "artisan",
+    "equipment": "tinkers-tools"
    }
   },
   {
@@ -387,7 +402,8 @@
    "source": "SRD 5.2.1",
    "sortOrder": 15,
    "data": {
-    "category": "artisan"
+    "category": "artisan",
+    "equipment": "weavers-tools"
    }
   },
   {
@@ -397,7 +413,8 @@
    "source": "SRD 5.2.1",
    "sortOrder": 16,
    "data": {
-    "category": "artisan"
+    "category": "artisan",
+    "equipment": "woodcarvers-tools"
    }
   },
   {
@@ -407,7 +424,8 @@
    "source": "SRD 5.2.1",
    "sortOrder": 17,
    "data": {
-    "category": "instrument"
+    "category": "instrument",
+    "equipment": "bagpipes"
    }
   },
   {
@@ -417,7 +435,8 @@
    "source": "SRD 5.2.1",
    "sortOrder": 18,
    "data": {
-    "category": "instrument"
+    "category": "instrument",
+    "equipment": "drum"
    }
   },
   {
@@ -427,7 +446,8 @@
    "source": "SRD 5.2.1",
    "sortOrder": 19,
    "data": {
-    "category": "instrument"
+    "category": "instrument",
+    "equipment": "dulcimer"
    }
   },
   {
@@ -437,7 +457,8 @@
    "source": "SRD 5.2.1",
    "sortOrder": 20,
    "data": {
-    "category": "instrument"
+    "category": "instrument",
+    "equipment": "flute"
    }
   },
   {
@@ -447,7 +468,8 @@
    "source": "SRD 5.2.1",
    "sortOrder": 21,
    "data": {
-    "category": "instrument"
+    "category": "instrument",
+    "equipment": "horn"
    }
   },
   {
@@ -457,7 +479,8 @@
    "source": "SRD 5.2.1",
    "sortOrder": 22,
    "data": {
-    "category": "instrument"
+    "category": "instrument",
+    "equipment": "lute"
    }
   },
   {
@@ -467,7 +490,8 @@
    "source": "SRD 5.2.1",
    "sortOrder": 23,
    "data": {
-    "category": "instrument"
+    "category": "instrument",
+    "equipment": "lyre"
    }
   },
   {
@@ -477,7 +501,8 @@
    "source": "SRD 5.2.1",
    "sortOrder": 24,
    "data": {
-    "category": "instrument"
+    "category": "instrument",
+    "equipment": "pan-flute"
    }
   },
   {
@@ -487,7 +512,8 @@
    "source": "SRD 5.2.1",
    "sortOrder": 25,
    "data": {
-    "category": "instrument"
+    "category": "instrument",
+    "equipment": "shawm"
    }
   },
   {
@@ -497,7 +523,8 @@
    "source": "SRD 5.2.1",
    "sortOrder": 26,
    "data": {
-    "category": "instrument"
+    "category": "instrument",
+    "equipment": "viol"
    }
   },
   {
@@ -507,7 +534,8 @@
    "source": "SRD 5.2.1",
    "sortOrder": 27,
    "data": {
-    "category": "gaming"
+    "category": "gaming",
+    "equipment": "dice"
    }
   },
   {
@@ -517,7 +545,8 @@
    "source": "SRD 5.2.1",
    "sortOrder": 28,
    "data": {
-    "category": "gaming"
+    "category": "gaming",
+    "equipment": "dragonchess"
    }
   },
   {
@@ -527,7 +556,8 @@
    "source": "SRD 5.2.1",
    "sortOrder": 29,
    "data": {
-    "category": "gaming"
+    "category": "gaming",
+    "equipment": "playing-cards"
    }
   },
   {
@@ -537,7 +567,8 @@
    "source": "SRD 5.2.1",
    "sortOrder": 30,
    "data": {
-    "category": "gaming"
+    "category": "gaming",
+    "equipment": "three-dragon-ante"
    }
   },
   {
@@ -547,7 +578,8 @@
    "source": "SRD 5.2.1",
    "sortOrder": 31,
    "data": {
-    "category": "other"
+    "category": "other",
+    "equipment": "disguise-kit"
    }
   },
   {
@@ -557,7 +589,8 @@
    "source": "SRD 5.2.1",
    "sortOrder": 32,
    "data": {
-    "category": "other"
+    "category": "other",
+    "equipment": "forgery-kit"
    }
   },
   {
@@ -567,7 +600,8 @@
    "source": "SRD 5.2.1",
    "sortOrder": 33,
    "data": {
-    "category": "other"
+    "category": "other",
+    "equipment": "herbalism-kit"
    }
   },
   {
@@ -577,7 +611,8 @@
    "source": "SRD 5.2.1",
    "sortOrder": 34,
    "data": {
-    "category": "other"
+    "category": "other",
+    "equipment": "navigators-tools"
    }
   },
   {
@@ -587,7 +622,8 @@
    "source": "SRD 5.2.1",
    "sortOrder": 35,
    "data": {
-    "category": "other"
+    "category": "other",
+    "equipment": "poisoners-kit"
    }
   },
   {
@@ -597,7 +633,8 @@
    "source": "SRD 5.2.1",
    "sortOrder": 36,
    "data": {
-    "category": "other"
+    "category": "other",
+    "equipment": "thieves-tools"
    }
   },
   {
@@ -1658,7 +1695,21 @@
      {
       "key": "A",
       "description": "Greataxe, 4 Handaxes, Explorer's Pack and 15 GP",
-      "gold": 15
+      "gold": 15,
+      "items": [
+       {
+        "key": "greataxe",
+        "quantity": 1
+       },
+       {
+        "key": "handaxe",
+        "quantity": 4
+       },
+       {
+        "key": "explorers-pack",
+        "quantity": 1
+       }
+      ]
      },
      {
       "key": "B",
@@ -1709,7 +1760,25 @@
      {
       "key": "A",
       "description": "Leather Armor, 2 Daggers, a Musical Instrument of your choice, Entertainer's Pack and 19 GP",
-      "gold": 19
+      "gold": 19,
+      "items": [
+       {
+        "key": "leather-armor",
+        "quantity": 1
+       },
+       {
+        "key": "dagger",
+        "quantity": 2
+       },
+       {
+        "chosenTool": "class",
+        "quantity": 1
+       },
+       {
+        "key": "entertainers-pack",
+        "quantity": 1
+       }
+      ]
      },
      {
       "key": "B",
@@ -1778,7 +1847,30 @@
      {
       "key": "A",
       "description": "Chain Shirt, Shield, Mace, Holy Symbol, Priest's Pack and 7 GP",
-      "gold": 7
+      "gold": 7,
+      "items": [
+       {
+        "key": "chain-shirt",
+        "quantity": 1
+       },
+       {
+        "key": "shield",
+        "quantity": 1
+       },
+       {
+        "key": "mace",
+        "quantity": 1
+       },
+       {
+        "name": "Holy Symbol",
+        "description": "An amulet, emblem or reliquary: your choice. A spellcasting focus for Cleric and Paladin spells.",
+        "quantity": 1
+       },
+       {
+        "key": "priests-pack",
+        "quantity": 1
+       }
+      ]
      },
      {
       "key": "B",
@@ -1856,7 +1948,34 @@
      {
       "key": "A",
       "description": "Leather Armor, Shield, Sickle, Druidic Focus (Quarterstaff), Explorer's Pack, Herbalism Kit and 9 GP",
-      "gold": 9
+      "gold": 9,
+      "items": [
+       {
+        "key": "leather-armor",
+        "quantity": 1
+       },
+       {
+        "key": "shield",
+        "quantity": 1
+       },
+       {
+        "key": "sickle",
+        "quantity": 1
+       },
+       {
+        "key": "quarterstaff",
+        "quantity": 1,
+        "name": "Quarterstaff (Druidic Focus)"
+       },
+       {
+        "key": "explorers-pack",
+        "quantity": 1
+       },
+       {
+        "key": "herbalism-kit",
+        "quantity": 1
+       }
+      ]
      },
      {
       "key": "B",
@@ -1941,12 +2060,64 @@
      {
       "key": "A",
       "description": "Chain Mail, Greatsword, Flail, 8 Javelins, Dungeoneer's Pack and 4 GP",
-      "gold": 4
+      "gold": 4,
+      "items": [
+       {
+        "key": "chain-mail",
+        "quantity": 1
+       },
+       {
+        "key": "greatsword",
+        "quantity": 1
+       },
+       {
+        "key": "flail",
+        "quantity": 1
+       },
+       {
+        "key": "javelin",
+        "quantity": 8
+       },
+       {
+        "key": "dungeoneer-pack",
+        "quantity": 1
+       }
+      ]
      },
      {
       "key": "B",
       "description": "Studded Leather Armor, Scimitar, Shortsword, Longbow, 20 Arrows, Quiver, Dungeoneer's Pack and 11 GP",
-      "gold": 11
+      "gold": 11,
+      "items": [
+       {
+        "key": "studded-leather-armor",
+        "quantity": 1
+       },
+       {
+        "key": "scimitar",
+        "quantity": 1
+       },
+       {
+        "key": "shortsword",
+        "quantity": 1
+       },
+       {
+        "key": "longbow",
+        "quantity": 1
+       },
+       {
+        "key": "arrows",
+        "quantity": 20
+       },
+       {
+        "key": "quiver",
+        "quantity": 1
+       },
+       {
+        "key": "dungeoneer-pack",
+        "quantity": 1
+       }
+      ]
      },
      {
       "key": "C",
@@ -2007,7 +2178,25 @@
      {
       "key": "A",
       "description": "Spear, 5 Daggers, the Artisan's Tools or Musical Instrument you chose, Explorer's Pack and 11 GP",
-      "gold": 11
+      "gold": 11,
+      "items": [
+       {
+        "key": "spear",
+        "quantity": 1
+       },
+       {
+        "key": "dagger",
+        "quantity": 5
+       },
+       {
+        "chosenTool": "class",
+        "quantity": 1
+       },
+       {
+        "key": "explorers-pack",
+        "quantity": 1
+       }
+      ]
      },
      {
       "key": "B",
@@ -2064,7 +2253,34 @@
      {
       "key": "A",
       "description": "Chain Mail, Shield, Longsword, 6 Javelins, Holy Symbol, Priest's Pack and 9 GP",
-      "gold": 9
+      "gold": 9,
+      "items": [
+       {
+        "key": "chain-mail",
+        "quantity": 1
+       },
+       {
+        "key": "shield",
+        "quantity": 1
+       },
+       {
+        "key": "longsword",
+        "quantity": 1
+       },
+       {
+        "key": "javelin",
+        "quantity": 6
+       },
+       {
+        "name": "Holy Symbol",
+        "description": "An amulet, emblem or reliquary: your choice. A spellcasting focus for Cleric and Paladin spells.",
+        "quantity": 1
+       },
+       {
+        "key": "priests-pack",
+        "quantity": 1
+       }
+      ]
      },
      {
       "key": "B",
@@ -2123,7 +2339,42 @@
      {
       "key": "A",
       "description": "Studded Leather Armor, Scimitar, Shortsword, Longbow, 20 Arrows, Quiver, Druidic Focus (sprig of mistletoe), Explorer's Pack and 7 GP",
-      "gold": 7
+      "gold": 7,
+      "items": [
+       {
+        "key": "studded-leather-armor",
+        "quantity": 1
+       },
+       {
+        "key": "scimitar",
+        "quantity": 1
+       },
+       {
+        "key": "shortsword",
+        "quantity": 1
+       },
+       {
+        "key": "longbow",
+        "quantity": 1
+       },
+       {
+        "key": "arrows",
+        "quantity": 20
+       },
+       {
+        "key": "quiver",
+        "quantity": 1
+       },
+       {
+        "key": "sprig-of-mistletoe",
+        "quantity": 1,
+        "name": "Sprig of Mistletoe (Druidic Focus)"
+       },
+       {
+        "key": "explorers-pack",
+        "quantity": 1
+       }
+      ]
      },
      {
       "key": "B",
@@ -2196,7 +2447,41 @@
      {
       "key": "A",
       "description": "Leather Armor, 2 Daggers, Shortsword, Shortbow, 20 Arrows, Quiver, Thieves' Tools, Burglar's Pack and 8 GP",
-      "gold": 8
+      "gold": 8,
+      "items": [
+       {
+        "key": "leather-armor",
+        "quantity": 1
+       },
+       {
+        "key": "dagger",
+        "quantity": 2
+       },
+       {
+        "key": "shortsword",
+        "quantity": 1
+       },
+       {
+        "key": "shortbow",
+        "quantity": 1
+       },
+       {
+        "key": "arrows",
+        "quantity": 20
+       },
+       {
+        "key": "quiver",
+        "quantity": 1
+       },
+       {
+        "key": "thieves-tools",
+        "quantity": 1
+       },
+       {
+        "key": "burglars-pack",
+        "quantity": 1
+       }
+      ]
      },
      {
       "key": "B",
@@ -2247,7 +2532,26 @@
      {
       "key": "A",
       "description": "Spear, 2 Daggers, Arcane Focus (crystal), Dungeoneer's Pack and 28 GP",
-      "gold": 28
+      "gold": 28,
+      "items": [
+       {
+        "key": "spear",
+        "quantity": 1
+       },
+       {
+        "key": "dagger",
+        "quantity": 2
+       },
+       {
+        "key": "crystal",
+        "quantity": 1,
+        "name": "Crystal (Arcane Focus)"
+       },
+       {
+        "key": "dungeoneer-pack",
+        "quantity": 1
+       }
+      ]
      },
      {
       "key": "B",
@@ -2333,7 +2637,35 @@
      {
       "key": "A",
       "description": "Leather Armor, Sickle, 2 Daggers, Arcane Focus (orb), Book (occult lore), Scholar's Pack and 15 GP",
-      "gold": 15
+      "gold": 15,
+      "items": [
+       {
+        "key": "leather-armor",
+        "quantity": 1
+       },
+       {
+        "key": "sickle",
+        "quantity": 1
+       },
+       {
+        "key": "dagger",
+        "quantity": 2
+       },
+       {
+        "key": "orb",
+        "quantity": 1,
+        "name": "Orb (Arcane Focus)"
+       },
+       {
+        "key": "book",
+        "quantity": 1,
+        "name": "Book (occult lore)"
+       },
+       {
+        "key": "scholars-pack",
+        "quantity": 1
+       }
+      ]
      },
      {
       "key": "B",
@@ -2384,7 +2716,30 @@
      {
       "key": "A",
       "description": "2 Daggers, Arcane Focus (Quarterstaff), Robe, Spellbook, Scholar's Pack and 5 GP",
-      "gold": 5
+      "gold": 5,
+      "items": [
+       {
+        "key": "dagger",
+        "quantity": 2
+       },
+       {
+        "key": "quarterstaff",
+        "quantity": 1,
+        "name": "Quarterstaff (Arcane Focus)"
+       },
+       {
+        "key": "robe",
+        "quantity": 1
+       },
+       {
+        "key": "spellbook",
+        "quantity": 1
+       },
+       {
+        "key": "scholars-pack",
+        "quantity": 1
+       }
+      ]
      },
      {
       "key": "B",
@@ -2434,7 +2789,31 @@
      {
       "key": "A",
       "description": "Calligrapher's Supplies, Book (prayers), Holy Symbol, Parchment (10 sheets), Robe and 8 GP",
-      "gold": 8
+      "gold": 8,
+      "items": [
+       {
+        "key": "calligraphers-supplies",
+        "quantity": 1
+       },
+       {
+        "key": "book",
+        "quantity": 1,
+        "name": "Book (prayers)"
+       },
+       {
+        "name": "Holy Symbol",
+        "description": "An amulet, emblem or reliquary: your choice. A spellcasting focus for Cleric and Paladin spells.",
+        "quantity": 1
+       },
+       {
+        "key": "parchment",
+        "quantity": 10
+       },
+       {
+        "key": "robe",
+        "quantity": 1
+       }
+      ]
      },
      {
       "key": "B",
@@ -2471,7 +2850,30 @@
      {
       "key": "A",
       "description": "2 Daggers, Thieves' Tools, Crowbar, 2 Pouches, Traveler's Clothes and 16 GP",
-      "gold": 16
+      "gold": 16,
+      "items": [
+       {
+        "key": "dagger",
+        "quantity": 2
+       },
+       {
+        "key": "thieves-tools",
+        "quantity": 1
+       },
+       {
+        "key": "crowbar",
+        "quantity": 1
+       },
+       {
+        "key": "pouch",
+        "quantity": 2
+       },
+       {
+        "key": "clothes-travelers",
+        "quantity": 1,
+        "name": "Traveler's Clothes"
+       }
+      ]
      },
      {
       "key": "B",
@@ -2513,7 +2915,30 @@
      {
       "key": "A",
       "description": "Quarterstaff, Calligrapher's Supplies, Book (history), Parchment (8 sheets), Robe and 8 GP",
-      "gold": 8
+      "gold": 8,
+      "items": [
+       {
+        "key": "quarterstaff",
+        "quantity": 1
+       },
+       {
+        "key": "calligraphers-supplies",
+        "quantity": 1
+       },
+       {
+        "key": "book",
+        "quantity": 1,
+        "name": "Book (history)"
+       },
+       {
+        "key": "parchment",
+        "quantity": 8
+       },
+       {
+        "key": "robe",
+        "quantity": 1
+       }
+      ]
      },
      {
       "key": "B",
@@ -2553,7 +2978,38 @@
      {
       "key": "A",
       "description": "Spear, Shortbow, 20 Arrows, the Gaming Set you chose, Healer's Kit, Quiver, Traveler's Clothes and 14 GP",
-      "gold": 14
+      "gold": 14,
+      "items": [
+       {
+        "key": "spear",
+        "quantity": 1
+       },
+       {
+        "key": "shortbow",
+        "quantity": 1
+       },
+       {
+        "key": "arrows",
+        "quantity": 20
+       },
+       {
+        "chosenTool": "background",
+        "quantity": 1
+       },
+       {
+        "key": "healers-kit",
+        "quantity": 1
+       },
+       {
+        "key": "quiver",
+        "quantity": 1
+       },
+       {
+        "key": "clothes-travelers",
+        "quantity": 1,
+        "name": "Traveler's Clothes"
+       }
+      ]
      },
      {
       "key": "B",
