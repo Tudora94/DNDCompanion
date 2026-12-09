@@ -1,0 +1,139 @@
+name: Install or update the database
+
+# Runs SQL/InstallFreshDatabase.sql on a server's SQL Server over WinRM (#249), so nobody has to sign in to the
+# server to run it. Manual only: Actions > "Install or update the database" > Run workflow, from Main.
+#
+# The script is re-runnable and never drops anything: on a new server it creates DndDb, the DnDLogin login and
+# every table; on an existing one it adds only what's missing. So this is also "bring the database up to date"
+# after a PR adds a script to SQL/run-order.txt. Run it before pushing the api_v* (or api_uat_v*) tag that needs it.
+#
+# It uses the same connection and secrets as Publish-Dnd-server.yml, in the GitHub environment of the target:
+#   WEBDEPLOY_SERVER, WEBDEPLOY_USERNAME, WEBDEPLOY_PASSWORD  the WinRM connection (production's host is
+#                                                            WEBDEPLOY_SERVER; UAT's is the DEPLOY_SERVER
+#                                                            variable or uat.tudor-enterprises.com)
+#   SQL_PASS                                                 the DnDLogin password, used only if it creates the login
+# sqlcmd signs in to SQL Server as the WinRM user (-E), so that Windows account must be a sysadmin on the instance.
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        description: Which server's database
+        type: choice
+        options: [ uat, production ]
+        default: uat
+      confirm:
+        description: Type the server name again (uat or production) to confirm
+        type: string
+        required: true
+      backup:
+        description: Back up DndDb first (a copy-only .bak in SQL Server's default backup folder)
+        type: boolean
+        default: true
+      sql_instance:
+        description: SQL Server instance on that server. Leave blank to use the deployed API's Sql:DataSource, or .\SQLEXPRESS
+        type: string
+        required: false
+
+permissions:
+  contents: read
+
+# Shares the API deploy's group, so it never runs on a server while that server's API is being deployed.
+concurrency:
+  group: deploy-api-${{ inputs.target }}
+  cancel-in-progress: false
+
+jobs:
+  install:
+    name: Install or update DndDb (${{ inputs.target }})
+    runs-on: windows-latest
+    environment: ${{ inputs.target }}
+
+    env:
+      SERVER: ${{ inputs.target == 'uat' && (vars.DEPLOY_SERVER || 'uat.tudor-enterprises.com') || secrets.WEBDEPLOY_SERVER }}
+      TARGET: ${{ inputs.target }}
+      CONFIRM: ${{ inputs.confirm }}
+      BACKUP: ${{ inputs.backup }}
+      SQL_INSTANCE: ${{ inputs.sql_instance }}
+
+    steps:
+      - name: Check the run
+        shell: bash
+        env:
+          REF: ${{ github.ref }}
+        run: |
+          if [[ "$REF" != "refs/heads/Main" ]]; then
+            echo "::error::Run this from Main (under 'Use workflow from'), so only merged scripts reach a server. This run is from '$REF'."
+            exit 1
+          fi
+          if [[ "$(echo "$CONFIRM" | tr -d '[:space:]')" != "$TARGET" ]]; then
+            echo "::error::The confirmation must be '$TARGET' (the server you picked). Nothing was run."
+            exit 1
+          fi
+
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Install or update the database on the server
+        shell: pwsh
+        env:
+          USERNAME: ${{ secrets.WEBDEPLOY_USERNAME }}
+          PASSWORD: ${{ secrets.WEBDEPLOY_PASSWORD }}
+          SQL_PASS: ${{ secrets.SQL_PASS }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if ([string]::IsNullOrWhiteSpace($env:SERVER)) { throw "No server to connect to: set WEBDEPLOY_SERVER (production) or DEPLOY_SERVER (uat)." }
+          if ([string]::IsNullOrWhiteSpace($env:SQL_PASS)) { throw "The SQL_PASS secret must be set (the install script needs it to create DnDLogin)." }
+
+          $securePass = ConvertTo-SecureString $env:PASSWORD -AsPlainText -Force
+          $cred = New-Object System.Management.Automation.PSCredential ($env:USERNAME, $securePass)
+          $session = New-PSSession -ComputerName $env:SERVER -Credential $cred -UseSSL -Port 5986 -Authentication Basic -SessionOption (New-PSSessionOption -SkipCNCheck -SkipCACheck)
+
+          try {
+            $remoteDir = Invoke-Command -Session $session -ScriptBlock {
+              $dir = 'C:\Deployment\Database'
+              New-Item -ItemType Directory -Force -Path $dir | Out-Null
+              $dir
+            }
+            Copy-Item -Path 'SQL/InstallFreshDatabase.sql' -Destination "$remoteDir\InstallFreshDatabase.sql" -ToSession $session
+            Write-Host "Copied SQL/InstallFreshDatabase.sql ($(git rev-parse --short HEAD)) to ${env:SERVER}:$remoteDir"
+
+            Invoke-Command -Session $session -ArgumentList $remoteDir, $env:SQL_PASS, ($env:BACKUP -eq 'true'), $env:SQL_INSTANCE -ScriptBlock {
+              param($dir, $sqlPass, $backup, $instance)
+              $ErrorActionPreference = 'Stop'
+
+              $sqlcmd = (Get-Command sqlcmd -ErrorAction SilentlyContinue).Source
+              if (-not $sqlcmd) { throw "sqlcmd isn't installed on this server (or isn't on PATH)." }
+
+              # The instance the API uses, unless the run named one.
+              if ([string]::IsNullOrWhiteSpace($instance)) {
+                $settings = 'C:\inetpub\wwwroot\DndServer\appsettings.json'
+                if (Test-Path $settings) { $instance = (Get-Content $settings -Raw | ConvertFrom-Json).Sql.DataSource }
+                if ([string]::IsNullOrWhiteSpace($instance)) { $instance = '.\SQLEXPRESS' }
+              }
+              Write-Host "SQL Server instance: $instance (sqlcmd: $sqlcmd)"
+
+              if ($backup) {
+                $file = 'DndDb_{0:yyyyMMdd_HHmmss}_before_install.bak' -f (Get-Date)
+                # A bare file name goes to the instance's default backup folder, which SQL Server can always write to.
+                $query = "IF DB_ID(N'DndDb') IS NULL PRINT 'No DndDb yet, nothing to back up.' ELSE BEGIN BACKUP DATABASE [DndDb] TO DISK = N'$file' WITH COPY_ONLY, INIT, CHECKSUM; PRINT 'Backed up DndDb to $file in the default backup folder.' END"
+                & $sqlcmd -S $instance -E -C -b -Q $query
+                if ($LASTEXITCODE -ne 0) { throw "The backup failed (sqlcmd exit code $LASTEXITCODE). Nothing was changed." }
+              }
+
+              # sqlcmd reads scripting variables from the environment, so the password never appears on a command line.
+              # -f 65001: the script is UTF-8 without a BOM (the SRD text has accents); Windows sqlcmd would otherwise
+              # read it in the ANSI code page.
+              $env:SqlPassword = $sqlPass
+              try {
+                & $sqlcmd -S $instance -E -C -b -f 65001 -i "$dir\InstallFreshDatabase.sql"
+                if ($LASTEXITCODE -ne 0) { throw "InstallFreshDatabase.sql failed (sqlcmd exit code $LASTEXITCODE). See the output above." }
+              }
+              finally {
+                Remove-Item Env:\SqlPassword -ErrorAction SilentlyContinue
+              }
+              Write-Host "InstallFreshDatabase.sql finished on $instance."
+            }
+          }
+          finally {
+            Remove-PSSession $session
+          }
