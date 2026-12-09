@@ -3,8 +3,6 @@ package com.tudorEnterprises.bagofholding.ui.screens.gm
 import com.tudorEnterprises.bagofholding.constants.LIVE_SESSION_TAB_KEY
 import com.tudorEnterprises.bagofholding.ui.screens.GmSessionBar
 import com.tudorEnterprises.bagofholding.ui.screens.GmTab as LiveTab
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.IntrinsicSize
 import com.tudorEnterprises.bagofholding.ui.components.ScreenInsets
 import android.widget.Toast
 import androidx.compose.foundation.horizontalScroll
@@ -423,8 +421,8 @@ private fun LibraryItemEditor(
                         Text(campaign.name, color = AppColors.Text)
                         MutedText(if (has) "Has a copy" else "Not in this campaign")
                     }
-                    // Its own width: SecondaryButton fills the row by default, which left the name no room (#220).
-                    SecondaryButton(if (has) "Add another" else "Add", onClick = { onAddTo(campaign) }, modifier = Modifier.padding(start = 12.dp).width(IntrinsicSize.Max))
+                    // Its own width: a filling button would leave the name no room (#220).
+                    SecondaryButton(if (has) "Add another" else "Add", onClick = { onAddTo(campaign) }, fill = false, modifier = Modifier.padding(start = 12.dp))
                 }
             }
             TextButton(onClick = { confirmDelete = true }) { Text("Delete from library", color = AppColors.DangerText) }
