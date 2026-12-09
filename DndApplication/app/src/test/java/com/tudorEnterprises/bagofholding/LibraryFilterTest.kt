@@ -7,6 +7,7 @@ import com.tudorEnterprises.bagofholding.dataModels.ItemRarity
 import com.tudorEnterprises.bagofholding.dataModels.responses.LibraryItemResponse
 import com.tudorEnterprises.bagofholding.ui.dialogs.LibraryFilter
 import com.tudorEnterprises.bagofholding.ui.dialogs.filtered
+import com.tudorEnterprises.bagofholding.ui.dialogs.libraryCountLine
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -57,5 +58,13 @@ class LibraryFilterTest {
         assertTrue(filter.hasChips)
         assertEquals(LibraryFilter(query = "sword"), filter.clearedChips())
         assertFalse(filter.clearedChips().hasChips)
+    }
+
+    @Test
+    fun countLineSaysWhenItemsAreHidden() {
+        assertEquals("1 item", libraryCountLine(1, 1))
+        assertEquals("12 items", libraryCountLine(12, 12))
+        assertEquals("Showing 3 of 12", libraryCountLine(3, 12))
+        assertEquals("Showing 0 of 12", libraryCountLine(0, 12))
     }
 }

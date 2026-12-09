@@ -18,6 +18,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.dp
 import com.tudorEnterprises.bagofholding.dataModels.ItemDetails
 import com.tudorEnterprises.bagofholding.dataModels.responses.LibraryItemResponse
+import com.tudorEnterprises.bagofholding.ui.dialogs.AddOutcome
 import com.tudorEnterprises.bagofholding.ui.dialogs.LibraryFilter
 import com.tudorEnterprises.bagofholding.ui.dialogs.LibraryFilterChips
 import com.tudorEnterprises.bagofholding.ui.dialogs.LibraryItemRow
@@ -109,5 +110,21 @@ class LibrarySheetLayoutTest {
 
         compose.onNodeWithText("Clear filters").performClick()
         compose.onAllNodesWithText("Add").assertCountEquals(3)
+    }
+
+    @Test
+    fun anAddShowsItsResultOnItsOwnRow() {
+        compose.setContent {
+            Column(Modifier.width(352.dp)) {
+                LibraryItemRow(items[0], adding = false, enabled = true, outcome = AddOutcome(true, "Added to this campaign.")) {}
+                LibraryItemRow(items[1], adding = false, enabled = true, outcome = AddOutcome(false, "Couldn't reach the server")) {}
+                LibraryItemRow(items[2], adding = false, enabled = true) {}
+            }
+        }
+        compose.onNodeWithText("Added to this campaign.").assertIsDisplayed()
+        compose.onNodeWithText("Add another").assertIsDisplayed()
+        compose.onNodeWithText("Couldn't reach the server").assertIsDisplayed()
+        // The failed row and the untouched row both still offer a plain Add.
+        compose.onAllNodesWithText("Add").assertCountEquals(2)
     }
 }
