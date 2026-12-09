@@ -21,12 +21,14 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 
 /**
  * The GM's "From my library" rows (#234). The Add button used to fill the row, which left the item's name a width of
  * zero: the sheet looked empty, with an Add button in the middle of each very tall card.
  */
 @RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE) // real text measuring: in the default mode text is about 1 px per letter
 @Config(sdk = [34], qualifiers = "w392dp-h848dp")
 class LibrarySheetLayoutTest {
     @get:Rule val compose = createComposeRule()
