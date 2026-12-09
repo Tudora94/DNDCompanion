@@ -2,6 +2,7 @@ package com.tudorEnterprises.bagofholding.ui.dialogs
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Text
@@ -80,35 +81,46 @@ fun LibrarySheet(campaignId: Int, onDismiss: () -> Unit, onAdded: (String) -> Un
                 val shown = list.matching(query)
                 if (shown.isEmpty()) item { EmptyState("No library items match \"${query.trim()}\".") }
                 items(shown, key = { it.id }) { libraryItem ->
-                    AppCard {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Column(Modifier.weight(1f)) {
-                                Text(libraryItem.itemName, color = AppColors.Text, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
-                                libraryItem.details?.summary()?.takeIf { it.isNotEmpty() }?.let { MutedText(it) }
-                                MutedText(usedInLine(libraryItem.usedIn))
+                    LibraryItemRow(libraryItem, adding = busyId == libraryItem.id, enabled = busyId == null) {
+                        busyId = libraryItem.id
+                        scope.launch {
+                            val error = http.addLibraryItemToCampaign(libraryItem.id, campaignId)
+                            busyId = null
+                            if (error == null) {
+                                message = "Added ${libraryItem.itemName}."
+                                onAdded(libraryItem.itemName)
+                                items = http.getLibrary() ?: items
+                            } else {
+                                message = error
                             }
-                            SecondaryButton(
-                                text = if (busyId == libraryItem.id) "Adding…" else "Add",
-                                enabled = busyId == null,
-                                onClick = {
-                                    busyId = libraryItem.id
-                                    scope.launch {
-                                        val error = http.addLibraryItemToCampaign(libraryItem.id, campaignId)
-                                        busyId = null
-                                        if (error == null) {
-                                            message = "Added ${libraryItem.itemName}."
-                                            onAdded(libraryItem.itemName)
-                                            items = http.getLibrary() ?: items
-                                        } else {
-                                            message = error
-                                        }
-                                    }
-                                },
-                            )
                         }
                     }
                 }
             }
+        }
+    }
+}
+
+/**
+ * One library item: its name, summary and "Used in …" on the left, and an Add button sized to its text on the right.
+ * The button mustn't fill the row, or the text gets no width and can't be seen (#234).
+ */
+@Composable
+internal fun LibraryItemRow(item: LibraryItemResponse, adding: Boolean, enabled: Boolean, onAdd: () -> Unit) {
+    AppCard(Modifier.fillMaxWidth()) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(item.itemName, color = AppColors.Text, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+                item.details?.summary()?.takeIf { it.isNotEmpty() }?.let { MutedText(it) }
+                MutedText(usedInLine(item.usedIn))
+            }
+            SecondaryButton(
+                text = if (adding) "Adding…" else "Add",
+                enabled = enabled,
+                onClick = onAdd,
+                fill = false,
+                modifier = Modifier.padding(start = 12.dp),
+            )
         }
     }
 }

@@ -216,7 +216,7 @@ fun goldButtonColors() = ButtonDefaults.buttonColors(
     disabledContentColor = AppColors.OnGold.copy(alpha = 0.6f),
 )
 
-/** The screen's main action: full width, gold. Shows a spinner instead of the text while [loading]. */
+/** The screen's main action: full width (unless [fill] is false), gold. Shows a spinner instead of the text while [loading]. */
 @Composable
 fun PrimaryButton(
     text: String,
@@ -224,13 +224,14 @@ fun PrimaryButton(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     loading: Boolean = false,
+    fill: Boolean = true,
 ) {
     Button(
         onClick = onClick,
         enabled = enabled && !loading,
         shape = ButtonShape,
         colors = goldButtonColors(),
-        modifier = modifier.fillMaxWidth().height(52.dp),
+        modifier = modifier.fillWidth(fill).height(52.dp),
     ) {
         if (loading) {
             CircularProgressIndicator(color = AppColors.OnGold, strokeWidth = 2.dp, modifier = Modifier.size(20.dp))
@@ -241,20 +242,26 @@ fun PrimaryButton(
     }
 }
 
-/** A secondary action: full width, outlined in gold. */
+/** A secondary action: full width (unless [fill] is false), outlined in gold. */
 @Composable
-fun SecondaryButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
+fun SecondaryButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true, fill: Boolean = true) {
     OutlinedButton(
         onClick = onClick,
         enabled = enabled,
         shape = ButtonShape,
         border = BorderStroke(1.dp, if (enabled) AppColors.Gold else AppColors.Border),
         colors = ButtonDefaults.outlinedButtonColors(contentColor = AppColors.GoldLight, disabledContentColor = AppColors.Dim),
-        modifier = modifier.fillMaxWidth().height(52.dp),
+        modifier = modifier.fillWidth(fill).height(52.dp),
     ) {
         Text(text, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
+
+/**
+ * Buttons fill their row's width by default. Pass `fill = false` for a button beside text in a Row: a filling button
+ * is measured first and leaves a weighted column no room at all, so its text can't be seen (#220, #234).
+ */
+private fun Modifier.fillWidth(fill: Boolean): Modifier = if (fill) fillMaxWidth() else this
 
 /** A screen's title in gold Cinzel, with an optional muted line under it. */
 @Composable
