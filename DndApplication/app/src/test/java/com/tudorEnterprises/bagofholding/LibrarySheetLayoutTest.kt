@@ -54,7 +54,8 @@ class LibrarySheetLayoutTest {
         assertEquals(3, adds.size)
         val name = compose.onNodeWithText("Ring of Protection").getBoundsInRoot()
         val add = compose.onAllNodesWithText("Add")[0].getBoundsInRoot()
-        assertTrue("Add is ${add.width} wide", add.width < 176.dp)
+        val addWidth = add.right - add.left
+        assertTrue("Add is $addWidth wide", addWidth < 176.dp)
         assertTrue("Add starts at ${add.left}, the name ends at ${name.right}", add.left >= name.right)
         // A card is one row high, not stretched by text wrapped one letter per line.
         assertTrue("Add's card is too tall", add.top < 120.dp)
