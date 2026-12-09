@@ -71,7 +71,7 @@ git tag api_v1.0.0 origin/Main && git push origin api_v1.0.0
 ```
 
 - Only Alex creates release tags. Claude sessions never push tags unless asked to in that conversation.
-- **Run any new `SQL/` scripts on production before pushing an `api_v*` tag** (on UAT's database before an `api_uat_v*` tag).
+- **Run any new `SQL/` scripts on production before pushing an `api_v*` tag** (on UAT's database before an `api_uat_v*` tag): the manual **Install or update the database** workflow (`install-database.yml`) runs `SQL/InstallFreshDatabase.sql` there over WinRM.
 - Each build's API address is in `DndApplication/environments.properties`; the app reads it as `BuildConfig.API_BASE_URL`.
 - Deploy jobs run in the GitHub environments `production` and `uat`. They use the repository secrets for now; a secret with the same name saved on an environment overrides it there.
 - A deploy refuses a tag whose commit isn't on `Main`. A manual run (Actions → Run workflow) must pick a tag under "Use workflow from".
