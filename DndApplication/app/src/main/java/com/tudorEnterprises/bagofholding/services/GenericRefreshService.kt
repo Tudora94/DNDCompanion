@@ -7,6 +7,7 @@ import com.tudorEnterprises.bagofholding.dataModels.responses.CampaignCharacterR
 import com.tudorEnterprises.bagofholding.dataModels.responses.InventoryItemResponse
 import com.tudorEnterprises.bagofholding.dataStorage.CampaignCharacterSqlActivity
 import com.tudorEnterprises.bagofholding.dataStorage.InventorySqlActivity
+import com.tudorEnterprises.bagofholding.dataStorage.tables.CampaignCharactersData
 import com.tudorEnterprises.bagofholding.networking.CampaignHttp
 import com.tudorEnterprises.bagofholding.networking.InventoryHttp
 import kotlinx.coroutines.flow.first
@@ -75,15 +76,25 @@ class GenericRefreshService(val context: Context) {
 
     private suspend fun checkAndDeleteCharacters(characterList: List<CampaignCharacterResponse>, dbCalls: CampaignCharacterSqlActivity, campaignId: Int) {
         val localCharacters = dbCalls.getPlayersForCampaign(campaignId)
-        val serverIds = characterList.map { it.id }.toSet()
-
-        val charactersToDelete = localCharacters.first().filter { it.id !in serverIds }
+        val charactersToDelete = charactersGoneFromServer(localCharacters.first(), characterList)
         if(charactersToDelete.isNotEmpty()) {
             for(character in charactersToDelete) {
-                Log.d("Character Deletion", "deleting character ${character.id}")
+                Log.d("Character Deletion", "deleting character ${character.playerId}")
 
                 dbCalls.deletePlayerById(character.playerId ?: 0, campaignId)
             }
+        }
+    }
+
+    companion object {
+        /**
+         * The cached characters the server no longer has in the campaign. Matches on [CampaignCharactersData.playerId],
+         * the server's character id: the row's own `id` is the Room key ("$campaignId$characterId"), and comparing that
+         * removed and re-added the whole party on every refresh (#246).
+         */
+        fun charactersGoneFromServer(local: List<CampaignCharactersData>, server: List<CampaignCharacterResponse>): List<CampaignCharactersData> {
+            val serverIds = server.map { it.id }.toSet()
+            return local.filter { it.playerId !in serverIds }
         }
     }
 }
