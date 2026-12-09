@@ -20,9 +20,9 @@ data class NpcLibraryFilter(
     val query: String = "",
     val status: NpcStatus? = null,
     val attitude: NpcAttitude? = null,
-    val hideAdded: Boolean = false,
+    val onlyInCampaign: Boolean = false,
 ) {
-    val hasChips: Boolean get() = status != null || attitude != null || hideAdded
+    val hasChips: Boolean get() = status != null || attitude != null || onlyInCampaign
     fun clearedChips(): NpcLibraryFilter = NpcLibraryFilter(query = query)
 }
 
@@ -34,7 +34,7 @@ fun List<Npc>.gmToolsNpcsFor(campaignId: Int, filter: NpcLibraryFilter): List<Np
     filter { it.campaignId == null }.matchingNpcs(filter.query).filter { n ->
         (filter.status == null || NpcStatus.fromValue(n.status) == filter.status) &&
             (filter.attitude == null || NpcAttitude.fromValue(n.attitude) == filter.attitude) &&
-            (!filter.hideAdded || !n.inCampaigns.has(campaignId))
+            (!filter.onlyInCampaign || n.inCampaigns.has(campaignId))
     }
 
 /** An NPC's state for the pick list: "Dead · Hostile", or just "Alive". */
@@ -42,11 +42,11 @@ fun Npc.stateLine(): String =
     listOfNotNull(NpcStatus.fromValue(status).label, NpcAttitude.fromValue(attitude)?.label).joinToString(" · ")
 
 /** The encounters kept in GM tools whose name or notes contain [query], for adding to [campaignId]. */
-fun List<PreparedEncounter>.gmToolsEncountersFor(campaignId: Int, query: String, hideAdded: Boolean): List<PreparedEncounter> {
+fun List<PreparedEncounter>.gmToolsEncountersFor(campaignId: Int, query: String, onlyInCampaign: Boolean): List<PreparedEncounter> {
     val q = query.trim()
     return filter { e ->
         e.campaignId == null &&
             (q.isEmpty() || listOfNotNull(e.name, e.notes).any { it.contains(q, ignoreCase = true) }) &&
-            (!hideAdded || !e.inCampaigns.has(campaignId))
+            (!onlyInCampaign || e.inCampaigns.has(campaignId))
     }
 }

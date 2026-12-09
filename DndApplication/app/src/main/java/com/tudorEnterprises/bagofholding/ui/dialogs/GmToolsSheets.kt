@@ -35,8 +35,11 @@ import com.tudorEnterprises.bagofholding.ui.components.MutedText
 import com.tudorEnterprises.bagofholding.ui.components.SwitchRow
 import kotlinx.coroutines.launch
 
-/** The switch on both sheets: hides what this campaign already has, so the list is only what's left to add (#238). */
-private const val HIDE_ADDED = "Hide ones already in this campaign"
+/**
+ * The switch on both sheets: only what this campaign already has, so the GM can see at a glance what they can bring
+ * up in a session, without the rest of GM tools (#238).
+ */
+private const val ONLY_IN_CAMPAIGN = "Only ones already in this campaign"
 
 /**
  * The NPCs kept in GM tools, to add to [campaignId] from the campaign's NPCs screen (#238). Adding one puts a fresh
@@ -65,7 +68,7 @@ fun NpcLibrarySheet(campaignId: Int, onDismiss: () -> Unit, onAdded: () -> Unit)
                 AppTextField(value = filter.query, onValueChange = { filter = filter.copy(query = it) }, label = "Search by name or place")
                 ChipRow("Status", NpcStatus.entries, filter.status, { it.label }) { filter = filter.copy(status = it) }
                 ChipRow("Attitude to the party", NpcAttitude.entries, filter.attitude, { it.label }) { filter = filter.copy(attitude = it) }
-                SwitchRow(HIDE_ADDED, checked = filter.hideAdded, onCheckedChange = { filter = filter.copy(hideAdded = it) })
+                SwitchRow(ONLY_IN_CAMPAIGN, checked = filter.onlyInCampaign, onCheckedChange = { filter = filter.copy(onlyInCampaign = it) })
             }
         }
         val all = npcs?.filter { it.campaignId == null }
@@ -115,7 +118,7 @@ fun EncounterLibrarySheet(campaignId: Int, onDismiss: () -> Unit, onAdded: () ->
     var encounters by remember { mutableStateOf<List<PreparedEncounter>?>(null) }
     var failed by remember { mutableStateOf(false) }
     var query by remember { mutableStateOf("") }
-    var hideAdded by remember { mutableStateOf(false) }
+    var onlyInCampaign by remember { mutableStateOf(false) }
     var busyId by remember { mutableStateOf<Int?>(null) }
     var outcomes by remember { mutableStateOf<Map<Int, AddOutcome>>(emptyMap()) }
 
@@ -129,7 +132,7 @@ fun EncounterLibrarySheet(campaignId: Int, onDismiss: () -> Unit, onAdded: () ->
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 MutedText("Encounters you keep in GM tools. Adding one copies its monsters, notes and gold into this campaign.")
                 AppTextField(value = query, onValueChange = { query = it }, label = "Search encounters")
-                SwitchRow(HIDE_ADDED, checked = hideAdded, onCheckedChange = { hideAdded = it })
+                SwitchRow(ONLY_IN_CAMPAIGN, checked = onlyInCampaign, onCheckedChange = { onlyInCampaign = it })
             }
         }
         val all = encounters?.filter { it.campaignId == null }
@@ -137,12 +140,12 @@ fun EncounterLibrarySheet(campaignId: Int, onDismiss: () -> Unit, onAdded: () ->
             all = all,
             failed = failed,
             emptyText = "You have no encounters in GM tools yet. Prepare them there to reuse them in any of your campaigns.",
-            shown = all?.gmToolsEncountersFor(campaignId, query, hideAdded),
+            shown = all?.gmToolsEncountersFor(campaignId, query, onlyInCampaign),
             what = "encounters",
             noun = "encounter",
             query = query,
-            hasChips = hideAdded,
-            onClear = { hideAdded = false },
+            hasChips = onlyInCampaign,
+            onClear = { onlyInCampaign = false },
             key = { it.id },
         ) { e ->
             LibraryRow(

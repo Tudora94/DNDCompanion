@@ -53,10 +53,11 @@ class GmToolsLibraryTest {
     }
 
     @Test
-    fun hidingWhatTheCampaignAlreadyHas() {
-        assertEquals(listOf("Glasstaff", "Toblen"), names(NpcLibraryFilter(hideAdded = true), campaignId = 7))
-        assertEquals(listOf("Sildar", "Glasstaff"), names(NpcLibraryFilter(hideAdded = true), campaignId = 8))
-        val filter = NpcLibraryFilter(query = "s", status = NpcStatus.Alive, hideAdded = true)
+    fun onlyWhatTheCampaignAlreadyHas() {
+        assertEquals(listOf("Sildar"), names(NpcLibraryFilter(onlyInCampaign = true), campaignId = 7))
+        assertEquals(listOf("Toblen"), names(NpcLibraryFilter(onlyInCampaign = true), campaignId = 8))
+        assertEquals(emptyList<String>(), names(NpcLibraryFilter(onlyInCampaign = true), campaignId = 99))
+        val filter = NpcLibraryFilter(query = "s", status = NpcStatus.Alive, onlyInCampaign = true)
         assertTrue(filter.hasChips)
         assertEquals(NpcLibraryFilter(query = "s"), filter.clearedChips())
         assertFalse(NpcLibraryFilter(query = "s").hasChips)
@@ -79,11 +80,11 @@ class GmToolsLibraryTest {
         val cragmaw = PreparedEncounter(2, null, "Cragmaw hideout")
         val campaigns = PreparedEncounter(3, 7, "Goblin ambush")
         val all = listOf(ambush, cragmaw, campaigns)
-        fun names(query: String, hide: Boolean) = all.gmToolsEncountersFor(7, query, hide).map { it.name }
+        fun names(query: String, only: Boolean) = all.gmToolsEncountersFor(7, query, only).map { it.name }
         assertEquals(listOf("Goblin ambush", "Cragmaw hideout"), names("", false))
         assertEquals(listOf("Goblin ambush"), names("triboar", false))
-        assertEquals(listOf("Cragmaw hideout"), names("", true))
-        assertEquals(emptyList<String>(), names("goblin", true))
+        assertEquals(listOf("Goblin ambush"), names("", true))
+        assertEquals(emptyList<String>(), names("cragmaw", true))
     }
 
     @Test
