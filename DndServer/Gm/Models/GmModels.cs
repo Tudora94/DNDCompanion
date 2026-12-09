@@ -15,6 +15,13 @@ namespace DndServer.Gm.Models
         public bool IsRevealed { get; set; }
     }
 
+    /// <summary>A campaign that has a copy of something kept in GM tools (#238).</summary>
+    public class CampaignCopy
+    {
+        public int CampaignId { get; set; }
+        public string CampaignName { get; set; } = "";
+    }
+
     /// <summary>An NPC as the GM sees it.</summary>
     public class Npc
     {
@@ -45,6 +52,8 @@ namespace DndServer.Gm.Models
         public List<NpcSection> Sections { get; set; } = new List<NpcSection>();
         /// <summary>Prepared encounters they're in.</summary>
         public List<string> UsedIn { get; set; } = new List<string>();
+        /// <summary>For one kept in GM tools: the campaigns that have a copy (#238). Empty for a campaign's NPC.</summary>
+        public List<CampaignCopy> InCampaigns { get; set; } = new List<CampaignCopy>();
     }
 
     public class SaveNpcRequest

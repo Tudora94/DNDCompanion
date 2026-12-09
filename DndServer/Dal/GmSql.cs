@@ -65,6 +65,11 @@ WHERE COALESCE(N.UserId, C.UserId) = @u ORDER BY CASE WHEN N.CampaignId IS NULL 
 JOIN DndDb.dbo.PreparedEncounter AS P ON PM.PreparedEncounterId = P.Id WHERE PM.NpcId IN ({ids}) ORDER BY P.Name"))
                 using (var r = cmd.ExecuteReader())
                     while (r.Read()) npcs[r.GetInt32(0)].UsedIn.Add(r.GetString(1));
+                // Which campaigns have a copy of each NPC kept in GM tools (#238).
+                using (var cmd = Cmd(conn, null, $@"SELECT DISTINCT N.LibraryNpcId, C.Id, C.CampaignName FROM DndDb.dbo.Npc AS N
+JOIN DndDb.dbo.CampaignName AS C ON N.CampaignId = C.Id WHERE N.LibraryNpcId IN ({ids}) ORDER BY C.CampaignName, C.Id"))
+                using (var r = cmd.ExecuteReader())
+                    while (r.Read()) npcs[r.GetInt32(0)].InCampaigns.Add(new CampaignCopy { CampaignId = r.GetInt32(1), CampaignName = r.GetString(2) });
                 return npcs.Values.ToList();
             }
             catch (Exception ex)
@@ -84,9 +89,14 @@ LEFT JOIN DndDb.dbo.CampaignName AS C ON N.CampaignId = C.Id WHERE N.Id = @id", 
         public int? OwnerOfNpcSection(int sectionId) => ScalarInt(@"SELECT COALESCE(N.UserId, C.UserId) FROM DndDb.dbo.NpcSection AS S
 JOIN DndDb.dbo.Npc AS N ON S.NpcId = N.Id LEFT JOIN DndDb.dbo.CampaignName AS C ON N.CampaignId = C.Id WHERE S.Id = @id", sectionId);
 
-        /// <summary>Moves an NPC kept in GM tools into a campaign. False if they're already in one.</summary>
+        /// <summary>
+        /// Moves an NPC kept in GM tools into a campaign. False if they're already in one. Copies made from them stop
+        /// pointing at them, since they're no longer in GM tools (#238).
+        /// </summary>
         public bool MoveToCampaign(int npcId, int campaignId) =>
-            Execute("UPDATE DndDb.dbo.Npc SET CampaignId = @c, UpdateTime = @t WHERE Id = @id AND CampaignId IS NULL", npcId, ("@c", SqlDbType.Int, campaignId));
+            Execute(@"UPDATE DndDb.dbo.Npc SET LibraryNpcId = NULL
+WHERE LibraryNpcId = @id AND EXISTS (SELECT 1 FROM DndDb.dbo.Npc WHERE Id = @id AND CampaignId IS NULL);
+UPDATE DndDb.dbo.Npc SET CampaignId = @c, UpdateTime = @t WHERE Id = @id AND CampaignId IS NULL", npcId, ("@c", SqlDbType.Int, campaignId));
 
         int? ScalarInt(string sql, int id)
         {
@@ -201,7 +211,8 @@ UPDATE N SET UpdateTime = @t FROM DndDb.dbo.Npc AS N JOIN DndDb.dbo.NpcSection A
 
         /// <summary>
         /// Copies an NPC into another campaign as someone that party hasn't met: full HP, alive, secrets hidden,
-        /// real name hidden if they have a cover name. Returns the new id, or 0.
+        /// real name hidden if they have a cover name. The copy remembers the GM tools NPC it came from, through any
+        /// copies in between (#238). Returns the new id, or 0.
         /// </summary>
         public int CopyNpc(int userId, int npcId, int toCampaignId)
         {
@@ -211,9 +222,9 @@ UPDATE N SET UpdateTime = @t FROM DndDb.dbo.Npc AS N JOIN DndDb.dbo.NpcSection A
                 using var cmd = Cmd(conn, null, @"SET XACT_ABORT ON; BEGIN TRANSACTION;
 DECLARE @new int;
 INSERT INTO DndDb.dbo.Npc (CampaignId, UserId, Name, ShownName, NameRevealed, Role, Location, Faction, Status, Attitude, StatMonsterId,
-    MaxHp, CurrentHp, ArmorClass, InitiativeBonus, Description, Notes, Introduced, UpdateTime)
+    MaxHp, CurrentHp, ArmorClass, InitiativeBonus, Description, Notes, Introduced, UpdateTime, LibraryNpcId)
 SELECT @to, @u, Name, ShownName, CASE WHEN ISNULL(ShownName, N'') = N'' THEN 1 ELSE 0 END, Role, Location, Faction, 1, Attitude, StatMonsterId,
-    MaxHp, MaxHp, ArmorClass, InitiativeBonus, Description, Notes, 0, @t
+    MaxHp, MaxHp, ArmorClass, InitiativeBonus, Description, Notes, 0, @t, COALESCE(LibraryNpcId, CASE WHEN CampaignId IS NULL THEN Id END)
 FROM DndDb.dbo.Npc WHERE Id = @id;
 SET @new = CASE WHEN @@ROWCOUNT = 1 THEN SCOPE_IDENTITY() END;
 IF @new IS NOT NULL
@@ -231,7 +242,10 @@ SELECT @new;", ("@id", SqlDbType.Int, npcId), ("@to", SqlDbType.Int, toCampaignI
             }
         }
 
-        /// <summary>Deletes an NPC, taking them out of prepared encounters. Past fights keep their combatant.</summary>
+        /// <summary>
+        /// Deletes an NPC, taking them out of prepared encounters. Past fights keep their combatant, and campaigns keep
+        /// their copies.
+        /// </summary>
         public bool DeleteNpc(int npcId)
         {
             try
@@ -241,6 +255,7 @@ SELECT @new;", ("@id", SqlDbType.Int, npcId), ("@to", SqlDbType.Int, toCampaignI
 DELETE FROM DndDb.dbo.NpcSection WHERE NpcId = @id;
 DELETE FROM DndDb.dbo.PreparedMonster WHERE NpcId = @id;
 UPDATE DndDb.dbo.Combatant SET NpcId = NULL WHERE NpcId = @id;
+UPDATE DndDb.dbo.Npc SET LibraryNpcId = NULL WHERE LibraryNpcId = @id;
 DELETE FROM DndDb.dbo.Npc WHERE Id = @id;
 SELECT @@ROWCOUNT;
 COMMIT;", ("@id", SqlDbType.Int, npcId));
