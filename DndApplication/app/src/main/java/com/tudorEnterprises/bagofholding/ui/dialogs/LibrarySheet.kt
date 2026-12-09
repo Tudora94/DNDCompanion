@@ -44,6 +44,15 @@ fun List<LibraryItemResponse>.matching(query: String): List<LibraryItemResponse>
 fun usedInLine(usedIn: List<String>?): String =
     if (usedIn.isNullOrEmpty()) "Not in any campaign yet" else "Used in " + usedIn.joinToString(", ")
 
+/** "12 items", or "Showing 3 of 12" when the search or chips hide some. */
+fun libraryCountLine(shown: Int, total: Int): String = when {
+    shown == total -> if (total == 1) "1 item" else "$total items"
+    else -> "Showing $shown of $total"
+}
+
+/** What happened the last time the GM tapped Add on a row: shown on that row, where they're looking (#234). */
+data class AddOutcome(val added: Boolean, val text: String)
+
 /**
  * The GM's item library: pick an item to copy into [campaignId]. The copy starts with its secret sections hidden,
  * its charges full and, if it has a "players see it as" name, unidentified. [onAdded] runs after each add.
@@ -57,7 +66,7 @@ fun LibrarySheet(campaignId: Int, onDismiss: () -> Unit, onAdded: (String) -> Un
     var failed by remember { mutableStateOf(false) }
     var filter by remember { mutableStateOf(LibraryFilter()) }
     var busyId by remember { mutableStateOf<Int?>(null) }
-    var message by remember { mutableStateOf<String?>(null) }
+    var outcomes by remember { mutableStateOf<Map<Int, AddOutcome>>(emptyMap()) }
 
     LaunchedEffect(Unit) {
         items = http.getLibrary()
@@ -70,7 +79,6 @@ fun LibrarySheet(campaignId: Int, onDismiss: () -> Unit, onAdded: (String) -> Un
                 MutedText("Items you've saved to your library. Adding one puts a fresh copy in this campaign.")
                 AppTextField(value = filter.query, onValueChange = { filter = filter.copy(query = it) }, label = "Search", modifier = Modifier.padding(top = 8.dp))
                 LibraryFilterChips(filter, onChange = { filter = it }, modifier = Modifier.padding(top = 8.dp))
-                message?.let { Text(it, color = AppColors.GoldLight, fontSize = 14.sp, modifier = Modifier.padding(top = 8.dp)) }
             }
         }
         val list = items
@@ -80,19 +88,24 @@ fun LibrarySheet(campaignId: Int, onDismiss: () -> Unit, onAdded: (String) -> Un
             list.isEmpty() -> item { EmptyState("Your library is empty. Turn on \"Also save to my library\" when you create an item.") }
             else -> {
                 val shown = list.filtered(filter)
+                item { MutedText(libraryCountLine(shown.size, list.size)) }
                 if (shown.isEmpty()) item { NoLibraryMatches(filter, onClear = { filter = filter.clearedChips() }) }
                 items(shown, key = { it.id }) { libraryItem ->
-                    LibraryItemRow(libraryItem, adding = busyId == libraryItem.id, enabled = busyId == null) {
+                    LibraryItemRow(
+                        libraryItem,
+                        adding = busyId == libraryItem.id,
+                        enabled = busyId == null,
+                        outcome = outcomes[libraryItem.id],
+                    ) {
                         busyId = libraryItem.id
                         scope.launch {
                             val error = http.addLibraryItemToCampaign(libraryItem.id, campaignId)
                             busyId = null
+                            outcomes = outcomes + (libraryItem.id to (error?.let { AddOutcome(false, it) } ?: AddOutcome(true, "Added to this campaign.")))
                             if (error == null) {
-                                message = "Added ${libraryItem.itemName}."
                                 onAdded(libraryItem.itemName)
+                                // Refreshes "Used in …" so the row shows this campaign.
                                 items = http.getLibrary() ?: items
-                            } else {
-                                message = error
                             }
                         }
                     }
@@ -107,16 +120,29 @@ fun LibrarySheet(campaignId: Int, onDismiss: () -> Unit, onAdded: (String) -> Un
  * The button mustn't fill the row, or the text gets no width and can't be seen (#234).
  */
 @Composable
-internal fun LibraryItemRow(item: LibraryItemResponse, adding: Boolean, enabled: Boolean, onAdd: () -> Unit) {
+internal fun LibraryItemRow(
+    item: LibraryItemResponse,
+    adding: Boolean,
+    enabled: Boolean,
+    outcome: AddOutcome? = null,
+    onAdd: () -> Unit,
+) {
     AppCard(Modifier.fillMaxWidth()) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text(item.itemName, color = AppColors.Text, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
                 item.details?.summary()?.takeIf { it.isNotEmpty() }?.let { MutedText(it) }
                 MutedText(usedInLine(item.usedIn))
+                outcome?.let {
+                    Text(it.text, color = if (it.added) AppColors.GoldLight else AppColors.Error, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                }
             }
             SecondaryButton(
-                text = if (adding) "Adding…" else "Add",
+                text = when {
+                    adding -> "Adding…"
+                    outcome?.added == true -> "Add another"
+                    else -> "Add"
+                },
                 enabled = enabled,
                 onClick = onAdd,
                 fill = false,
