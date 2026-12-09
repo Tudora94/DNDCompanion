@@ -17,6 +17,8 @@ data class PreparedEncounter(
     val loot: List<PreparedLoot>? = emptyList(),
     /** Gold (gp) to hand out after the fight: it waits in the Loot tab once the fight ends. */
     val lootGold: Int = 0,
+    /** For one kept in GM tools: the campaigns that have a copy (#238). */
+    val inCampaigns: List<CampaignCopy>? = emptyList(),
 )
 
 data class PreparedLoot(val itemId: Int, val name: String, val itemType: Int = 0)

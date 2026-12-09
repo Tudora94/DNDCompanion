@@ -44,9 +44,9 @@ fun List<LibraryItemResponse>.matching(query: String): List<LibraryItemResponse>
 fun usedInLine(usedIn: List<String>?): String =
     if (usedIn.isNullOrEmpty()) "Not in any campaign yet" else "Used in " + usedIn.joinToString(", ")
 
-/** "12 items", or "Showing 3 of 12" when the search or chips hide some. */
-fun libraryCountLine(shown: Int, total: Int): String = when {
-    shown == total -> if (total == 1) "1 item" else "$total items"
+/** "12 items", or "Showing 3 of 12" when the search or chips hide some. [noun] is singular: "item", "NPC". */
+fun libraryCountLine(shown: Int, total: Int, noun: String = "item"): String = when {
+    shown == total -> if (total == 1) "1 $noun" else "$total ${noun}s"
     else -> "Showing $shown of $total"
 }
 
@@ -126,13 +126,26 @@ internal fun LibraryItemRow(
     enabled: Boolean,
     outcome: AddOutcome? = null,
     onAdd: () -> Unit,
+) = LibraryRow(item.itemName, listOfNotNull(item.details?.summary(), usedInLine(item.usedIn)), adding, enabled, outcome, onAdd)
+
+/**
+ * A row to add something from a library: [title] and its [lines] on the left, Add on the right, and the last add's
+ * result under the lines. Used for items, and NPCs and encounters kept in GM tools (#238).
+ */
+@Composable
+internal fun LibraryRow(
+    title: String,
+    lines: List<String>,
+    adding: Boolean,
+    enabled: Boolean,
+    outcome: AddOutcome?,
+    onAdd: () -> Unit,
 ) {
     AppCard(Modifier.fillMaxWidth()) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text(item.itemName, color = AppColors.Text, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
-                item.details?.summary()?.takeIf { it.isNotEmpty() }?.let { MutedText(it) }
-                MutedText(usedInLine(item.usedIn))
+                Text(title, color = AppColors.Text, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+                lines.filter { it.isNotBlank() }.forEach { MutedText(it) }
                 outcome?.let {
                     Text(it.text, color = if (it.added) AppColors.GoldLight else AppColors.Error, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
                 }

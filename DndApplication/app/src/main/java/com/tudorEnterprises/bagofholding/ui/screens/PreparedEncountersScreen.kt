@@ -59,6 +59,8 @@ import com.tudorEnterprises.bagofholding.ui.components.EmptyState
 import com.tudorEnterprises.bagofholding.ui.components.InfoChip
 import com.tudorEnterprises.bagofholding.ui.components.MutedText
 import com.tudorEnterprises.bagofholding.ui.components.PrimaryButton
+import com.tudorEnterprises.bagofholding.ui.components.SecondaryButton
+import com.tudorEnterprises.bagofholding.ui.dialogs.EncounterLibrarySheet
 import com.tudorEnterprises.bagofholding.ui.components.ScreenHeader
 import com.tudorEnterprises.bagofholding.ui.components.SectionHeader
 import com.tudorEnterprises.bagofholding.ui.components.appFieldColors
@@ -91,6 +93,7 @@ fun PreparedEncountersScreen(navController: NavController, campaignId: Int, camp
         // null: no dialog; an encounter with id 0: a new one.
         var editing by remember { mutableStateOf<PreparedEncounter?>(null) }
         var confirmDelete by remember { mutableStateOf<PreparedEncounter?>(null) }
+        var fromGmTools by remember { mutableStateOf(false) }
 
         suspend fun refresh() {
             http.getEncounters(campaignId)?.let { encounters = it }
@@ -115,8 +118,16 @@ fun PreparedEncountersScreen(navController: NavController, campaignId: Int, camp
                     onDelete = { confirmDelete = it },
                     modifier = Modifier.weight(1f)
                 )
-                PrimaryButton("New encounter", onClick = { editing = PreparedEncounter(0, campaignId, "") }, modifier = Modifier.padding(16.dp))
+                // Encounters kept in GM tools, searchable here so they needn't be added from GM tools one by one (#238).
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth().padding(16.dp)) {
+                    SecondaryButton("From GM tools", onClick = { fromGmTools = true }, modifier = Modifier.weight(1f))
+                    PrimaryButton("New encounter", onClick = { editing = PreparedEncounter(0, campaignId, "") }, modifier = Modifier.weight(1f))
+                }
             }
+        }
+
+        if (fromGmTools) {
+            EncounterLibrarySheet(campaignId = campaignId, onDismiss = { fromGmTools = false }, onAdded = { scope.launch { refresh() } })
         }
 
         editing?.let { e ->
