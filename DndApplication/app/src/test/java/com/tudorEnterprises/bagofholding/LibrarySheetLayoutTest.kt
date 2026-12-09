@@ -2,6 +2,10 @@ package com.tudorEnterprises.bagofholding
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.width
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
@@ -10,10 +14,15 @@ import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.dp
 import com.tudorEnterprises.bagofholding.dataModels.ItemDetails
 import com.tudorEnterprises.bagofholding.dataModels.responses.LibraryItemResponse
+import com.tudorEnterprises.bagofholding.ui.dialogs.LibraryFilter
+import com.tudorEnterprises.bagofholding.ui.dialogs.LibraryFilterChips
 import com.tudorEnterprises.bagofholding.ui.dialogs.LibraryItemRow
+import com.tudorEnterprises.bagofholding.ui.dialogs.NoLibraryMatches
+import com.tudorEnterprises.bagofholding.ui.dialogs.filtered
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -73,5 +82,32 @@ class LibrarySheetLayoutTest {
     fun addingShowsOnTheButton() {
         compose.setContent { LibraryItemRow(items[0], adding = true, enabled = false, onAdd = {}) }
         compose.onNodeWithText("Adding…").assertIsDisplayed()
+    }
+
+    @Test
+    fun chipsNarrowTheListAndClearFiltersBringsItBack() {
+        compose.setContent {
+            var filter by remember { mutableStateOf(LibraryFilter()) }
+            Column(Modifier.width(352.dp)) {
+                LibraryFilterChips(filter, onChange = { filter = it })
+                val shown = items.filtered(filter)
+                if (shown.isEmpty()) NoLibraryMatches(filter, onClear = { filter = filter.clearedChips() })
+                shown.forEach { LibraryItemRow(it, adding = false, enabled = true, onAdd = {}) }
+            }
+        }
+        compose.onAllNodesWithText("All").assertCountEquals(3)
+        compose.onAllNodesWithText("Add").assertCountEquals(3)
+
+        compose.onNodeWithText("Wondrous").performClick()
+        compose.onNodeWithText("Ring of Protection").assertIsDisplayed()
+        compose.onAllNodesWithText("Longsword +1").assertCountEquals(0)
+        compose.onAllNodesWithText("Add").assertCountEquals(1)
+
+        compose.onNodeWithText("Armour").performClick()
+        compose.onAllNodesWithText("Add").assertCountEquals(0)
+        compose.onNodeWithText("No library items match these filters.").assertIsDisplayed()
+
+        compose.onNodeWithText("Clear filters").performClick()
+        compose.onAllNodesWithText("Add").assertCountEquals(3)
     }
 }

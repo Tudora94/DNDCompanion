@@ -55,7 +55,7 @@ fun LibrarySheet(campaignId: Int, onDismiss: () -> Unit, onAdded: (String) -> Un
     val scope = rememberCoroutineScope()
     var items by remember { mutableStateOf<List<LibraryItemResponse>?>(null) }
     var failed by remember { mutableStateOf(false) }
-    var query by remember { mutableStateOf("") }
+    var filter by remember { mutableStateOf(LibraryFilter()) }
     var busyId by remember { mutableStateOf<Int?>(null) }
     var message by remember { mutableStateOf<String?>(null) }
 
@@ -68,7 +68,8 @@ fun LibrarySheet(campaignId: Int, onDismiss: () -> Unit, onAdded: (String) -> Un
         item {
             Column {
                 MutedText("Items you've saved to your library. Adding one puts a fresh copy in this campaign.")
-                AppTextField(value = query, onValueChange = { query = it }, label = "Search", modifier = Modifier.padding(top = 8.dp))
+                AppTextField(value = filter.query, onValueChange = { filter = filter.copy(query = it) }, label = "Search", modifier = Modifier.padding(top = 8.dp))
+                LibraryFilterChips(filter, onChange = { filter = it }, modifier = Modifier.padding(top = 8.dp))
                 message?.let { Text(it, color = AppColors.GoldLight, fontSize = 14.sp, modifier = Modifier.padding(top = 8.dp)) }
             }
         }
@@ -78,8 +79,8 @@ fun LibrarySheet(campaignId: Int, onDismiss: () -> Unit, onAdded: (String) -> Un
             list == null -> item { MutedText("Loading…") }
             list.isEmpty() -> item { EmptyState("Your library is empty. Turn on \"Also save to my library\" when you create an item.") }
             else -> {
-                val shown = list.matching(query)
-                if (shown.isEmpty()) item { EmptyState("No library items match \"${query.trim()}\".") }
+                val shown = list.filtered(filter)
+                if (shown.isEmpty()) item { NoLibraryMatches(filter, onClear = { filter = filter.clearedChips() }) }
                 items(shown, key = { it.id }) { libraryItem ->
                     LibraryItemRow(libraryItem, adding = busyId == libraryItem.id, enabled = busyId == null) {
                         busyId = libraryItem.id

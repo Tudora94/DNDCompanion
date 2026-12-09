@@ -73,7 +73,10 @@ import com.tudorEnterprises.bagofholding.ui.components.ScreenHeader
 import com.tudorEnterprises.bagofholding.ui.components.SecondaryButton
 import com.tudorEnterprises.bagofholding.ui.components.SectionHeader
 import com.tudorEnterprises.bagofholding.ui.dialogs.ItemFormSheet
-import com.tudorEnterprises.bagofholding.ui.dialogs.matching
+import com.tudorEnterprises.bagofholding.ui.dialogs.LibraryFilter
+import com.tudorEnterprises.bagofholding.ui.dialogs.LibraryFilterChips
+import com.tudorEnterprises.bagofholding.ui.dialogs.NoLibraryMatches
+import com.tudorEnterprises.bagofholding.ui.dialogs.filtered
 import com.tudorEnterprises.bagofholding.ui.dialogs.usedInLine
 import com.tudorEnterprises.bagofholding.ui.theme.AppColors
 import com.tudorEnterprises.bagofholding.ui.theme.DndApplicationTheme
@@ -105,6 +108,8 @@ fun GmToolsScreen(navController: NavController, initialTab: String = "items", de
     DndApplicationTheme {
         var tab by remember { mutableStateOf(GmTab.fromKey(initialTab)) }
         var query by remember { mutableStateOf("") }
+        // The Items tab's Type, Category and Rarity chips; its search is [query], shared with the other tabs.
+        var itemChips by remember { mutableStateOf(LibraryFilter()) }
         var library by remember { mutableStateOf<List<LibraryItemResponse>?>(null) }
         var npcs by remember { mutableStateOf<List<Npc>?>(null) }
         var monsters by remember { mutableStateOf<List<Monster>?>(null) }
@@ -168,11 +173,13 @@ fun GmToolsScreen(navController: NavController, initialTab: String = "items", de
                     when (tab) {
                         GmTab.Items -> {
                             val all = library
-                            val shown = all.orEmpty().matching(query)
+                            val itemFilter = itemChips.copy(query = query)
+                            val shown = all.orEmpty().filtered(itemFilter)
+                            if (!all.isNullOrEmpty()) item { LibraryFilterChips(itemFilter, onChange = { itemChips = it.copy(query = "") }) }
                             when {
                                 all == null -> item { MutedText("Loading…") }
                                 all.isEmpty() -> item { EmptyState("No library items yet. Items you create here can be added to any of your campaigns.") }
-                                shown.isEmpty() -> item { EmptyState("Nothing matches \"${query.trim()}\".") }
+                                shown.isEmpty() -> item { NoLibraryMatches(itemFilter, onClear = { itemChips = LibraryFilter() }) }
                             }
                             items(shown, key = { "i" + it.id }) { item ->
                                 GmRow(item.itemName, item.details?.summary()?.ifEmpty { null } ?: ItemType.fromValue(item.itemType).label, usedInLine(item.usedIn), null) { editingItem = item }
