@@ -1,3 +1,4 @@
+using DndServer.Gm.Models;
 using DndServer.Prep.Models;
 using DndServer.Session.Models;
 using System.Data;
@@ -91,6 +92,14 @@ WHERE PM.PreparedEncounterId IN ({ids}) ORDER BY PM.SortOrder, PM.Id", conn, tx)
             {
                 using var r = cmd.ExecuteReader();
                 while (r.Read()) list[r.GetInt32(0)].Loot.Add(new PreparedLoot { ItemId = r.GetInt32(1), Name = r.GetString(2), ItemType = r.GetByte(3) });
+            }
+            if (campaignId == null)
+            {
+                // Which campaigns have a copy of each encounter kept in GM tools (#238).
+                using var cmd = new SqlCommand($@"SELECT DISTINCT P.LibraryEncounterId, C.Id, C.CampaignName FROM DndDb.dbo.PreparedEncounter AS P
+JOIN DndDb.dbo.CampaignName AS C ON P.CampaignId = C.Id WHERE P.LibraryEncounterId IN ({ids}) ORDER BY C.CampaignName, C.Id", conn, tx);
+                using var r = cmd.ExecuteReader();
+                while (r.Read()) list[r.GetInt32(0)].InCampaigns.Add(new CampaignCopy { CampaignId = r.GetInt32(1), CampaignName = r.GetString(2) });
             }
             return list.Values.ToList();
         }
@@ -198,7 +207,10 @@ WHERE Id = @i AND CampaignId = @c AND UserId = @u AND PlayerId IS NULL", conn, t
             }
         }
 
-        /// <summary>Deletes a prepared encounter; its loot goes back to plain loot and past fights forget the link.</summary>
+        /// <summary>
+        /// Deletes a prepared encounter; its loot goes back to plain loot, past fights forget the link, and campaigns keep
+        /// their copies of one kept in GM tools.
+        /// </summary>
         public bool Delete(int id)
         {
             try
@@ -209,6 +221,7 @@ IF EXISTS (SELECT 1 FROM DndDb.dbo.PreparedEncounter WHERE Id = @id)
 BEGIN
     UPDATE DndDb.dbo.Inventory SET PreparedEncounterId = NULL WHERE PreparedEncounterId = @id;
     UPDATE DndDb.dbo.Encounter SET PreparedEncounterId = NULL WHERE PreparedEncounterId = @id;
+    UPDATE DndDb.dbo.PreparedEncounter SET LibraryEncounterId = NULL WHERE LibraryEncounterId = @id;
     DELETE FROM DndDb.dbo.PreparedMonster WHERE PreparedEncounterId = @id;
     DELETE FROM DndDb.dbo.PreparedEncounter WHERE Id = @id;
     SELECT 1;
@@ -248,7 +261,7 @@ LEFT JOIN DndDb.dbo.CampaignName AS C ON P.CampaignId = C.Id WHERE P.Id = @id", 
 
         /// <summary>
         /// Copies an encounter kept in GM tools into a campaign: its monsters, notes and gold. The original stays in GM
-        /// tools. Returns the new id, or an error message.
+        /// tools, and the copy remembers it (#238). Returns the new id, or an error message.
         /// </summary>
         public (int id, string? error) CopyToCampaign(int userId, int id, int campaignId)
         {
@@ -259,8 +272,8 @@ LEFT JOIN DndDb.dbo.CampaignName AS C ON P.CampaignId = C.Id WHERE P.Id = @id", 
 DECLARE @new int;
 IF EXISTS (SELECT 1 FROM DndDb.dbo.PreparedEncounter WHERE Id = @id AND CampaignId IS NULL AND UserId = @u)
 BEGIN
-    INSERT INTO DndDb.dbo.PreparedEncounter (CampaignId, UserId, Name, Notes, LootGold, UpdateTime)
-    SELECT @c, @u, Name, Notes, LootGold, @t FROM DndDb.dbo.PreparedEncounter WHERE Id = @id;
+    INSERT INTO DndDb.dbo.PreparedEncounter (CampaignId, UserId, Name, Notes, LootGold, UpdateTime, LibraryEncounterId)
+    SELECT @c, @u, Name, Notes, LootGold, @t, @id FROM DndDb.dbo.PreparedEncounter WHERE Id = @id;
     SET @new = SCOPE_IDENTITY();
     INSERT INTO DndDb.dbo.PreparedMonster (PreparedEncounterId, Name, Hp, ArmorClass, InitiativeBonus, Count, SortOrder, ShownName, MonsterId, NpcId)
     SELECT @new, Name, Hp, ArmorClass, InitiativeBonus, Count, SortOrder, ShownName, MonsterId, NULL FROM DndDb.dbo.PreparedMonster WHERE PreparedEncounterId = @id;

@@ -50,6 +50,7 @@ These came after the original schema. Every one must run on the production datab
 | 17 | `AddItemMagicBonus.sql` | #221 Magic weapons | `Inventory.MagicBonus` (+1 to +3 on attack and damage) |
 | 18 | `AddGmToolsPrep.sql` | #222 Prep in GM tools, gold loot | `Npc.UserId`, `PreparedEncounter.UserId` (filled in from the campaign); `Npc.CampaignId` and `PreparedEncounter.CampaignId` become nullable; `PreparedEncounter.LootGold`, `Encounter.LootGold` |
 | 19 | `AddStartingEquipmentGiven.sql` | #228 Starting equipment | `CharacterBuild.StartingEquipmentGiven` (whether the character's starting items have been made). Needs script 8 re-run too: its packages now list their items |
+| 20 | `AddNpcAndEncounterLibraryLinks.sql` | #238 NPCs and encounters from GM tools | `Npc.LibraryNpcId`, `PreparedEncounter.LibraryEncounterId` (the GM tools original a campaign's copy came from) |
 
 ## Checking what a database already has
 
@@ -84,7 +85,9 @@ FROM (VALUES
   ('Inventory.MagicBonus',          '17', CASE WHEN COL_LENGTH('dbo.Inventory','MagicBonus') IS NULL THEN 0 ELSE 1 END),
   ('PreparedEncounter.LootGold',    '18', CASE WHEN COL_LENGTH('dbo.PreparedEncounter','LootGold') IS NULL THEN 0 ELSE 1 END),
   ('Npc.UserId',                    '18', CASE WHEN COL_LENGTH('dbo.Npc','UserId') IS NULL THEN 0 ELSE 1 END),
-  ('CharacterBuild.StartingEquipmentGiven', '19', CASE WHEN COL_LENGTH('dbo.CharacterBuild','StartingEquipmentGiven') IS NULL THEN 0 ELSE 1 END)
+  ('CharacterBuild.StartingEquipmentGiven', '19', CASE WHEN COL_LENGTH('dbo.CharacterBuild','StartingEquipmentGiven') IS NULL THEN 0 ELSE 1 END),
+  ('Npc.LibraryNpcId',                '20', CASE WHEN COL_LENGTH('dbo.Npc','LibraryNpcId') IS NULL THEN 0 ELSE 1 END),
+  ('PreparedEncounter.LibraryEncounterId', '20', CASE WHEN COL_LENGTH('dbo.PreparedEncounter','LibraryEncounterId') IS NULL THEN 0 ELSE 1 END)
 ) AS x(Item, Script, Present)
 ORDER BY x.Script;
 ```

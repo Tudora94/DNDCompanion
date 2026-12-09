@@ -30,3 +30,4 @@ SeedSrd521Reference.sql
 AddItemMagicBonus.sql
 AddGmToolsPrep.sql
 AddStartingEquipmentGiven.sql
+AddNpcAndEncounterLibraryLinks.sql

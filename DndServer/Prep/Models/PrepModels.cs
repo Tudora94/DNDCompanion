@@ -1,3 +1,4 @@
+using DndServer.Gm.Models;
 using DndServer.Session.Models;
 
 namespace DndServer.Prep.Models
@@ -15,6 +16,8 @@ namespace DndServer.Prep.Models
         public List<NewMonster> Monsters { get; set; } = new List<NewMonster>();
         /// <summary>Items set aside to hand out after this fight (only ones nobody holds yet).</summary>
         public List<PreparedLoot> Loot { get; set; } = new List<PreparedLoot>();
+        /// <summary>For one kept in GM tools: the campaigns that have a copy (#238). Empty for a campaign's encounter.</summary>
+        public List<CampaignCopy> InCampaigns { get; set; } = new List<CampaignCopy>();
     }
 
     public class PreparedLoot
