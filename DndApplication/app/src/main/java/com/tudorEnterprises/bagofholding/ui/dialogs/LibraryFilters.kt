@@ -60,20 +60,25 @@ fun LibraryFilterChips(filter: LibraryFilter, onChange: (LibraryFilter) -> Unit,
 
 /** Shown when the library has items but the search and chips hide them all. */
 @Composable
-fun NoLibraryMatches(filter: LibraryFilter, onClear: () -> Unit) {
+fun NoLibraryMatches(filter: LibraryFilter, onClear: () -> Unit) = NoMatches("library items", filter.query, filter.hasChips, onClear)
+
+/** "No [what] match these filters." with Clear filters, or "No [what] match "…"." when only the search is set. */
+@Composable
+internal fun NoMatches(what: String, query: String, hasChips: Boolean, onClear: () -> Unit) {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         EmptyState(
-            if (filter.hasChips) "No library items match these filters."
-            else "No library items match \"${filter.query.trim()}\".",
+            if (hasChips) "No $what match these filters."
+            else "No $what match \"${query.trim()}\".",
         )
-        if (filter.hasChips) {
+        if (hasChips) {
             SecondaryButton("Clear filters", onClick = onClear, fill = false, modifier = Modifier.padding(top = 8.dp))
         }
     }
 }
 
+/** A titled row of one-of chips, starting with "All" (null). Tapping the picked chip goes back to "All". */
 @Composable
-private fun <T> ChipRow(title: String, options: List<T>, picked: T?, label: (T) -> String, onPick: (T?) -> Unit) {
+internal fun <T> ChipRow(title: String, options: List<T>, picked: T?, label: (T) -> String, onPick: (T?) -> Unit) {
     Column {
         Text(title.uppercase(), style = LabelStyle, modifier = Modifier.padding(bottom = 4.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.horizontalScroll(rememberScrollState())) {

@@ -44,6 +44,8 @@ import com.tudorEnterprises.bagofholding.ui.components.CanvasIcons
 import com.tudorEnterprises.bagofholding.ui.components.EmptyState
 import com.tudorEnterprises.bagofholding.ui.components.HeaderIconButton
 import com.tudorEnterprises.bagofholding.ui.components.MutedText
+import com.tudorEnterprises.bagofholding.ui.components.SecondaryButton
+import com.tudorEnterprises.bagofholding.ui.dialogs.NpcLibrarySheet
 import com.tudorEnterprises.bagofholding.ui.components.Tag
 import com.tudorEnterprises.bagofholding.ui.components.TagStyle
 import com.tudorEnterprises.bagofholding.dataModels.GmCampaign
@@ -69,6 +71,7 @@ fun CampaignNpcsScreen(navController: NavController, campaignId: Int, campaignNa
         var monsters by remember { mutableStateOf<List<Monster>>(emptyList()) }
         var failed by remember { mutableStateOf(false) }
         var editing by remember { mutableStateOf<Npc?>(null) }
+        var fromGmTools by remember { mutableStateOf(false) }
 
         suspend fun refresh() {
             val all = gm.getNpcs()
@@ -87,7 +90,12 @@ fun CampaignNpcsScreen(navController: NavController, campaignId: Int, campaignNa
                 onBack = { navController.navigateUp() },
                 onNew = { editing = Npc(campaignId = campaignId) },
                 onOpen = { editing = it },
+                onFromGmTools = { fromGmTools = true },
             )
+        }
+
+        if (fromGmTools) {
+            NpcLibrarySheet(campaignId = campaignId, onDismiss = { fromGmTools = false }, onAdded = { scope.launch { refresh() } })
         }
 
         editing?.let { npc ->
@@ -111,6 +119,7 @@ internal fun CampaignNpcsView(
     onBack: () -> Unit,
     onNew: () -> Unit,
     onOpen: (Npc) -> Unit,
+    onFromGmTools: () -> Unit = {},
 ) {
     val met = npcs.orEmpty().filter { it.introduced }
     val notMet = npcs.orEmpty().filter { !it.introduced }
@@ -129,6 +138,8 @@ internal fun CampaignNpcsView(
                 AddButton("New NPC", onClick = onNew)
             }
         }
+        // NPCs kept in GM tools, searchable here so they needn't be moved in from GM tools one by one (#238).
+        item { SecondaryButton("From GM tools", onClick = onFromGmTools) }
         when {
             npcs == null && failed -> item { EmptyState("Couldn't load the NPCs. Check your connection and try again.") }
             npcs == null -> item { MutedText("Loading…") }

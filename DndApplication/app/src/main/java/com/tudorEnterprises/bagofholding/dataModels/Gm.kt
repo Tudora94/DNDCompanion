@@ -18,6 +18,9 @@ enum class NpcAttitude(val value: Int, val label: String) {
     }
 }
 
+/** A campaign that has a copy of an NPC or encounter kept in GM tools (#238). */
+data class CampaignCopy(val campaignId: Int = 0, val campaignName: String? = "")
+
 data class NpcSection(val id: Int = 0, val title: String = "", val body: String = "", val isRevealed: Boolean = false)
 
 data class Npc(
@@ -45,6 +48,8 @@ data class Npc(
     val introduced: Boolean = false,
     val sections: List<NpcSection>? = emptyList(),
     val usedIn: List<String>? = emptyList(),
+    /** For one kept in GM tools: the campaigns that have a copy (#238). */
+    val inCampaigns: List<CampaignCopy>? = emptyList(),
 ) {
     /** True while the party knows them only by their cover name. */
     val nameHidden: Boolean get() = !nameRevealed && !shownName.isNullOrBlank()
