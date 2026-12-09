@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.width
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertHeightIsAtMost
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertWidthIsAtLeast
 import androidx.compose.ui.test.getBoundsInRoot
@@ -45,7 +46,11 @@ class LibrarySheetLayoutTest {
             }
         }
 
-        items.forEach { compose.onNodeWithText(it.itemName).assertIsDisplayed().assertWidthIsAtLeast(120.dp) }
+        // A Text is as wide as its words, so check it isn't squeezed: wider than a few letters and at most two lines
+        // high. Squeezed to nothing, a name wraps one letter per line and is hundreds of dp tall.
+        items.forEach {
+            compose.onNodeWithText(it.itemName).assertIsDisplayed().assertWidthIsAtLeast(60.dp).assertHeightIsAtMost(60.dp)
+        }
         compose.onNodeWithText("Used in Lost Mine").assertIsDisplayed()
         compose.onAllNodesWithText("Not in any campaign yet").assertCountEquals(2)
 
