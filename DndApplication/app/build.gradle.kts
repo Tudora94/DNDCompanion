@@ -28,8 +28,8 @@ android {
         applicationId = "com.tudorEnterprises.bagofholding"
         minSdk = 26
         targetSdk = 36
-        versionCode = 5
-        versionName = "0.3.1"
+        versionCode = 6
+        versionName = "0.3.2"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         // Release and debug builds use the production API; the uat build type overrides it.
