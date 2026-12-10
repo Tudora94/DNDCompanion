@@ -5,6 +5,7 @@ using DndServer.User.Services;
 using DndServer.Dal;
 using DndServer.Campaign.Models;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.RateLimiting;
 
 namespace DndServer.Controllers
 {
@@ -28,6 +29,7 @@ namespace DndServer.Controllers
 
 
         [HttpPost("Register")]
+        [EnableRateLimiting(AuthRateLimit.Policy)]
         public async Task<ActionResult<string>> Register(RegistrationModel request)
         {
             UserModel user = new UserModel();
@@ -72,6 +74,7 @@ namespace DndServer.Controllers
         }
 
         [HttpPost("Login")]
+        [EnableRateLimiting(AuthRateLimit.Policy)]
         public async Task<ActionResult<TokenModel>> Login(UserLoginModel login) //return TokenModel
         {
             TokenModel token = new TokenModel();
@@ -88,6 +91,12 @@ namespace DndServer.Controllers
             {
                 token.Message = "Invalid Login Credentials";
                 return Ok(token);
+            }
+            // Move an old HMAC-SHA512 hash to PBKDF2 now that we have the password (#253).
+            if (passwordHashing.NeedsRehash(user.PasswordHash))
+            {
+                passwordHashing.CreatePasswordHash(login.Password, out byte[] newHash, out byte[] newSalt);
+                authentication.UpdatePasswordHash(user.Id, newHash, newSalt);
             }
 
             var privateKey = _configuration.GetSection("AppSettings:Token").Value;
