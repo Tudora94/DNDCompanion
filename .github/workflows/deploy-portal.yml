@@ -7,12 +7,13 @@ name: Deploy Portal
 # Runs only from a tag on Main (#164); the tag's prefix picks the server (#213):
 #   portal_v*      production (www.tudor-enterprises.com)   git tag portal_v1.0.0 origin/Main && git push origin portal_v1.0.0
 #   portal_uat_v*  UAT (uat.tudor-enterprises.com)          git tag portal_uat_v1.0.0 origin/Main && git push origin portal_uat_v1.0.0
-# Both servers have the same app pool and paths. The job runs in the GitHub environment "production" or "uat", with
-# the same secrets as the API deploy (an environment secret overrides the repository one).
+# Both servers have the same app pool and paths. Two jobs (#257): "build" runs on GitHub's runners and packages the
+# site; "deploy" runs on the self-hosted runner installed on the target server (label dnd-production or dnd-uat, see
+# docs/self-hosted-runners.md) in the GitHub environment "production" or "uat", and deploys locally, so the server
+# needs no inbound WinRM. "check" then loads the public page from outside.
 # UAT ignores the PORTAL_* repository variables below, which describe production: it keeps the committed
 # relative API address (/DndServer, so UAT's own API) and reads these optional UAT ones instead:
 #   PORTAL_UAT_API_BASE_URL, PORTAL_UAT_API_ORIGIN, PORTAL_UAT_PUBLIC_URL (default https://uat.tudor-enterprises.com/portal/)
-#   DEPLOY_SERVER   on the uat environment, the host to deploy to (default uat.tudor-enterprises.com), as for the API
 # A manual run must pick one of these tags under "Use workflow from". PRs are tested by pr-checks.yml.
 on:
   push:
@@ -32,19 +33,12 @@ env:
   # ---------------------------------------------------------------------------------------------
   IIS_APP_POOL: 'Portal'                                                           # PLACEHOLDER: app pool created for this app
   REMOTE_APP_PATH: 'C:\inetpub\wwwroot\portal'                                     # PLACEHOLDER: physical path of the IIS application
-  REMOTE_STAGING_ZIP: 'C:\Deployment\Deploy\portal.zip'           # PLACEHOLDER: where the package is copied first
   REMOTE_ARCHIVE_DIR: 'C:\Deployment\Archive\Portal'              # PLACEHOLDER: backups of the previous version
 
 jobs:
-  deploy:
-    name: Deploy portal (${{ startsWith(github.ref_name, 'portal_uat_v') && 'UAT' || 'production' }})
+  build:
+    name: Build portal (${{ startsWith(github.ref_name, 'portal_uat_v') && 'UAT' || 'production' }})
     runs-on: windows-latest
-    # Optional: add required reviewers to the "production" environment in Settings > Environments.
-    environment: ${{ startsWith(github.ref_name, 'portal_uat_v') && 'uat' || 'production' }}
-    env:
-      # Where to deploy. Production: the WEBDEPLOY_SERVER secret, as before. UAT: the uat environment's DEPLOY_SERVER
-      # variable, or uat.tudor-enterprises.com. Set here, not at the top, so the job's environment applies.
-      SERVER: ${{ startsWith(github.ref_name, 'portal_uat_v') && (vars.DEPLOY_SERVER || 'uat.tudor-enterprises.com') || secrets.WEBDEPLOY_SERVER }}
 
     steps:
       - name: Checkout code
@@ -98,62 +92,54 @@ jobs:
           name: Portal-Site
           path: ${{ runner.temp }}/portal.zip
 
-      - name: Copy package to server
-        shell: pwsh
-        env:
-          # SECRETS: the same ones the server deploy (Publish-Dnd-server.yml) uses. SERVER (WinRM over HTTPS,
-          # port 5986) is set for the whole job above.
-          USERNAME: ${{ secrets.WEBDEPLOY_USERNAME }}
-          PASSWORD: ${{ secrets.WEBDEPLOY_PASSWORD }}
-        run: |
-          $ErrorActionPreference = 'Stop'
-          $securePass = ConvertTo-SecureString $env:PASSWORD -AsPlainText -Force
-          $cred = New-Object System.Management.Automation.PSCredential ($env:USERNAME, $securePass)
-          $session = New-PSSession -ComputerName $env:SERVER -Credential $cred -UseSSL -Port 5986 -Authentication Basic -SessionOption (New-PSSessionOption -SkipCNCheck -SkipCACheck)
-          Copy-Item -Path (Join-Path $env:RUNNER_TEMP 'portal.zip') -Destination $env:REMOTE_STAGING_ZIP -ToSession $session
-          Remove-PSSession $session
+  deploy:
+    name: Deploy portal (${{ startsWith(github.ref_name, 'portal_uat_v') && 'UAT' || 'production' }})
+    needs: build
+    # The runner installed on the target server itself (docs/self-hosted-runners.md). It doesn't check out the repo.
+    runs-on: [ self-hosted, Windows, "${{ startsWith(github.ref_name, 'portal_uat_v') && 'dnd-uat' || 'dnd-production' }}" ]
+    # Optional: add required reviewers to the "production" environment in Settings > Environments.
+    environment: ${{ startsWith(github.ref_name, 'portal_uat_v') && 'uat' || 'production' }}
 
+    steps:
+      - name: Download the package
+        uses: actions/download-artifact@v4
+        with:
+          name: Portal-Site
+          path: ${{ runner.temp }}/portal-package
+
+      # Windows PowerShell (built into Windows Server), so the server needs no PowerShell 7.
       - name: Deploy on server
-        shell: pwsh
-        env:
-          USERNAME: ${{ secrets.WEBDEPLOY_USERNAME }}
-          PASSWORD: ${{ secrets.WEBDEPLOY_PASSWORD }}
+        shell: powershell
         run: |
           $ErrorActionPreference = 'Stop'
-          $securePass = ConvertTo-SecureString $env:PASSWORD -AsPlainText -Force
-          $cred = New-Object System.Management.Automation.PSCredential ($env:USERNAME, $securePass)
-          $session = New-PSSession -ComputerName $env:SERVER -Credential $cred -UseSSL -Port 5986 -Authentication Basic -SessionOption (New-PSSessionOption -SkipCNCheck -SkipCACheck)
+          Import-Module WebAdministration
+          $zipPath = Join-Path $env:RUNNER_TEMP 'portal-package\portal.zip'
 
-          $appPath    = $env:REMOTE_APP_PATH
-          $zipPath    = $env:REMOTE_STAGING_ZIP
-          $archiveDir = $env:REMOTE_ARCHIVE_DIR
-          $appPool    = $env:IIS_APP_POOL
-
-          Invoke-Command -Session $session -ScriptBlock {
-            $ErrorActionPreference = 'Stop'
-            Import-Module WebAdministration
-
-            if (-not (Test-Path "IIS:\AppPools\$using:appPool")) {
-              throw "App pool '$using:appPool' not found. Create the IIS application first (Portal/README.md)."
-            }
-            if (-not (Test-Path $using:appPath)) {
-              throw "Folder '$using:appPath' not found. Create the IIS application first (Portal/README.md)."
-            }
-
-            # Keep a copy of the current version.
-            $backup = Join-Path $using:archiveDir ('Portal_{0:yyyyMMdd_HHmmss}' -f (Get-Date))
-            New-Item -ItemType Directory -Force -Path $backup | Out-Null
-            Copy-Item -Path (Join-Path $using:appPath '*') -Destination $backup -Recurse -Force
-
-            Remove-Item -Path (Join-Path $using:appPath '*') -Recurse -Force
-            Expand-Archive -Path $using:zipPath -DestinationPath $using:appPath -Force
-
-            # Static files need no recycle, but it makes IIS re-read web.config straight away.
-            Restart-WebAppPool -Name $using:appPool
-            Write-Host "Deployed to $using:appPath; backup at $backup"
+          if (-not (Test-Path "IIS:\AppPools\$env:IIS_APP_POOL")) {
+            throw "App pool '$env:IIS_APP_POOL' not found. Create the IIS application first (Portal/README.md)."
           }
-          Remove-PSSession $session
+          if (-not (Test-Path $env:REMOTE_APP_PATH)) {
+            throw "Folder '$env:REMOTE_APP_PATH' not found. Create the IIS application first (Portal/README.md)."
+          }
 
+          # Keep a copy of the current version.
+          $backup = Join-Path $env:REMOTE_ARCHIVE_DIR ('Portal_{0:yyyyMMdd_HHmmss}' -f (Get-Date))
+          New-Item -ItemType Directory -Force -Path $backup | Out-Null
+          Copy-Item -Path (Join-Path $env:REMOTE_APP_PATH '*') -Destination $backup -Recurse -Force
+
+          Remove-Item -Path (Join-Path $env:REMOTE_APP_PATH '*') -Recurse -Force
+          Expand-Archive -Path $zipPath -DestinationPath $env:REMOTE_APP_PATH -Force
+
+          # Static files need no recycle, but it makes IIS re-read web.config straight away.
+          Restart-WebAppPool -Name $env:IIS_APP_POOL
+          Write-Host "Deployed to $env:REMOTE_APP_PATH; backup at $backup"
+
+  check:
+    name: Check the public page (${{ startsWith(github.ref_name, 'portal_uat_v') && 'UAT' || 'production' }})
+    needs: deploy
+    runs-on: windows-latest
+
+    steps:
       - name: Check the public page
         shell: pwsh
         env:

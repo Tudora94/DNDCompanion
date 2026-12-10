@@ -221,7 +221,7 @@ Invoke-WebRequest https://www.tudor-enterprises.com/portal/config.json -UseBasic
 
 ### 5. Deploy updates with GitHub Actions (optional)
 
-`.github/workflows/deploy-portal.yml` packages `site/`, applies environment values, copies it to the server over WinRM (the same way `Publish-Dnd-server.yml` deploys the API), backs up the current files, unpacks the new ones and recycles the app pool. It runs only from a `portal_v*` tag on `Main` (#164):
+`.github/workflows/deploy-portal.yml` packages `site/`, applies environment values, and the server's own self-hosted runner (the same way `Publish-Dnd-server.yml` deploys the API; see `docs/self-hosted-runners.md`) backs up the current files, unpacks the new ones and recycles the app pool. It runs only from a `portal_v*` tag on `Main` (#164):
 
 ```bash
 git tag portal_v1.0.0 origin/Main && git push origin portal_v1.0.0
@@ -233,13 +233,13 @@ Set up first:
 
 | Kind | Name | Notes |
 | --- | --- | --- |
-| Secret | `WEBDEPLOY_SERVER`, `WEBDEPLOY_USERNAME`, `WEBDEPLOY_PASSWORD` | Already used by the server deploy. |
+| Runner | A self-hosted runner on the server, labelled `dnd-production` (or `dnd-uat`) | Already used by the server deploy. See `docs/self-hosted-runners.md`. |
 | Variable (optional) | `PORTAL_API_BASE_URL` | Overrides `apiBaseUrl`. |
 | Variable (optional) | `PORTAL_API_ORIGIN` | Replaces the API origin in the CSP `connect-src`. Only needed when the API is on another origin. |
 | Variable (optional) | `PORTAL_SUPPORT_EMAIL` | Sets `supportEmail`. |
 | Variable (optional) | `PORTAL_PUBLIC_URL` | For example `https://www.tudor-enterprises.com/portal/`. If set, the workflow checks the sign-in page, `config.json` and `account-deletion/` after deploying. |
 
-The values marked `PLACEHOLDER` at the top of the workflow (app pool name, physical path, staging and backup folders) must match the server. The workflow refuses to deploy if the app pool or folder doesn't exist.
+The values marked `PLACEHOLDER` at the top of the workflow (app pool name, physical path, backup folder) must match the server. The workflow refuses to deploy if the app pool or folder doesn't exist.
 
 ## Troubleshooting
 

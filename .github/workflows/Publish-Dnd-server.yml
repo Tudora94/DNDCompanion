@@ -4,10 +4,11 @@ name: Publish DndServer ASP.NET App
 #   api_v*      production (www.tudor-enterprises.com)   git tag api_v1.2.0 origin/Main && git push origin api_v1.2.0
 #   api_uat_v*  UAT (uat.tudor-enterprises.com)          git tag api_uat_v1.2.0 origin/Main && git push origin api_uat_v1.2.0
 # Both servers have the same layout (C:\inetpub\wwwroot\DndServer, app pool DndServer, C:\Deployment).
-# The job runs in the GitHub environment "production" or "uat". Secrets keep the names below; one saved on an
-# environment overrides the repository secret of the same name, so UAT can get its own later with no change here.
-# UAT also reads two environment variables, both optional:
-#   DEPLOY_SERVER   the host to deploy to (default uat.tudor-enterprises.com)
+# Two jobs (#257): "build" runs on GitHub's runners (checks the tag, publishes, uploads the package, which holds no
+# secrets); "deploy" runs on the self-hosted runner installed on the target server (label dnd-production or dnd-uat,
+# see docs/self-hosted-runners.md) and deploys locally, so the server needs no inbound WinRM. It runs in the GitHub
+# environment "production" or "uat"; a secret saved on an environment overrides the repository one of the same name.
+# UAT also reads one optional environment variable:
 #   SQL_DATASOURCE  Sql:DataSource for the API (default WIN-ME5D1AGNCLJ\SQLEXPRESS, UAT's SQL Express), so UAT
 #                   never uses the production database named in appsettings.json.
 # Run any new SQL/ scripts on that server's database first. A manual run must pick one of these tags under
@@ -26,19 +27,11 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  publish:
-    name: Publish and deploy (${{ startsWith(github.ref_name, 'api_uat_v') && 'UAT' || 'production' }})
+  build:
+    name: Build (${{ startsWith(github.ref_name, 'api_uat_v') && 'UAT' || 'production' }})
     runs-on: windows-latest
-    environment: ${{ startsWith(github.ref_name, 'api_uat_v') && 'uat' || 'production' }}
-
     env:
       PROJECT_PATH: DndServer/DndServer.csproj
-      LOCAL_PUBLISH_PATH: ${{ github.workspace }}\publish
-      # Where to deploy. Production: the WEBDEPLOY_SERVER secret, as before. UAT: the uat environment's DEPLOY_SERVER
-      # variable, or uat.tudor-enterprises.com.
-      SERVER: ${{ startsWith(github.ref_name, 'api_uat_v') && (vars.DEPLOY_SERVER || 'uat.tudor-enterprises.com') || secrets.WEBDEPLOY_SERVER }}
-      # UAT only: the SQL Server the API connects to. Blank for production, which keeps appsettings.json's value.
-      SQL_DATASOURCE: ${{ startsWith(github.ref_name, 'api_uat_v') && (vars.SQL_DATASOURCE || 'WIN-ME5D1AGNCLJ\SQLEXPRESS') || '' }}
 
     steps:
       - name: Checkout code
@@ -62,27 +55,48 @@ jobs:
       - name: Publish project
         run: dotnet publish $env:PROJECT_PATH -c Release -o ./publish
 
+      # The package has no secrets in it: the deploy job writes them on the server.
       - name: Upload published files
         uses: actions/upload-artifact@v4
         with:
           name: DndServer-Published
           path: publish
 
-      # After the artifact upload on purpose: the downloadable artifact never contains the secrets, only the
-      # package deployed to the server does. Values go through env vars, never inline ${{ }} in the script.
+  deploy:
+    name: Deploy (${{ startsWith(github.ref_name, 'api_uat_v') && 'UAT' || 'production' }})
+    needs: build
+    # The runner installed on the target server itself (docs/self-hosted-runners.md). It doesn't check out the repo.
+    runs-on: [ self-hosted, Windows, "${{ startsWith(github.ref_name, 'api_uat_v') && 'dnd-uat' || 'dnd-production' }}" ]
+    environment: ${{ startsWith(github.ref_name, 'api_uat_v') && 'uat' || 'production' }}
+
+    env:
+      # UAT only: the SQL Server the API connects to. Blank for production, which keeps appsettings.json's value.
+      SQL_DATASOURCE: ${{ startsWith(github.ref_name, 'api_uat_v') && (vars.SQL_DATASOURCE || 'WIN-ME5D1AGNCLJ\SQLEXPRESS') || '' }}
+
+    steps:
+      - name: Download the package
+        uses: actions/download-artifact@v4
+        with:
+          name: DndServer-Published
+          path: ${{ runner.temp }}/publish
+
+      # Windows PowerShell (built into Windows Server), so the server needs no PowerShell 7. Values go through env
+      # vars, never inline ${{ }} in the script.
       - name: Write secrets into appsettings.json
-        shell: pwsh
+        shell: powershell
         env:
           JWT_SIGNING_KEY: ${{ secrets.JWT_SIGNING_KEY }}
           SQL_PASS: ${{ secrets.SQL_PASS }}
         run: |
+          $ErrorActionPreference = 'Stop'
           if ([string]::IsNullOrWhiteSpace($env:JWT_SIGNING_KEY) -or [string]::IsNullOrWhiteSpace($env:SQL_PASS)) {
             throw "The JWT_SIGNING_KEY and SQL_PASS repository secrets must both be set."
           }
           if ([System.Text.Encoding]::UTF8.GetByteCount($env:JWT_SIGNING_KEY) -lt 64) {
             throw "JWT_SIGNING_KEY must be at least 64 characters (HS512). Generate one with: openssl rand -base64 64"
           }
-          $path = Join-Path $env:LOCAL_PUBLISH_PATH 'appsettings.json'
+          $publish = Join-Path $env:RUNNER_TEMP 'publish'
+          $path = Join-Path $publish 'appsettings.json'
           $settings = Get-Content $path -Raw | ConvertFrom-Json
           $settings.AppSettings.Token = $env:JWT_SIGNING_KEY
           $settings.Sql.Password = $env:SQL_PASS
@@ -90,117 +104,92 @@ jobs:
             $settings.Sql.DataSource = $env:SQL_DATASOURCE
             Write-Host "Sql:DataSource set to $env:SQL_DATASOURCE"
           }
-          $settings | ConvertTo-Json -Depth 20 | Set-Content $path -Encoding utf8
+          $settings | ConvertTo-Json -Depth 20 | Set-Content $path -Encoding UTF8
           Write-Host "Secrets written to appsettings.json"
+          Compress-Archive -Path "$publish\*" -DestinationPath (Join-Path $env:RUNNER_TEMP 'api.zip') -Force
 
-      - name: Zip published files
+      - name: Deploy the site
+        shell: powershell
         run: |
-          Write-Host "Current directory: $(Get-Location)"
-          Compress-Archive -Path "$env:LOCAL_PUBLISH_PATH\*" -DestinationPath "$env:LOCAL_PUBLISH_PATH\api.zip"
-        shell: pwsh
+          $ErrorActionPreference = 'Stop'
 
-      - name: Copy api.zip to server
-        shell: pwsh
-        env:
-          LOCAL_PUBLISH_PATH: ${{ github.workspace }}\publish
-          USERNAME: ${{ secrets.WEBDEPLOY_USERNAME }}
-          PASSWORD: ${{ secrets.WEBDEPLOY_PASSWORD }}
-        run: |
-          $securePass = ConvertTo-SecureString $env:PASSWORD -AsPlainText -Force
-          $cred = New-Object System.Management.Automation.PSCredential ($env:USERNAME, $securePass)
+          $packagePath   = Join-Path $env:RUNNER_TEMP "api.zip"
+          $publishPath   = "C:\inetpub\wwwroot\DndServer"
+          $backupPath    = "C:\Deployment\Archive\DNDServer\DndServer_{0:yyyyMMdd_HHmmss}" -f (Get-Date)
+          $appPoolName   = "DndServer"
 
-          $session = New-PSSession -ComputerName $env:SERVER -Credential $cred -UseSSL -Authentication Basic -SessionOption (New-PSSessionOption -SkipCNCheck -SkipCACheck)
-
-          Copy-Item -Path "$env:LOCAL_PUBLISH_PATH\api.zip" -Destination "C:\Deployment\Deploy\api.zip" -ToSession $session
-
-          Remove-PSSession $session
-
-      - name: Deploy site on remote server
-        shell: pwsh
-        env:
-          USERNAME: ${{ secrets.WEBDEPLOY_USERNAME }}
-          PASSWORD: ${{ secrets.WEBDEPLOY_PASSWORD }}
-          SITE_NAME: ${{ secrets.WEBDEPLOY_SITE_NAME }}
-        run: |
-          $securePass = ConvertTo-SecureString $env:PASSWORD -AsPlainText -Force
-          $cred = New-Object System.Management.Automation.PSCredential ($env:USERNAME, $securePass)
-
-          $session = New-PSSession -ComputerName $env:SERVER -Credential $cred -UseSSL -Port 5986 -Authentication Basic -SessionOption (New-PSSessionOption -SkipCNCheck -SkipCACheck)
-          Invoke-Command -Session $session -ScriptBlock {
-            $ErrorActionPreference = 'Stop'
-
-            $packagePath   = "C:\Deployment\Deploy\api.zip"
-            $publishPath   = "C:\inetpub\wwwroot\DndServer"
-            $backupPath    = "C:\Deployment\Archive\DNDServer\DndServer_{0:yyyyMMdd_HHmmss}" -f (Get-Date)
-            $appPoolName   = "DndServer"
-
-            # Retries a step that can fail while Windows still has a file open (the worker process shutting
-            # down, antivirus scanning a DLL).
-            function Invoke-WithRetry([scriptblock]$Action, [string]$What, [int]$Attempts = 10) {
-              for ($i = 1; ; $i++) {
-                try { & $Action; return }
-                catch {
-                  if ($i -ge $Attempts) { throw }
-                  Write-Host "$What failed (attempt $i of $Attempts): $($_.Exception.Message) Retrying in 3s."
-                  Start-Sleep -Seconds 3
-                }
-              }
-            }
-
-            # The processes that run the API and hold its DLLs open: the pool's w3wp.exe (in-process hosting)
-            # and dotnet.exe running DndServer.dll (out-of-process hosting).
-            function Get-ApiProcesses {
-              Get-CimInstance Win32_Process -Filter "Name = 'w3wp.exe' OR Name = 'dotnet.exe'" |
-                Where-Object { $_.CommandLine -like "*-ap `"$appPoolName`"*" -or $_.CommandLine -like '*DndServer.dll*' }
-            }
-
-            Import-Module WebAdministration
-
-            # The API's log files (#197): outside the site folder so this deploy doesn't delete them, and
-            # writable by the app pool's identity. Must match Logging:File:Path in appsettings.json.
-            $logPath = "C:\inetpub\logs\DndServer"
-            New-Item -ItemType Directory -Force -Path $logPath | Out-Null
-            & icacls $logPath /grant "IIS AppPool\${appPoolName}:(OI)(CI)M" /T /Q | Out-Null
-            if ($LASTEXITCODE -ne 0) { throw "Couldn't give IIS AppPool\$appPoolName write access to $logPath" }
-            Write-Host "Log folder ready: $logPath"
-
-            # Stop-WebAppPool returns before the worker process has exited, and deleting files it still has
-            # open fails with "Access to the path ... is denied". Wait until the pool is stopped and its
-            # processes are gone.
-            if ((Get-WebAppPoolState -Name $appPoolName).Value -ne 'Stopped') { Stop-WebAppPool -Name $appPoolName }
-            $deadline = (Get-Date).AddSeconds(90)
-            while ((Get-WebAppPoolState -Name $appPoolName).Value -ne 'Stopped' -or (Get-ApiProcesses)) {
-              if ((Get-Date) -gt $deadline) {
-                Write-Host "Still running after 90s, stopping: $((Get-ApiProcesses).ProcessId -join ', ')"
-                Get-ApiProcesses | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
-                Start-Sleep -Seconds 2
-                break
-              }
-              Start-Sleep -Seconds 1
-            }
-            Write-Host "App pool $appPoolName stopped."
-
-            try {
-              New-Item -ItemType Directory -Force -Path $backupPath | Out-Null
-              Copy-Item -Path "$publishPath\*" -Destination $backupPath -Recurse -Force
-              Write-Host "Backed up to $backupPath"
-
-              try {
-                Invoke-WithRetry { Remove-Item -Path "$publishPath\*" -Recurse -Force } "Removing the old files"
-                Expand-Archive -Path $packagePath -DestinationPath $publishPath -Force
-                Write-Host "Deployed."
-              }
+          # Retries a step that can fail while Windows still has a file open (the worker process shutting
+          # down, antivirus scanning a DLL).
+          function Invoke-WithRetry([scriptblock]$Action, [string]$What, [int]$Attempts = 10) {
+            for ($i = 1; ; $i++) {
+              try { & $Action; return }
               catch {
-                # Don't leave a half-deleted site: put the previous version back, then fail the job.
-                Write-Host "Deploy failed: $($_.Exception.Message) Restoring the previous version from $backupPath."
-                Invoke-WithRetry { Copy-Item -Path "$backupPath\*" -Destination $publishPath -Recurse -Force } "Restoring the backup"
-                throw
+                if ($i -ge $Attempts) { throw }
+                Write-Host "$What failed (attempt $i of $Attempts): $($_.Exception.Message) Retrying in 3s."
+                Start-Sleep -Seconds 3
               }
-            }
-            finally {
-              # Always bring the site back up, whether the new version or the restored one.
-              Start-WebAppPool -Name $appPoolName
-              Write-Host "App pool $appPoolName started."
             }
           }
-          Remove-PSSession $session
+
+          # The processes that run the API and hold its DLLs open: the pool's w3wp.exe (in-process hosting)
+          # and dotnet.exe running DndServer.dll (out-of-process hosting).
+          function Get-ApiProcesses {
+            Get-CimInstance Win32_Process -Filter "Name = 'w3wp.exe' OR Name = 'dotnet.exe'" |
+              Where-Object { $_.CommandLine -like "*-ap `"$appPoolName`"*" -or $_.CommandLine -like '*DndServer.dll*' }
+          }
+
+          Import-Module WebAdministration
+
+          # The API's log files (#197): outside the site folder so this deploy doesn't delete them, and
+          # writable by the app pool's identity. Must match Logging:File:Path in appsettings.json.
+          $logPath = "C:\inetpub\logs\DndServer"
+          New-Item -ItemType Directory -Force -Path $logPath | Out-Null
+          & icacls $logPath /grant "IIS AppPool\${appPoolName}:(OI)(CI)M" /T /Q | Out-Null
+          if ($LASTEXITCODE -ne 0) { throw "Couldn't give IIS AppPool\$appPoolName write access to $logPath" }
+          Write-Host "Log folder ready: $logPath"
+
+          # Stop-WebAppPool returns before the worker process has exited, and deleting files it still has
+          # open fails with "Access to the path ... is denied". Wait until the pool is stopped and its
+          # processes are gone.
+          if ((Get-WebAppPoolState -Name $appPoolName).Value -ne 'Stopped') { Stop-WebAppPool -Name $appPoolName }
+          $deadline = (Get-Date).AddSeconds(90)
+          while ((Get-WebAppPoolState -Name $appPoolName).Value -ne 'Stopped' -or (Get-ApiProcesses)) {
+            if ((Get-Date) -gt $deadline) {
+              Write-Host "Still running after 90s, stopping: $((Get-ApiProcesses).ProcessId -join ', ')"
+              Get-ApiProcesses | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
+              Start-Sleep -Seconds 2
+              break
+            }
+            Start-Sleep -Seconds 1
+          }
+          Write-Host "App pool $appPoolName stopped."
+
+          try {
+            New-Item -ItemType Directory -Force -Path $backupPath | Out-Null
+            Copy-Item -Path "$publishPath\*" -Destination $backupPath -Recurse -Force
+            Write-Host "Backed up to $backupPath"
+
+            try {
+              Invoke-WithRetry { Remove-Item -Path "$publishPath\*" -Recurse -Force } "Removing the old files"
+              Expand-Archive -Path $packagePath -DestinationPath $publishPath -Force
+              Write-Host "Deployed."
+            }
+            catch {
+              # Don't leave a half-deleted site: put the previous version back, then fail the job.
+              Write-Host "Deploy failed: $($_.Exception.Message) Restoring the previous version from $backupPath."
+              Invoke-WithRetry { Copy-Item -Path "$backupPath\*" -Destination $publishPath -Recurse -Force } "Restoring the backup"
+              throw
+            }
+          }
+          finally {
+            # Always bring the site back up, whether the new version or the restored one.
+            Start-WebAppPool -Name $appPoolName
+            Write-Host "App pool $appPoolName started."
+          }
+
+      # The package with the secrets in it stays only in the site folder.
+      - name: Clean up
+        if: always()
+        shell: powershell
+        run: |
+          Remove-Item -Path (Join-Path $env:RUNNER_TEMP 'api.zip'), (Join-Path $env:RUNNER_TEMP 'publish') -Recurse -Force -ErrorAction SilentlyContinue
