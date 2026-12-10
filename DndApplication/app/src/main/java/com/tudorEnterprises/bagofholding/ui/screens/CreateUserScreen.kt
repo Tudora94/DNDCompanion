@@ -27,6 +27,7 @@ import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import androidx.navigation.compose.rememberNavController
 import com.tudorEnterprises.bagofholding.dataModels.requests.CreateUserRequest
+import com.tudorEnterprises.bagofholding.objects.RegistrationValidation
 import com.tudorEnterprises.bagofholding.objects.RetroFitHttpAuthClient
 import com.tudorEnterprises.bagofholding.ui.components.AppTextField
 import com.tudorEnterprises.bagofholding.ui.components.PrimaryButton
@@ -52,9 +53,12 @@ fun CreateUserScreen(navController: NavController) {
 
     fun registerUserRequest() {
 
-        if (password != confirmPassword) {
-            Log.d("CreateUserScreen", "Passwords do not match")
-            responseMessage = "Passwords do not match"
+        // Blank or malformed usernames never reach the server (#248), which checks the same rules.
+        val problem = RegistrationValidation.problem(username, email, password, confirmPassword)
+        if (problem != null) {
+            Log.d("CreateUserScreen", "Form refused: $problem")
+            responseMessage = problem
+            isSuccess = false
             showDialog = true
             return
         }
@@ -67,8 +71,8 @@ fun CreateUserScreen(navController: NavController) {
             try {
                 val response = RetroFitHttpAuthClient.api.register(
                     CreateUserRequest(
-                        email,
-                        username,
+                        email.trim(),
+                        RegistrationValidation.normalizeUsername(username),
                         password,
                         confirmPassword
                     )

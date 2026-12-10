@@ -74,7 +74,7 @@ private fun MainLoginWindow(navController: NavController, context: Context) {
             SecureStorage.clearAll(context)
             try {
                 val response = withContext(Dispatchers.IO) {
-                    RetroFitHttpAuthClient.api.login(LoginRequest(username, password))
+                    RetroFitHttpAuthClient.api.login(LoginRequest(username.trim(), password))
                 }
 
                 if (response.isSuccessful && response.body()?.success == true) {

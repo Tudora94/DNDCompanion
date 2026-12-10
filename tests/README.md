@@ -33,6 +33,7 @@ The first run downloads the SQL Server image (about 1.5 GB). After that a full r
 | `prep` | Prepared encounters, loot bundles, give-to-campaign, reveal pop-ups (#114) | 31 |
 | `tokens` | Only tokens signed with the configured key are accepted: another key, a changed payload or `alg: none` get 401 (#124) | 6 |
 | `passwords` | PBKDF2 for new passwords; an old HMAC-SHA512 account still signs in and is upgraded (run.sh seeds it and checks the upgrade). run.sh also checks sign-in is rate-limited (#253) | 9 |
+| `usernames` | Registration refuses blank, whitespace-only, too short or long and non-ASCII usernames, and blank emails and passwords; padded usernames are stored and signed in trimmed (#248) | 20 |
 
 **Adding tests:** copy the shape of an existing suite. Use `user()` and `call()`, and `check(label, condition)` for each assertion. Finish with the `print` and `sys.exit` lines so the runner sees failures. Give every new server feature a suite or extend one, and check permissions both ways (allowed and refused).
 
