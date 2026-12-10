@@ -18,12 +18,12 @@ Two people work on this, Sheldon (product) and Alex (lead dev, repo owner), ofte
 
 1. **Every piece of work has a GitHub issue.** Before starting, check the issue isn't assigned or already has an open PR (`gh issue view N`, `gh pr list`). If there's no issue, create one.
 2. **Claim it:** assign the issue to your GitHub user and comment "Starting on this" with your plan in a few lines. If you stop partway, comment where you got to.
-3. **Branch from the latest `Develop`:** `feature/<issue#>-short-name` (or `fix/...`, `chore/...`).
-4. **Open a draft PR early** (target **`Develop`**), with "Closes #N" in the body. That's the visible "work in progress" signal.
-5. **Avoid stacked PRs.** If one PR must build on another, say so at the top of the PR, and **delete each branch when it's merged** so GitHub moves the next PR onto `Develop`. (In Dec 2026, stacked PRs merged within a minute of each other landed in feature branches instead of `Develop` and needed #116 to recover.)
+3. **Branch from the latest `Main`:** `feature/<issue#>-short-name` (or `fix/...`, `chore/...`).
+4. **Open a draft PR early** (target **`Main`**), with "Closes #N" in the body. That's the visible "work in progress" signal.
+5. **Avoid stacked PRs.** If one PR must build on another, say so at the top of the PR, and **delete each branch when it's merged** so GitHub moves the next PR onto `Main`. (In Dec 2026, stacked PRs merged within a minute of each other landed in feature branches instead of `Develop` and needed #116 to recover.)
 6. **Never push to someone else's branch or PR without asking them first,** even to fix a conflict. Suggest the fix on the PR instead.
 7. **Discussions and drafts** go in the issue's comments, or in a `docs/` file through a draft PR. Decisions that set a rule go in `docs/decisions.md`.
-8. **Keep PRs small and focused.** Merge the latest `Develop` into your branch (don't rebase shared branches) before asking for review.
+8. **Keep PRs small and focused.** Merge the latest `Main` into your branch (don't rebase shared branches) before asking for review.
 
 ## Building and testing (run before every PR)
 
