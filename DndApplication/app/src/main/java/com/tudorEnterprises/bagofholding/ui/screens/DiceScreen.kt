@@ -1,5 +1,6 @@
 package com.tudorEnterprises.bagofholding.ui.screens
 
+import com.tudorEnterprises.bagofholding.ui.components.RollModeRow
 import com.tudorEnterprises.bagofholding.ui.components.ScreenInsets
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
@@ -123,24 +124,7 @@ internal fun DiceTrayView(
 
         DieFace(last)
 
-        // Normal / Advantage / Disadvantage.
-        Row(
-            Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(AppColors.Field).padding(4.dp),
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-        ) {
-            DiceLogic.Mode.entries.forEach { m ->
-                val on = m == mode
-                Box(
-                    Modifier.weight(1f).height(40.dp).clip(RoundedCornerShape(9.dp))
-                        .background(if (on) AppColors.CardSelected else Color.Transparent)
-                        .semantics { selected = on }
-                        .clickable(role = Role.Tab) { onMode(m) },
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text(m.label, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = if (on) AppColors.GoldLight else AppColors.Muted)
-                }
-            }
-        }
+        RollModeRow(mode, onMode)
 
         // The dice, four to a row.
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {

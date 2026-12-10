@@ -1,5 +1,7 @@
 package com.tudorEnterprises.bagofholding.ui.screens
 
+import com.tudorEnterprises.bagofholding.objects.DiceLogic
+import com.tudorEnterprises.bagofholding.ui.components.RollModeRow
 import com.tudorEnterprises.bagofholding.ui.components.CanvasIcons
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.BorderStroke
@@ -107,7 +109,7 @@ internal fun CharacterSheetView(
     onAdjustHp: (Int) -> Unit,
     onShortRest: () -> Unit,
     onLongRest: () -> Unit,
-    onRoll: (SheetLogic.Attack) -> Unit,
+    onRoll: (SheetLogic.Attack, DiceLogic.Mode) -> Unit,
     onAddItem: (() -> Unit)?,
     onAddNote: () -> Unit,
     onLevelUp: (() -> Unit)? = null,
@@ -305,7 +307,7 @@ private fun SheetTabs(tab: SheetTab, onTab: (SheetTab) -> Unit) {
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun ActionsTab(sheet: CharacterSheet, canEdit: Boolean, profs: Set<String>, attacks: List<SheetLogic.Attack>, onRoll: (SheetLogic.Attack) -> Unit) {
+private fun ActionsTab(sheet: CharacterSheet, canEdit: Boolean, profs: Set<String>, attacks: List<SheetLogic.Attack>, onRoll: (SheetLogic.Attack, DiceLogic.Mode) -> Unit) {
     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         SheetLogic.ABILITIES.forEach { a ->
             val proficient = "save:${a.key}" in profs
@@ -325,6 +327,8 @@ private fun ActionsTab(sheet: CharacterSheet, canEdit: Boolean, profs: Set<Strin
     if (attacks.isEmpty()) {
         Text("Weapons you hold that have damage dice show here, with a Roll button.", fontSize = 13.sp, color = AppColors.Muted)
     }
+    var rollMode by remember { mutableStateOf(DiceLogic.Mode.Normal) }
+    if (attacks.isNotEmpty()) RollModeRow(rollMode, { rollMode = it }, height = 36.dp)
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         attacks.forEach { a ->
             Row(
@@ -337,7 +341,7 @@ private fun ActionsTab(sheet: CharacterSheet, canEdit: Boolean, profs: Set<Strin
                 }
                 Box(
                     Modifier.height(44.dp).widthIn(min = 52.dp).clip(SmallShape).background(AppColors.Gold).border(1.dp, AppColors.GoldLight, SmallShape)
-                        .clickable(role = Role.Button) { onRoll(a) }.semantics { contentDescription = "Roll ${a.name}" }.padding(horizontal = 12.dp),
+                        .clickable(role = Role.Button) { onRoll(a, rollMode) }.semantics { contentDescription = "Roll ${a.name}" }.padding(horizontal = 12.dp),
                     contentAlignment = Alignment.Center,
                 ) { Text(CharacterMath.formatModifier(a.bonus), fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = AppColors.OnGold) }
             }
@@ -647,7 +651,7 @@ internal fun CharacterSheetPreview() {
             previewSheet, "Thalia Brightwood", canEdit = true, profs = previewSheet.proficiencies!!.toSet(),
             attacks = listOfNotNull(SheetLogic.attackFor(previewSheet, 1, "Quarterstaff", ItemDetails(category = 1, damage = "1d6 bludgeoning"))),
             items = listOf(GearRow("Quarterstaff", "Weapon · 1d6 bludgeoning", 1)), tab = SheetTab.Actions, message = null,
-            onTab = {}, onBack = {}, onEdit = {}, onAdjustHp = {}, onShortRest = {}, onLongRest = {}, onRoll = {}, onAddItem = {}, onAddNote = {},
+            onTab = {}, onBack = {}, onEdit = {}, onAdjustHp = {}, onShortRest = {}, onLongRest = {}, onRoll = { _, _ -> }, onAddItem = {}, onAddNote = {},
         )
     }
 }

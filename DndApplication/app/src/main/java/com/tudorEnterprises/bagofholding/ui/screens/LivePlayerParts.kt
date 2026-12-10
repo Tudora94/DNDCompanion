@@ -1,5 +1,7 @@
 package com.tudorEnterprises.bagofholding.ui.screens
 
+import com.tudorEnterprises.bagofholding.objects.DiceLogic
+import com.tudorEnterprises.bagofholding.ui.components.RollModeRow
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -164,13 +166,15 @@ internal fun RollRequestCard(request: RollRequestState, mine: RollResultState, o
 @Composable
 private fun RollAndSend(bonus: Int, onSend: (Int) -> Unit) {
     var text by remember { mutableStateOf("") }
-    var d20 by remember { mutableStateOf<Int?>(null) }
+    var rolled by remember { mutableStateOf<DiceLogic.Roll?>(null) }
+    var mode by remember { mutableStateOf(DiceLogic.Mode.Normal) }
     val total = text.toIntOrNull()
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        RollModeRow(mode, { mode = it }, height = 36.dp)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             BasicTextField(
                 value = text,
-                onValueChange = { v -> text = v.filter { it.isDigit() || it == '-' }.take(3); d20 = null },
+                onValueChange = { v -> text = v.filter { it.isDigit() || it == '-' }.take(3); rolled = null },
                 singleLine = true,
                 textStyle = TextStyle(fontFamily = Cinzel, fontWeight = FontWeight.Bold, fontSize = 22.sp, color = AppColors.GoldLight, textAlign = TextAlign.Center),
                 cursorBrush = SolidColor(AppColors.GoldLight),
@@ -185,16 +189,16 @@ private fun RollAndSend(bonus: Int, onSend: (Int) -> Unit) {
                 },
             )
             LiveButton("Roll d20" + if (bonus != 0) LiveSessionLogic.signed(bonus).replace(" ", "") else "", {
-                val r = Random.nextInt(1, 21)
-                d20 = r
-                text = (r + bonus).toString()
+                val r = DiceLogic.d20(mode, bonus)
+                rolled = r
+                text = r.total.toString()
             })
             LiveButton(
                 "Send", { total?.let(onSend) },
                 enabled = total != null, color = AppColors.OnGold, edge = AppColors.GoldLight, fill = AppColors.Gold,
             )
         }
-        d20?.let { Text("The d20 came up $it.", fontSize = 13.sp, color = AppColors.Muted) }
+        rolled?.let { Text(it.summary + ".", fontSize = 13.sp, color = AppColors.Muted) }
     }
 }
 

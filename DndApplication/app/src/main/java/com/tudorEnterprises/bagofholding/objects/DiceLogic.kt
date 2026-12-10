@@ -32,6 +32,21 @@ object DiceLogic {
             "d$sides" + effectiveMode.short.let { if (it.isEmpty()) "" else " $it" } +
                 " (${faces.joinToString(", ")})" + modifierText(modifier) +
                 when (crit) { Crit.Natural20 -> " · Natural 20!"; Crit.Natural1 -> " · Natural 1"; Crit.None -> "" }
+
+        /**
+         * A sentence for the rolls made outside the tray (initiative, the GM's roll requests, attacks):
+         * "Rolled 14 + 3 = 17", or "Rolled 14 and 6, kept 14 (advantage) + 3 = 17" when two dice were rolled.
+         */
+        val summary get() = buildString {
+            append("Rolled ")
+            if (faces.size > 1) {
+                append(faces.joinToString(" and "))
+                append(", kept $kept (${effectiveMode.label.lowercase()})")
+            } else {
+                append(kept)
+            }
+            if (modifier != 0) append(modifierText(modifier)).append(" = ").append(total)
+        }
     }
 
     /** " + 7", " − 2" or nothing. */
@@ -51,6 +66,9 @@ object DiceLogic {
         val kept = if (mode == Mode.Advantage) maxOf(first, second) else minOf(first, second)
         return Roll(sides, mode, modifier, listOf(first, second), kept)
     }
+
+    /** A d20 with the chosen Normal / Advantage / Disadvantage, for every d20 roll in the app. */
+    fun d20(mode: Mode, modifier: Int, random: Random = Random.Default): Roll = roll(20, mode, modifier, random)
 
     /** The newest roll first, keeping the last [keep]. */
     fun remember(history: List<Roll>, roll: Roll, keep: Int = 3): List<Roll> = (listOf(roll) + history).take(keep)

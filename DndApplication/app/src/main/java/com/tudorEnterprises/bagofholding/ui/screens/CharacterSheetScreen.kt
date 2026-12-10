@@ -1,5 +1,6 @@
 package com.tudorEnterprises.bagofholding.ui.screens
 
+import com.tudorEnterprises.bagofholding.objects.DiceLogic
 import com.tudorEnterprises.bagofholding.ui.components.ScreenInsets
 import android.content.Context
 import androidx.compose.foundation.layout.Column
@@ -29,7 +30,6 @@ import com.tudorEnterprises.bagofholding.dataStorage.CharacterSqlActivity
 import com.tudorEnterprises.bagofholding.dataStorage.InventorySqlActivity
 import com.tudorEnterprises.bagofholding.dataStorage.tables.details
 import com.tudorEnterprises.bagofholding.networking.CharacterHttp
-import com.tudorEnterprises.bagofholding.objects.CharacterMath
 import com.tudorEnterprises.bagofholding.objects.PlayerContext
 import com.tudorEnterprises.bagofholding.objects.PlayerTab
 import com.tudorEnterprises.bagofholding.objects.SheetLogic
@@ -40,7 +40,6 @@ import java.time.Instant
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
-import kotlin.random.Random
 
 /**
  * A character's sheet, laid out as the design canvas has it: HP and Hit Dice with rests, the core stats, then
@@ -135,13 +134,12 @@ fun CharacterSheetScreen(
                     onAdjustHp = ::adjustHp,
                     onShortRest = { openSheet = SheetPopup.ShortRest },
                     onLongRest = { openSheet = SheetPopup.LongRest },
-                    onRoll = { attack ->
-                        val d20 = Random.nextInt(1, 21)
-                        val total = d20 + attack.bonus
-                        val note = when (d20) { 20 -> " · critical hit!"; 1 -> " · a natural 1"; else -> "" }
+                    onRoll = { attack, mode ->
+                        val roll = DiceLogic.d20(mode, attack.bonus)
+                        val note = when (roll.crit) { DiceLogic.Crit.Natural20 -> " · critical hit!"; DiceLogic.Crit.Natural1 -> " · a natural 1"; DiceLogic.Crit.None -> "" }
                         scope.launch {
                             snackbar.currentSnackbarData?.dismiss()
-                            snackbar.showSnackbar("${attack.name}: $total to hit ($d20 ${CharacterMath.formatModifier(attack.bonus)})$note · damage ${attack.damage}")
+                            snackbar.showSnackbar("${attack.name} to hit: ${roll.summary}$note · damage ${attack.damage}")
                         }
                     },
                     onAddItem = campaignId?.takeIf { canEdit }?.let { camp ->

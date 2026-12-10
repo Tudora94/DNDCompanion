@@ -61,4 +61,40 @@ class DiceLogicTest {
         val history = rolls.fold(emptyList<DiceLogic.Roll>()) { h, r -> DiceLogic.remember(h, r) }
         assertEquals(listOf(5, 4, 3), history.map { it.kept })
     }
+
+    @Test
+    fun d20RollsOnceByDefaultAndTwiceWithAdvantageOrDisadvantage() {
+        val random = Random(11)
+        repeat(100) {
+            val normal = DiceLogic.d20(Mode.Normal, 2, random)
+            assertEquals(20, normal.sides)
+            assertEquals(1, normal.faces.size)
+            assertEquals(normal.kept + 2, normal.total)
+            val adv = DiceLogic.d20(Mode.Advantage, 2, random)
+            assertEquals(2, adv.faces.size)
+            assertEquals(adv.faces.max(), adv.kept)
+            val dis = DiceLogic.d20(Mode.Disadvantage, -1, random)
+            assertEquals(2, dis.faces.size)
+            assertEquals(dis.faces.min(), dis.kept)
+            assertEquals(dis.kept - 1, dis.total)
+        }
+    }
+
+    @Test
+    fun summaryShowsBothDiceWhenTwoWereRolled() {
+        assertEquals(
+            "Rolled 14 and 6, kept 14 (advantage) + 3 = 17",
+            DiceLogic.Roll(20, Mode.Advantage, 3, listOf(14, 6), 14).summary,
+        )
+        assertEquals(
+            "Rolled 14 and 6, kept 6 (disadvantage) − 2 = 4",
+            DiceLogic.Roll(20, Mode.Disadvantage, -2, listOf(14, 6), 6).summary,
+        )
+    }
+
+    @Test
+    fun summaryForASingleDie() {
+        assertEquals("Rolled 12 + 4 = 16", DiceLogic.Roll(20, Mode.Normal, 4, listOf(12), 12).summary)
+        assertEquals("Rolled 12", DiceLogic.Roll(20, Mode.Normal, 0, listOf(12), 12).summary)
+    }
 }
