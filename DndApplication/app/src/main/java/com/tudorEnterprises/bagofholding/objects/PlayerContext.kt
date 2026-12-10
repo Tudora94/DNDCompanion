@@ -48,14 +48,13 @@ object PlayerContext {
 /**
  * The tabs to show on a screen, or none. The nav only makes sense once the character is in a campaign (the table,
  * combat and the journal belong to the campaign), and only on screens about that same character or campaign.
- * As the design canvas has it: Sheet, Dice, Combat and Journal, or Table, Sheet, Dice and Combat while the GM
- * has a session running.
+ * Always the same five tabs in the same places, whether or not the GM has a session running, so nothing moves under
+ * the player's thumb (#241). Outside a session, Table opens a "No live session right now" page.
  */
-fun playerTabsFor(seat: PlayerSeat?, characterId: Int? = null, campaignId: Int? = null, sessionLive: Boolean = false): List<PlayerTab> {
+fun playerTabsFor(seat: PlayerSeat?, characterId: Int? = null, campaignId: Int? = null): List<PlayerTab> {
     if (seat?.campaignId == null) return emptyList()
     if (characterId != null && characterId != seat.characterId) return emptyList()
     if (campaignId != null && campaignId != seat.campaignId) return emptyList()
     if (characterId == null && campaignId == null) return emptyList()
-    return if (sessionLive) listOf(PlayerTab.Table, PlayerTab.Sheet, PlayerTab.Dice, PlayerTab.Combat)
-    else listOf(PlayerTab.Sheet, PlayerTab.Dice, PlayerTab.Combat, PlayerTab.Journal)
+    return PlayerTab.entries
 }

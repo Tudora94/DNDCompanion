@@ -70,7 +70,7 @@ import kotlinx.coroutines.launch
 /**
  * A player's view of a live session: rolls the GM asks for, death saves at 0 HP, their HP with quick buttons, their
  * conditions, the rest of the party, their items (to use or give away), and pop-ups for things the GM reveals or
- * hands over. Refreshes every 2 seconds.
+ * hands over. Refreshes every 2 seconds. Outside a session (the Table tab is always on the player bar, #241) it says so.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -147,7 +147,7 @@ fun LiveSessionPlayerScreen(navController: NavController, campaignId: Int, chara
                         session == null -> item {
                             Column(Modifier.padding(top = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                                 ScreenHeader("No live session right now")
-                                EmptyState("If the GM has just ended the session, the recap is in the campaign journal.")
+                                EmptyState("When the GM starts a session, it shows up here. If they have just ended one, the recap is in the campaign journal.")
                                 PlayerContext.seat?.takeIf { it.characterId == characterId }?.let { seat ->
                                     OutlineAction("Open the journal", {
                                         navController.navigate(campaignJournalRoute(campaignId, seat.campaignName.orEmpty())) {

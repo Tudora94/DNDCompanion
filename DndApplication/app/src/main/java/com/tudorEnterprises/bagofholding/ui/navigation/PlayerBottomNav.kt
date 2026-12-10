@@ -49,8 +49,8 @@ import kotlinx.coroutines.delay
 private const val TABLE_CHECK_MS = 5000L
 
 /**
- * The player's bottom bar, as the design canvas has it: Sheet, Dice, Combat and Journal, or Table, Sheet, Dice and
- * Combat while the GM has a session running. Combat gets a dot while a fight is on. Shows nothing when the screen
+ * The player's bottom bar: Table, Sheet, Dice, Combat and Journal, the same in and out of a session (#241). Outside a
+ * session the Table icon is dimmed and opens a "No live session right now" page. Combat gets a dot while a fight is on. Shows nothing when the screen
  * isn't about the character the player opened or their campaign. Pass the character or the campaign this screen is
  * about. Screens that poll the live session themselves pass [watchTable] = false and report what they see to
  * [PlayerContext.tableSeen].
@@ -65,7 +65,7 @@ fun PlayerBottomNav(
 ) {
     val seat = PlayerContext.seat
     val table = PlayerContext.table
-    val tabs = playerTabsFor(seat, characterId, campaignId, table.sessionLive)
+    val tabs = playerTabsFor(seat, characterId, campaignId)
     if (seat == null || tabs.isEmpty()) return
     val seatCampaignId = seat.campaignId ?: return
     val context = LocalContext.current
@@ -87,7 +87,12 @@ fun PlayerBottomNav(
         Row(Modifier.fillMaxWidth().height(72.dp)) {
             tabs.forEach { tab ->
                 val on = tab == selected
-                val tint = if (on) AppColors.GoldLight else AppColors.Muted
+                val idle = tab == PlayerTab.Table && !table.sessionLive && !on
+                val tint = when {
+                    on -> AppColors.GoldLight
+                    idle -> AppColors.Dim
+                    else -> AppColors.Muted
+                }
                 Column(
                     Modifier
                         .weight(1f)
