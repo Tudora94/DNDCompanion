@@ -33,16 +33,25 @@ namespace DndServer.Controllers
         public async Task<ActionResult<string>> Register(RegistrationModel request)
         {
             UserModel user = new UserModel();
+            RegistrationResponseModel responseModel = new RegistrationResponseModel();
+
+            // Blank, padded or odd usernames are refused before anything is written (#248).
+            string username = RegistrationRules.NormalizeUsername(request.username);
+            string email = (request.email ?? string.Empty).Trim();
+            var problem = RegistrationRules.Problem(username, email, request.password);
+            if (problem != null)
+            {
+                responseModel.success = false;
+                responseModel.message = problem;
+                return Ok(responseModel);
+            }
 
             passwordHashing.CreatePasswordHash(request.password, out byte[] passwordHash, out byte[] passwordSalt);
 
-            user.firstName = request.firstName;
-            user.UserName = request.username;
+            user.firstName = request.firstName ?? string.Empty;
+            user.UserName = username;
             user.PasswordHash = passwordHash;
             user.PaswordSalt = passwordSalt;
-            string email = request.email;
-
-            RegistrationResponseModel responseModel = new RegistrationResponseModel();
 
             if (!authentication.CheckUser(user.UserName))
             {
@@ -80,7 +89,14 @@ namespace DndServer.Controllers
             TokenModel token = new TokenModel();
             TokenGenerator tokenGenerator = new TokenGenerator();
             UserModel user = new UserModel();
-            authentication.LoginUser(login.UserName, user);
+            // Usernames are stored trimmed (#248); a blank one never matches an account.
+            string username = RegistrationRules.NormalizeUsername(login.UserName);
+            if (username.Length == 0)
+            {
+                token.Message = "Invalid Login Credentials";
+                return Ok(token);
+            }
+            authentication.LoginUser(username, user);
 
             if (user.UserName == "")
             {
