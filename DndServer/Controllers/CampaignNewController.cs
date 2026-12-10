@@ -61,7 +61,7 @@ namespace DndServer.Controllers
 
         [HttpGet("GetCampaigns/{userId}")]
         [Authorize]
-        public async Task<ActionResult<List<CreateCampaignResponseModel>>> getCampagins([System.Web.Http.FromUri] int userId) //pass in UserId
+        public async Task<ActionResult<List<CreateCampaignResponseModel>>> getCampagins(int userId) //pass in UserId
         {
             var token = HttpContext.Request.Headers["Authorization"].ToString().Replace("Bearer ", "");
             var claimAccepted = claimValidator.validateClaimUser(userId, token, authSql);
@@ -83,7 +83,7 @@ namespace DndServer.Controllers
 
         [HttpGet("GetCampaign/{campaignId}")]
         [Authorize]
-        public async Task<ActionResult<CampaignModel>> getCampaign([System.Web.Http.FromUri] int campaignId)
+        public async Task<ActionResult<CampaignModel>> getCampaign(int campaignId)
         {
             var userId = CurrentUser.GetUserId(User, accessSql);
             if (!accessSql.IsCampaignMember(userId, campaignId))
@@ -157,7 +157,7 @@ namespace DndServer.Controllers
         /// <summary>The campaign's current join code ("" if none, or it has expired), for the GM's campaign page.</summary>
         [HttpGet("GetCampaignCode/{campaignId}")]
         [Authorize]
-        public async Task<ActionResult<CampaignCode>> getCampaignCode([System.Web.Http.FromUri] int campaignId)
+        public async Task<ActionResult<CampaignCode>> getCampaignCode(int campaignId)
         {
             var userId = CurrentUser.GetUserId(User, accessSql);
             if (!accessSql.IsCampaignOwner(userId, campaignId))
@@ -171,7 +171,7 @@ namespace DndServer.Controllers
 
         [HttpGet("GetPlayers/{campaignId}")]
         [Authorize]
-        public async Task<ActionResult<List<CampaignPlayerModel>>> getPlayers([System.Web.Http.FromUri] int campaignId)
+        public async Task<ActionResult<List<CampaignPlayerModel>>> getPlayers(int campaignId)
         {
             var userId = CurrentUser.GetUserId(User, accessSql);
             if (!accessSql.IsCampaignMember(userId, campaignId))
@@ -279,7 +279,7 @@ namespace DndServer.Controllers
 
         [HttpDelete("DeleteCampaign/userId/{userId}/campaignId/{campaignId}")]
         [Authorize]
-        public async Task<ActionResult<List<BaseResponse>>> deleteCampaign([System.Web.Http.FromUri] int campaignId, [System.Web.Http.FromUri] int userId)
+        public async Task<ActionResult<List<BaseResponse>>> deleteCampaign(int campaignId, int userId)
         {
             var token = HttpContext.Request.Headers["Authorization"].ToString().Replace("Bearer ", "");
             var claimAccepted = claimValidator.validateClaimUser(userId, token, authSql);

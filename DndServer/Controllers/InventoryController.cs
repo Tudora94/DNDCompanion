@@ -102,7 +102,7 @@ namespace DndServer.Controllers
         }
 
         [HttpGet("GetCampaignInventory/{userId}/{campaignId}")]
-        public async Task<ActionResult<GetInventoryItemsForCampaignResponse>> GetInventoryItemsForCampaign([System.Web.Http.FromUri] int userId, [System.Web.Http.FromUri] int campaignId)
+        public async Task<ActionResult<GetInventoryItemsForCampaignResponse>> GetInventoryItemsForCampaign(int userId, int campaignId)
         {
             var token = HttpContext.Request.Headers["Authorization"].ToString().Replace("Bearer ", "");
             var claimAccepted = claimValidator.validateClaimUser(userId, token, authSql);
@@ -134,7 +134,7 @@ namespace DndServer.Controllers
         }
 
         [HttpDelete("DeleteInventoryItem/{userId}/{itemId}")]
-        public async Task<ActionResult<InventoryBaseResponse>> DeleteInventoryItem([System.Web.Http.FromUri] int userId, [System.Web.Http.FromUri] int itemId)
+        public async Task<ActionResult<InventoryBaseResponse>> DeleteInventoryItem(int userId, int itemId)
         {
             var token = HttpContext.Request.Headers["Authorization"].ToString().Replace("Bearer ", "");
             var claimAccepted = claimValidator.validateClaimUser(userId, token, authSql);
@@ -184,7 +184,7 @@ namespace DndServer.Controllers
         }
 
         [HttpGet("GetPlayerItems/{userId}/{playerId}/{campaignId}")]
-        public async Task<ActionResult<GetInventoryItemsForCampaignResponse>> GetPlayerItems([System.Web.Http.FromUri] int userId,[System.Web.Http.FromUri] int playerId, [System.Web.Http.FromUri] int campaignId)
+        public async Task<ActionResult<GetInventoryItemsForCampaignResponse>> GetPlayerItems(int userId,int playerId, int campaignId)
         {
             var token = HttpContext.Request.Headers["Authorization"].ToString().Replace("Bearer ", "");
             var claimAccepted = claimValidator.validateClaimUser(userId, token, authSql);
@@ -289,7 +289,7 @@ namespace DndServer.Controllers
         }
 
         [HttpDelete("DeleteItemSection/{userId}/{sectionId}/{updateTime}")]
-        public async Task<ActionResult<InventoryBaseResponse>> DeleteItemSection([System.Web.Http.FromUri] int userId, [System.Web.Http.FromUri] int sectionId, [System.Web.Http.FromUri] long updateTime)
+        public async Task<ActionResult<InventoryBaseResponse>> DeleteItemSection(int userId, int sectionId, long updateTime)
         {
             var response = new InventoryBaseResponse();
             if (!callerIs(userId))
@@ -384,7 +384,7 @@ namespace DndServer.Controllers
 
         /// <summary>The GM's item library: reusable items kept apart from any campaign.</summary>
         [HttpGet("GetLibrary/{userId}")]
-        public async Task<ActionResult<GetLibraryResponse>> GetLibrary([System.Web.Http.FromUri] int userId)
+        public async Task<ActionResult<GetLibraryResponse>> GetLibrary(int userId)
         {
             var response = new GetLibraryResponse();
             if (!callerIs(userId))

@@ -23,7 +23,7 @@ namespace DndServer.Controllers
         // ---------- NPCs ----------
 
         [HttpGet("GetNpcs/{userId}")]
-        public async Task<ActionResult<GetNpcsResponse>> GetNpcs([System.Web.Http.FromUri] int userId)
+        public async Task<ActionResult<GetNpcsResponse>> GetNpcs(int userId)
         {
             var response = new GetNpcsResponse();
             if (!callerIs(userId)) { response.Message = "Invalid user"; return BadRequest(response); }
@@ -109,7 +109,7 @@ namespace DndServer.Controllers
         }
 
         [HttpDelete("DeleteNpc/{userId}/{npcId}")]
-        public async Task<ActionResult<GmActionResponse>> DeleteNpc([System.Web.Http.FromUri] int userId, [System.Web.Http.FromUri] int npcId)
+        public async Task<ActionResult<GmActionResponse>> DeleteNpc(int userId, int npcId)
         {
             var response = new GmActionResponse { Id = npcId };
             if (!callerIs(userId)) { response.Message = "Invalid user"; return BadRequest(response); }
@@ -121,7 +121,7 @@ namespace DndServer.Controllers
 
         /// <summary>For everyone in the campaign: the NPCs the party has met, as the party knows them.</summary>
         [HttpGet("GetKnownNpcs/{userId}/{campaignId}")]
-        public async Task<ActionResult<GetKnownNpcsResponse>> GetKnownNpcs([System.Web.Http.FromUri] int userId, [System.Web.Http.FromUri] int campaignId)
+        public async Task<ActionResult<GetKnownNpcsResponse>> GetKnownNpcs(int userId, int campaignId)
         {
             var response = new GetKnownNpcsResponse();
             if (!callerIs(userId)) { response.Message = "Invalid user"; return BadRequest(response); }
@@ -140,7 +140,7 @@ namespace DndServer.Controllers
         // ---------- monsters ----------
 
         [HttpGet("GetMonsters/{userId}")]
-        public async Task<ActionResult<GetMonstersResponse>> GetMonsters([System.Web.Http.FromUri] int userId)
+        public async Task<ActionResult<GetMonstersResponse>> GetMonsters(int userId)
         {
             var response = new GetMonstersResponse();
             if (!callerIs(userId)) { response.Message = "Invalid user"; return BadRequest(response); }
@@ -166,7 +166,7 @@ namespace DndServer.Controllers
         }
 
         [HttpDelete("DeleteMonster/{userId}/{monsterId}")]
-        public async Task<ActionResult<GmActionResponse>> DeleteMonster([System.Web.Http.FromUri] int userId, [System.Web.Http.FromUri] int monsterId)
+        public async Task<ActionResult<GmActionResponse>> DeleteMonster(int userId, int monsterId)
         {
             var response = new GmActionResponse { Id = monsterId };
             if (!callerIs(userId)) { response.Message = "Invalid user"; return BadRequest(response); }

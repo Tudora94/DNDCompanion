@@ -18,7 +18,7 @@ namespace DndServer.Controllers
         PrepSql prepSql = new PrepSql();
 
         [HttpGet("GetPreparedEncounters/{userId}/{campaignId}")]
-        public async Task<ActionResult<GetPreparedEncountersResponse>> GetPreparedEncounters([System.Web.Http.FromUri] int userId, [System.Web.Http.FromUri] int campaignId)
+        public async Task<ActionResult<GetPreparedEncountersResponse>> GetPreparedEncounters(int userId, int campaignId)
         {
             var response = new GetPreparedEncountersResponse();
             if (!callerIs(userId)) { response.Message = "Invalid user"; return BadRequest(response); }
@@ -32,7 +32,7 @@ namespace DndServer.Controllers
 
         /// <summary>The encounters the GM keeps in GM tools, not in any campaign yet.</summary>
         [HttpGet("GetLibraryEncounters/{userId}")]
-        public async Task<ActionResult<GetPreparedEncountersResponse>> GetLibraryEncounters([System.Web.Http.FromUri] int userId)
+        public async Task<ActionResult<GetPreparedEncountersResponse>> GetLibraryEncounters(int userId)
         {
             var response = new GetPreparedEncountersResponse();
             if (!callerIs(userId)) { response.Message = "Invalid user"; return BadRequest(response); }
@@ -60,7 +60,7 @@ namespace DndServer.Controllers
         }
 
         [HttpDelete("DeletePreparedEncounter/{userId}/{id}")]
-        public async Task<ActionResult<PrepActionResponse>> DeletePreparedEncounter([System.Web.Http.FromUri] int userId, [System.Web.Http.FromUri] int id)
+        public async Task<ActionResult<PrepActionResponse>> DeletePreparedEncounter(int userId, int id)
         {
             var response = new PrepActionResponse { Id = id };
             if (!callerIs(userId)) { response.Message = "Invalid user"; return BadRequest(response); }

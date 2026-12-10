@@ -103,7 +103,7 @@ namespace DndServer.Controllers
         }
         //TODO addPlayerToCampaign, getPlayer
         [HttpGet("GetPlayers/{userId}")]
-        public async Task<ActionResult<Response>> GetPlayers([System.Web.Http.FromUri] int userId)
+        public async Task<ActionResult<Response>> GetPlayers(int userId)
         {
             var token = HttpContext.Request.Headers["Authorization"].ToString().Replace("Bearer ", "");
             var claimAccepted = claimValidator.validateClaimUser(userId, token, authSql);
@@ -123,7 +123,7 @@ namespace DndServer.Controllers
         }
 
         [HttpDelete("DeleteCharacter/userId/{userId}/characterId/{characterId}/updateTime/{updateTime}")]
-        public async Task<ActionResult<Response>> DeleteCharacter([System.Web.Http.FromUri] int characterId, [System.Web.Http.FromUri] int userId, [System.Web.Http.FromUri] long updateTime)
+        public async Task<ActionResult<Response>> DeleteCharacter(int characterId, int userId, long updateTime)
         {
             var token = HttpContext.Request.Headers["Authorization"].ToString().Replace("Bearer ", "");
             var claimAccepted = claimValidator.validateClaimUser(userId, token, authSql);
@@ -250,7 +250,7 @@ namespace DndServer.Controllers
 
         /// <summary>The choices a character was made with. The owner, or the GM of the campaign it has joined, can read them.</summary>
         [HttpGet("GetCharacterBuild/{userId}/{characterId}")]
-        public async Task<ActionResult<GetCharacterBuildResponse>> GetCharacterBuild([System.Web.Http.FromUri] int userId, [System.Web.Http.FromUri] int characterId)
+        public async Task<ActionResult<GetCharacterBuildResponse>> GetCharacterBuild(int userId, int characterId)
         {
             var response = new GetCharacterBuildResponse();
             var token = HttpContext.Request.Headers["Authorization"].ToString().Replace("Bearer ", "");
@@ -281,7 +281,7 @@ namespace DndServer.Controllers
 
         /// <summary>The character's owner, or the DM of the campaign it has joined, can read its sheet.</summary>
         [HttpGet("GetCharacterSheet/{userId}/{characterId}")]
-        public async Task<ActionResult<GetCharacterSheetResponse>> GetCharacterSheet([System.Web.Http.FromUri] int userId, [System.Web.Http.FromUri] int characterId)
+        public async Task<ActionResult<GetCharacterSheetResponse>> GetCharacterSheet(int userId, int characterId)
         {
             var response = new GetCharacterSheetResponse();
             var token = HttpContext.Request.Headers["Authorization"].ToString().Replace("Bearer ", "");

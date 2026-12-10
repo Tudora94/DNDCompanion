@@ -22,7 +22,7 @@ namespace DndServer.Controllers
         SessionSql sessionSql = new SessionSql();
 
         [HttpGet("GetJournal/{userId}/{campaignId}")]
-        public async Task<ActionResult<GetJournalResponse>> GetJournal([System.Web.Http.FromUri] int userId, [System.Web.Http.FromUri] int campaignId)
+        public async Task<ActionResult<GetJournalResponse>> GetJournal(int userId, int campaignId)
         {
             var response = new GetJournalResponse();
             if (!callerIs(userId))
@@ -103,7 +103,7 @@ namespace DndServer.Controllers
         }
 
         [HttpDelete("DeleteJournalEntry/{userId}/{entryId}")]
-        public async Task<ActionResult<JournalEntryResponse>> DeleteJournalEntry([System.Web.Http.FromUri] int userId, [System.Web.Http.FromUri] int entryId)
+        public async Task<ActionResult<JournalEntryResponse>> DeleteJournalEntry(int userId, int entryId)
         {
             var response = new JournalEntryResponse { EntryId = entryId };
             if (!callerIs(userId))

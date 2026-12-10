@@ -26,7 +26,7 @@ namespace DndServer.Controllers
         public const string DefaultRulesVersion = "srd-5.2.1";
 
         [HttpGet("GetRules/{userId}/{rulesVersion}")]
-        public async Task<ActionResult<GetRulesResponse>> GetRules([System.Web.Http.FromUri] int userId, [System.Web.Http.FromUri] string rulesVersion,
+        public async Task<ActionResult<GetRulesResponse>> GetRules(int userId, string rulesVersion,
             [FromQuery] string? revision = null)
         {
             var response = new GetRulesResponse { RulesVersion = rulesVersion };
@@ -85,8 +85,8 @@ namespace DndServer.Controllers
 
         /// <summary>Every entry of one kind (e.g. "monster"), unless the caller already has this revision of it.</summary>
         [HttpGet("GetKind/{userId}/{rulesVersion}/{kind}")]
-        public async Task<ActionResult<GetRulesKindResponse>> GetKind([System.Web.Http.FromUri] int userId, [System.Web.Http.FromUri] string rulesVersion,
-            [System.Web.Http.FromUri] string kind, [FromQuery] string? revision = null)
+        public async Task<ActionResult<GetRulesKindResponse>> GetKind(int userId, string rulesVersion,
+            string kind, [FromQuery] string? revision = null)
         {
             var response = new GetRulesKindResponse { RulesVersion = rulesVersion, Kind = kind };
             if (!ValidUser(userId))
@@ -138,8 +138,8 @@ namespace DndServer.Controllers
         /// source and a one-line summary. For spells, spellClass ("wizard") and spellLevel (0-9) narrow the list.
         /// </summary>
         [HttpGet("Search/{userId}/{rulesVersion}/{kind}")]
-        public async Task<ActionResult<SearchRulesResponse>> Search([System.Web.Http.FromUri] int userId, [System.Web.Http.FromUri] string rulesVersion,
-            [System.Web.Http.FromUri] string kind, [FromQuery] string? q = null, [FromQuery] string? spellClass = null,
+        public async Task<ActionResult<SearchRulesResponse>> Search(int userId, string rulesVersion,
+            string kind, [FromQuery] string? q = null, [FromQuery] string? spellClass = null,
             [FromQuery] int? spellLevel = null, [FromQuery] int limit = 50)
         {
             var response = new SearchRulesResponse();
@@ -175,8 +175,8 @@ namespace DndServer.Controllers
 
         /// <summary>One entry with its details, e.g. kind "monster", key "goblin-warrior".</summary>
         [HttpGet("GetEntry/{userId}/{rulesVersion}/{kind}/{key}")]
-        public async Task<ActionResult<GetRulesEntryResponse>> GetEntry([System.Web.Http.FromUri] int userId, [System.Web.Http.FromUri] string rulesVersion,
-            [System.Web.Http.FromUri] string kind, [System.Web.Http.FromUri] string key)
+        public async Task<ActionResult<GetRulesEntryResponse>> GetEntry(int userId, string rulesVersion,
+            string kind, string key)
         {
             var response = new GetRulesEntryResponse();
             if (!ValidUser(userId))
