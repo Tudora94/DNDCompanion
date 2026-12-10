@@ -1,5 +1,7 @@
 package com.tudorEnterprises.bagofholding.ui.screens
 
+import com.tudorEnterprises.bagofholding.objects.DiceLogic
+import com.tudorEnterprises.bagofholding.ui.components.RollModeRow
 import com.tudorEnterprises.bagofholding.ui.components.ScreenInsets
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -73,7 +75,6 @@ import com.tudorEnterprises.bagofholding.ui.theme.DndApplicationTheme
 import com.tudorEnterprises.bagofholding.ui.theme.LabelStyle
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import kotlin.random.Random
 
 /**
  * The player's Combat tab, as the design canvas has it: "Combat" with the round, then rolling initiative, waiting
@@ -221,7 +222,8 @@ private fun BannerCard(fill: Color, edge: Color, content: @Composable ColumnScop
 @Composable
 private fun RollInitiative(mine: CombatantState, modifier: Modifier = Modifier, onSend: (Int) -> Unit) {
     var text by remember(mine.id) { mutableStateOf("") }
-    var rolled by remember(mine.id) { mutableStateOf<Int?>(null) }
+    var rolled by remember(mine.id) { mutableStateOf<DiceLogic.Roll?>(null) }
+    var mode by remember(mine.id) { mutableStateOf(DiceLogic.Mode.Normal) }
     val total = text.toIntOrNull()
     val bonus = mine.initiativeBonus
     val bonusText = if (bonus >= 0) "+$bonus" else "−${-bonus}"
@@ -240,6 +242,7 @@ private fun RollInitiative(mine: CombatantState, modifier: Modifier = Modifier, 
         }
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text("YOUR TOTAL", style = LabelStyle.copy(color = AppColors.Muted))
+            RollModeRow(mode, { mode = it })
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 val fieldShape = RoundedCornerShape(14.dp)
                 BasicTextField(
@@ -260,9 +263,9 @@ private fun RollInitiative(mine: CombatantState, modifier: Modifier = Modifier, 
                 )
                 OutlinedButton(
                     onClick = {
-                        val d20 = Random.nextInt(1, 21)
-                        rolled = d20
-                        text = (d20 + bonus).toString()
+                        val roll = DiceLogic.d20(mode, bonus)
+                        rolled = roll
+                        text = roll.total.toString()
                     },
                     shape = RoundedCornerShape(14.dp),
                     border = androidx.compose.foundation.BorderStroke(1.dp, AppColors.Gold),
@@ -274,8 +277,8 @@ private fun RollInitiative(mine: CombatantState, modifier: Modifier = Modifier, 
                     Text("Roll d20", color = AppColors.GoldLight, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, softWrap = false)
                 }
             }
-            rolled?.let { d20 ->
-                Text("Rolled $d20 ${if (bonus >= 0) "+" else "−"} ${kotlin.math.abs(bonus)}" + if (d20 == 20) " · natural 20!" else "", fontSize = 13.sp, color = AppColors.Muted)
+            rolled?.let { roll ->
+                Text(roll.summary + if (roll.crit == DiceLogic.Crit.Natural20) " · natural 20!" else "", fontSize = 13.sp, color = AppColors.Muted)
             }
         }
         Spacer(Modifier.weight(1f))
