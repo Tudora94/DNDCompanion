@@ -128,6 +128,31 @@ namespace DndServer.Dal
             }
         }
 
+        /// <summary>
+        /// Replaces a user's stored password hash and salt, used to move an old HMAC-SHA512 hash to PBKDF2 after a
+        /// successful sign-in (#253). A failure is logged and ignored: the old hash still works.
+        /// </summary>
+        public bool UpdatePasswordHash(int userId, byte[] passwordHash, byte[] passwordSalt)
+        {
+            try
+            {
+                using var connection = new SqlConnection();
+                connections.SqlOpenConnection(connection);
+                var cmd = new SqlCommand(@"UPDATE DndDb.dbo.Users SET Hash = @hash, Salt = @salt WHERE Id = @id", connection);
+                cmd.Parameters.Add("@hash", SqlDbType.VarBinary, -1).Value = passwordHash;
+                cmd.Parameters.Add("@salt", SqlDbType.VarBinary, -1).Value = passwordSalt;
+                cmd.Parameters.Add("@id", SqlDbType.Int).Value = userId;
+                var rows = cmd.ExecuteNonQuery();
+                connections.SQLCloseConnection(connection);
+                return rows == 1;
+            }
+            catch (Exception ex)
+            {
+                DbSettings.LogFailure(ex);
+                return false;
+            }
+        }
+
         public string getUserNameFromId(int id)
         {
             var userNameResponse = "";

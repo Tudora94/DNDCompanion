@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.IdentityModel.Tokens;
 using DndServer.Dal;
+using DndServer.User.Services;
 using System.Text;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -35,6 +36,7 @@ builder.Services.AddControllers();
 // Learn more about configuring Swagger/OpenAPI at https://aka.ms/aspnetcore/swashbuckle
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
+builder.Services.AddAuthRateLimit(builder.Configuration);
 // HSTS (#254): browsers that have reached the API over HTTPS keep using HTTPS for a year. Not includeSubDomains or
 // preload, so a subdomain without HTTPS isn't affected. ASP.NET Core never sends it for localhost or over plain HTTP.
 builder.Services.AddHsts(options => options.MaxAge = TimeSpan.FromDays(365));
@@ -70,6 +72,8 @@ app.UseHttpsRedirection();
 app.UseAuthentication();
 
 app.UseAuthorization();
+
+app.UseRateLimiter();
 
 app.MapControllers();
 

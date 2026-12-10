@@ -83,16 +83,36 @@ print(f"{head}.{body}.{sig}")
 PY
 )"
 curl -s -o /dev/null -H "Authorization: Bearer $BAD_TOKEN" "http://localhost:$BAD_PORT/api/Rules/GetRules/1/srd-5.2.1" || true
+# Sign-in is rate-limited per client IP (#253): with the default limit (10 a minute), a burst of attempts gets 429.
+limited=0
+for i in $(seq 1 12); do
+  code="$(curl -s -o /dev/null -w '%{http_code}' -X POST -H 'Content-Type: application/json' -d '{"username":"nobody","password":"x"}' "http://localhost:$BAD_PORT/api/Auth/Login" || true)"
+  [[ "$code" == 429 ]] && limited=1
+done
 sleep 2; kill "$BAD_PID" 2>/dev/null || true; wait "$BAD_PID" 2>/dev/null || true
+[[ $limited == 1 ]] || { echo "A burst of sign-in attempts was never answered 429" >&2; exit 1; }
+echo "   rate-limits sign-in attempts (429 after the default 10 a minute)"
 grep -Eq "Couldn't open a SQL connection to \"?localhost" "$WORK"/badlogs/api-*.log && grep -q "Login failed for user 'DnDLogin'" "$WORK"/badlogs/api-*.log \
   && grep -Eq "\[ERR\] \"?ClaimValidator\"?\.\"?validateClaimUser\"? failed" "$WORK"/badlogs/api-*.log \
   || { cat "$WORK"/badlogs/api-*.log "$WORK/bad-api.log" 2>/dev/null; echo "A SQL login failure wasn't written to the log file" >&2; exit 1; }
 echo "   logs a SQL connection failure, with the reason, and the failed lookups it causes, to the log file"
 ( cd "$WORK/api" && DOTNET_ROLL_FORWARD=Major ASPNETCORE_URLS="http://localhost:$PORT" \
     Sql__DataSource=localhost Sql__Password="$API_SQL_PASSWORD" AppSettings__Token="$API_JWT_KEY" \
+    Auth__RateLimit__PermitLimit=1000000 \
     Logging__File__PathFormat="$WORK/logs/api-{Date}.log" exec dotnet DndServer.dll ) > "$WORK/api.log" 2>&1 &
 API_PID=$!
 for i in $(seq 1 60); do curl -s -o /dev/null "http://localhost:$PORT/api/Auth/Login" && break; sleep 1; [[ $i == 60 ]] && { cat "$WORK/api.log"; echo "API didn't start" >&2; exit 1; }; done
+
+# A user whose password is still stored the pre-#253 way (HMAC-SHA512, the salt as the key), for test_passwords.py.
+LEGACY_SQL="$(python3 -I - <<'PY'
+import hashlib, hmac, secrets
+salt = secrets.token_bytes(128)
+digest = hmac.new(salt, b"Legacy-pw-1", hashlib.sha512).digest()
+print("IF NOT EXISTS (SELECT 1 FROM DndDb.dbo.Users WHERE username = 'e2elegacy') "
+      f"INSERT INTO DndDb.dbo.Users (username, Hash, Salt) VALUES ('e2elegacy', 0x{digest.hex()}, 0x{salt.hex()})")
+PY
+)"
+sqlcmd -Q "$LEGACY_SQL" >/dev/null
 
 echo "== Tests"
 cd "$ROOT/tests/e2e"
@@ -117,6 +137,12 @@ if grep -q "deadlock victim" "$WORK"/logs/api-*.log; then
   echo "Deadlocks the API retried (#199): $(grep -c "deadlock victim" "$WORK"/logs/api-*.log | awk -F: '{n += $NF} END {print n}')"
 fi
 if [[ ${#failed[@]} -gt 0 ]]; then echo "Failed: ${failed[*]}"; exit 1; fi
+# Signing in replaced the old-style hash with PBKDF2 (#253): 37 bytes (format, iterations, key) instead of 64.
+if [[ " ${suites[*]} " == *" passwords "* ]]; then
+  len="$(sqlcmd -h -1 -W -Q "SET NOCOUNT ON; SELECT DATALENGTH(Hash) FROM DndDb.dbo.Users WHERE username = 'e2elegacy'" | tr -d '[:space:]')"
+  [[ "$len" == 37 ]] || { echo "The old-style password hash wasn't upgraded on sign-in (Hash is $len bytes)" >&2; exit 1; }
+  echo "Old-style password hash upgraded to PBKDF2 on sign-in."
+fi
 # The log file has the startup line and one line per request (#197).
 grep -Eq "API starting. SQL server: \"?localhost" "$WORK"/logs/api-*.log && grep -q "Request finished" "$WORK"/logs/api-*.log \
   || { echo "The API's log file is missing or incomplete" >&2; exit 1; }
