@@ -21,7 +21,7 @@ namespace DndServer.Controllers
         SessionSql sessionSql = new SessionSql();
 
         [HttpGet("GetLiveSession/{userId}/{campaignId}")]
-        public async Task<ActionResult<LiveSessionResponse>> GetLiveSession([System.Web.Http.FromUri] int userId, [System.Web.Http.FromUri] int campaignId)
+        public async Task<ActionResult<LiveSessionResponse>> GetLiveSession(int userId, int campaignId)
         {
             var response = new LiveSessionResponse();
             if (!callerIs(userId)) { response.Message = "Invalid user"; return BadRequest(response); }
@@ -38,7 +38,7 @@ namespace DndServer.Controllers
 
         /// <summary>The campaign's ended sessions for the GM's campaign page, and the next session's number.</summary>
         [HttpGet("GetSessionHistory/{userId}/{campaignId}")]
-        public async Task<ActionResult<GetSessionHistoryResponse>> GetSessionHistory([System.Web.Http.FromUri] int userId, [System.Web.Http.FromUri] int campaignId)
+        public async Task<ActionResult<GetSessionHistoryResponse>> GetSessionHistory(int userId, int campaignId)
         {
             var response = new GetSessionHistoryResponse();
             if (!callerIs(userId)) { response.Message = "Invalid user"; return BadRequest(response); }
@@ -51,7 +51,7 @@ namespace DndServer.Controllers
 
         /// <summary>One session's recap for the GM: fights, loot, their saved recap and their private notes.</summary>
         [HttpGet("GetSessionRecap/{userId}/{sessionId}")]
-        public async Task<ActionResult<GetSessionRecapResponse>> GetSessionRecap([System.Web.Http.FromUri] int userId, [System.Web.Http.FromUri] int sessionId)
+        public async Task<ActionResult<GetSessionRecapResponse>> GetSessionRecap(int userId, int sessionId)
         {
             var response = new GetSessionRecapResponse { SessionId = sessionId };
             if (!callerIs(userId)) { response.Message = "Invalid user"; return BadRequest(response); }

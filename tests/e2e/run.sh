@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # End-to-end API tests: SQL Server in Docker -> fresh DndDb from SQL/InstallFreshDatabase.sql -> API on :5099 -> every tests/e2e/test_*.py.
 #
-# Needs: docker, the .NET SDK (8+ works; the project targets net6.0, so DOTNET_ROLL_FORWARD=Major is set), python3.
+# Needs: docker, the .NET 10 SDK (the project targets net10.0; DOTNET_ROLL_FORWARD=Major lets a newer runtime run it), python3.
 # Designed for Linux (including Claude Code cloud sessions and the GitHub Actions PR checks). The container uses host
 # networking and the API connects to it at localhost (Sql:DataSource) with the db_owner login the install script creates.
 # Each run makes its own random SQL password and JWT key and passes them to the API as environment variables; nothing

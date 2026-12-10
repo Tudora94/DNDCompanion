@@ -103,7 +103,7 @@ namespace DndServer.Controllers
         [HttpGet("validateToken/{userId}")]
         [Authorize]
 
-        public async Task<ActionResult<BaseResponse>> validateToken([System.Web.Http.FromUri] int userId)
+        public async Task<ActionResult<BaseResponse>> validateToken(int userId)
         {
             var token = HttpContext.Request.Headers["Authorization"].ToString().Replace("Bearer ", "");
             var claimAccepted = claimValidator.validateClaimUser(userId, token, authentication);
@@ -130,7 +130,7 @@ namespace DndServer.Controllers
         /// </summary>
         [HttpDelete("DeleteAccount/{userId}")]
         [Authorize]
-        public async Task<ActionResult<BaseResponse>> DeleteAccount([System.Web.Http.FromUri] int userId)
+        public async Task<ActionResult<BaseResponse>> DeleteAccount(int userId)
         {
             var token = HttpContext.Request.Headers["Authorization"].ToString().Replace("Bearer ", "");
             var response = new BaseResponse();

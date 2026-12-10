@@ -18,7 +18,7 @@ The runner:
 
 The first run downloads the SQL Server image (about 1.5 GB). After that a full run takes about 1–2 minutes.
 
-**Requirements:** Docker, the .NET SDK (8 or later is fine; the API targets net6.0 and runs with roll-forward), Python 3 (standard library only). Linux, including Claude Code cloud sessions and GitHub Actions. On Windows, use WSL2. The container uses host networking and the API connects to it at `localhost`.
+**Requirements:** Docker, the .NET 10 SDK (the API targets net10.0), Python 3 (standard library only). Linux, including Claude Code cloud sessions and GitHub Actions. On Windows, use WSL2. The container uses host networking and the API connects to it at `localhost`.
 
 **On every PR:** `.github/workflows/pr-checks.yml` runs this suite (when the PR changes `DndServer/`, `SQL/` or `tests/e2e/`), the app's build and unit tests, and the portal's browser test. See `CLAUDE.md`.
 
