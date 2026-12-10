@@ -42,6 +42,7 @@ async function signIn(page, user, password) {
   let resp = await page.goto(BASE + '/portal');
   check(page.url() === P, 'no-slash /portal redirects to /portal/');
   check(!!resp.headers()['content-security-policy'] && resp.headers()['x-frame-options'] === 'DENY', 'security headers on the sign-in page');
+  check(/max-age=\d{8,}/.test(resp.headers()['strict-transport-security'] || ''), 'HSTS header on the sign-in page (#254)');
   await page.waitForFunction(() => !document.getElementById('signin-button').disabled);
   check((await page.title()) === 'Sign in – TTRPG Digital Companion', 'sign-in page title from config');
   check(await page.isVisible('a[href="account-deletion/"]'), 'sign-in page links to account deletion');
