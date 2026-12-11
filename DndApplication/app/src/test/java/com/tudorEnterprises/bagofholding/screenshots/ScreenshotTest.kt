@@ -200,8 +200,12 @@ class ScreenshotTest {
                 .upsertCharacter(Player(id = 11, campaignId = 3, name = "Thalia Brightwood", updateTime = 1, campaignName = "Crypt of the Ashen Saint"))
         }
         screen(name, "Hit Dice", before = {
-            if (tab != null) compose.onAllNodesWithText(tab)[0].performClick()
-            compose.waitUntil(5000) { compose.onAllNodes(hasText("Quarterstaff", substring = true)).fetchSemanticsNodes().isNotEmpty() || tab == "Notes" }
+            if (tab != null) {
+                // The Spells tab shows once the sheet with its slots has loaded.
+                compose.waitUntil(5000) { compose.onAllNodesWithText(tab).fetchSemanticsNodes().isNotEmpty() }
+                compose.onAllNodesWithText(tab)[0].performClick()
+            }
+            compose.waitUntil(5000) { compose.onAllNodes(hasText(if (tab == "Spells") "SPELL SLOTS" else "Quarterstaff", substring = true)).fetchSemanticsNodes().isNotEmpty() || tab == "Notes" }
         }) { CharacterSheetScreen(rememberNavController(), 11, "Thalia Brightwood", canEdit = true) }
     }
 
@@ -213,6 +217,34 @@ class ScreenshotTest {
 
     @Test
     fun sheetNotes() = sheet("sheet-notes", "Notes")
+
+    /** The Spells tab (#135): a Wizard 7's slots, some spent. */
+    @Test
+    fun sheetSpells() = sheet("sheet-spells", "Spells")
+
+    /** A short rest the GM called (#135): Spend Hit Dice, and the spell slots below. */
+    @Test
+    fun playerShortRest() {
+        seatPlayer()
+        answers["GetLiveSession"] = "live-player-short-rest.json"
+        screen("player-short-rest", "Spend Hit Dice") { LiveSessionPlayerScreen(rememberNavController(), 1, 11) }
+    }
+
+    /** The GM's table during a short rest: who has Hit Dice left, and End short rest. */
+    @Test
+    fun gmShortRest() {
+        answers["GetLiveSession"] = "live-gm-short-rest.json"
+        screen("gm-short-rest", "End short rest") { LiveSessionDmScreen(rememberNavController(), 1) }
+    }
+
+    /** Further down: the picked player's Hit Dice and spell slots, and Spend Hit Dice for them. */
+    @Test
+    fun gmShortRestPlayer() {
+        answers["GetLiveSession"] = "live-gm-short-rest.json"
+        screen("gm-short-rest-player", "End short rest", before = {
+            compose.onAllNodes(hasScrollAction())[0].performScrollToNode(hasText("Spend Hit Dice for them"))
+        }) { LiveSessionDmScreen(rememberNavController(), 1) }
+    }
 
     /** The Characters list as the canvas has it: three characters, one at a live session. */
     private fun characters(name: String, before: () -> Unit = {}) {

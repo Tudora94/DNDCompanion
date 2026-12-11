@@ -85,6 +85,10 @@ class SessionHttp(val context: Context) {
     suspend fun giveItem(sessionId: Int, itemId: Int, characterId: Int) = send { service.giveItem(GiveItemRequest(userId, sessionId, itemId, characterId)) }
     suspend fun giveItemToAll(sessionId: Int, itemId: Int) = send { service.giveItemToAll(GiveItemToAllRequest(userId, sessionId, itemId)) }
     suspend fun longRest(sessionId: Int) = send { service.longRest(SimpleSessionRequest(userId, sessionId)) }
+    suspend fun shortRest(sessionId: Int) = send { service.shortRest(SimpleSessionRequest(userId, sessionId)) }
+    suspend fun endShortRest(sessionId: Int) = send { service.endShortRest(SimpleSessionRequest(userId, sessionId)) }
+    suspend fun spendHitDice(sessionId: Int, characterId: Int, dice: Int, rolled: Int) =
+        send { service.spendHitDice(com.tudorEnterprises.bagofholding.dataModels.requests.SpendHitDiceRequest(userId, sessionId, characterId, dice, rolled)) }
     suspend fun markNoticesSeen(sessionId: Int, ids: List<Int>) = send { service.markNoticesSeen(MarkNoticesSeenRequest(userId, sessionId, ids)) }
     suspend fun undo(sessionId: Int, eventId: Int) = send { service.undo(UndoRequest(userId, sessionId, eventId)) }
 

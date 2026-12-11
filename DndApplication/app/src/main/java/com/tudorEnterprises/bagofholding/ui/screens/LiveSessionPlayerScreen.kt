@@ -44,6 +44,8 @@ import com.tudorEnterprises.bagofholding.dataModels.LiveSessionState
 import com.tudorEnterprises.bagofholding.dataModels.SessionItem
 import com.tudorEnterprises.bagofholding.networking.InventoryHttp
 import com.tudorEnterprises.bagofholding.networking.SessionHttp
+import com.tudorEnterprises.bagofholding.networking.CharacterHttp
+import com.tudorEnterprises.bagofholding.objects.SheetLogic
 import com.tudorEnterprises.bagofholding.networking.SessionResult
 import com.tudorEnterprises.bagofholding.objects.LiveSessionLogic
 import com.tudorEnterprises.bagofholding.constants.Screen
@@ -88,6 +90,7 @@ fun LiveSessionPlayerScreen(navController: NavController, campaignId: Int, chara
         var lastDeathSave by remember { mutableStateOf<Int?>(null) }
         var using by remember { mutableStateOf<SessionItem?>(null) }
         var giving by remember { mutableStateOf<SessionItem?>(null) }
+        var spendingHitDice by remember { mutableStateOf(false) }
 
         suspend fun refresh() {
             val live = http.getLiveSession(campaignId)
@@ -193,6 +196,20 @@ fun LiveSessionPlayerScreen(navController: NavController, campaignId: Int, chara
                                     onCondition = { c, on -> run { http.setCondition(it, characterId, c, on) } },
                                 )
                             }
+                            if (session.shortRest) {
+                                item { ShortRestPromptCard(me) { spendingHitDice = true } }
+                            }
+                            val slots = SheetLogic.slotRows(me.spellSlots, me.spellSlotsUsed)
+                            if (slots.isNotEmpty()) {
+                                item {
+                                    SpellSlotsCard(slots) { level, used ->
+                                        scope.launch {
+                                            CharacterHttp(context).setSpellSlotsUsed(characterId, level, used)?.let { snackbar.showSnackbar(it) }
+                                            refresh()
+                                        }
+                                    }
+                                }
+                            }
                             if (others.isNotEmpty()) {
                                 item {
                                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -221,6 +238,15 @@ fun LiveSessionPlayerScreen(navController: NavController, campaignId: Int, chara
                     }
                 }
             }
+        }
+
+        val restingMe = me
+        if (spendingHitDice && restingMe != null && session?.shortRest == true) {
+            ShortRestSheet(
+                sheet = SheetLogic.restSheet(restingMe),
+                onDismiss = { spendingHitDice = false },
+                onRest = { dice, rolled -> spendingHitDice = false; run { http.spendHitDice(it, characterId, dice, rolled) } },
+            )
         }
 
         using?.let { item ->

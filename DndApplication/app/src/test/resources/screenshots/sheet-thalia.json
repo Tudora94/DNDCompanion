@@ -9,6 +9,7 @@
     "conditions": ["Blessed"],
     "notes": "## Backstory\nRaised in the archive-city of Vellmoor. Left after the burning of the east stacks.\n\n## Bonds\nOwes Sir Aldric a life-debt from the bridge at Corran Ford.\n\n## Leads\nThe innkeeper at the Gilded Stag knows more than she says about the crypt.",
     "updateTime": 100, "exists": true, "hitDie": 6, "hitDiceSpent": 2,
+    "spellSlots": [4, 3, 3, 1, 0, 0, 0, 0, 0], "spellSlotsUsed": [2, 1, 0, 0, 0, 0, 0, 0, 0], "pactMagic": false,
     "proficiencies": ["save:int", "save:wis", "skill:arcana", "skill:history", "skill:investigation", "skill:insight"]
   }
 }

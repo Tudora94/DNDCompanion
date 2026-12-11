@@ -162,6 +162,26 @@ internal fun RollRequestCard(request: RollRequestState, mine: RollResultState, o
     }
 }
 
+/** The GM called a short rest (#135): Hit Dice left, and Spend Hit Dice (which opens the short rest sheet). */
+@Composable
+internal fun ShortRestPromptCard(me: Attendee, onSpend: () -> Unit) {
+    val left = (me.level - me.hitDiceSpent).coerceIn(0, me.level)
+    LiveBlock(AppColors.CardSelected, AppColors.Gold) {
+        LiveLabel("Short rest", AppColors.GoldLight)
+        Text(
+            when {
+                left == 0 -> "You have no Hit Dice left. A long rest gives them back."
+                me.maxHp > 0 && me.currentHp >= me.maxHp -> "You're at full HP. Hit Dice left: $left of ${me.level} (d${me.hitDie})."
+                else -> "Spend Hit Dice to heal: roll d${me.hitDie} for each and enter the total. You have $left of ${me.level} left."
+            },
+            fontSize = 14.sp, lineHeight = 21.sp, color = AppColors.Text,
+        )
+        if (left > 0 && (me.maxHp == 0 || me.currentHp < me.maxHp)) {
+            LiveButton("Spend Hit Dice", onSpend, color = AppColors.GoldLight, edge = AppColors.Gold, height = 44.dp, shape = Round10)
+        }
+    }
+}
+
 /** Total field, "Roll d20+4" and Send on one row; [bonus] is added when rolling here. */
 @Composable
 private fun RollAndSend(bonus: Int, onSend: (Int) -> Unit) {

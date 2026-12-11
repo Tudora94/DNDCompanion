@@ -35,6 +35,8 @@ data class NpcActionRequest(val userId: Int, val sessionId: Int, val npcId: Int,
 /** [characterId] null = everyone at the table. [kind]: 1 ability check, 2 saving throw. */
 data class RequestRollRequest(val userId: Int, val sessionId: Int, val characterId: Int?, val kind: Int, val ability: String, val dc: Int)
 data class SendRollRequest(val userId: Int, val sessionId: Int, val requestId: Int, val characterId: Int, val total: Int)
+/** Hit Dice spent during the GM's short rest: [rolled] is the dice's total, before the Constitution modifier. */
+data class SpendHitDiceRequest(val userId: Int, val sessionId: Int, val characterId: Int, val dice: Int, val rolled: Int)
 data class DeathSaveRequest(val userId: Int, val sessionId: Int, val characterId: Int, val roll: Int)
 data class UseItemRequest(val userId: Int, val sessionId: Int, val characterId: Int, val itemId: Int, val amount: Int)
 /** [fromEncounterId]: the finished fight whose prepared gold this is, which clears it from the Loot tab. */

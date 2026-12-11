@@ -32,7 +32,7 @@ The four questions in #133 are settled (Sheldon and Alex, Dec 2026); this is wha
 **Done first:** the data itself (#204). Monsters, spells, conditions, equipment, magic items and class level tables are in `RulesEntry`, with search, per-kind download and single-entry endpoints; see `docs/rules-data.md`. The steps below are the app's use of it.
 
 1. **Import and monster lookup** (#134): search when adding monsters, which fills HP, AC and initiative bonus, plus the full stat block from the tracker. DM-only, so it's contained.
-2. **Spell slots, Hit Dice and short rests** (#135): needs the sheet linked to a class.
+2. **Spell slots, Hit Dice and short rests** (#135): needs the sheet linked to a class. Built: see `docs/decisions.md`.
 3. **Spellbook and spell lookup** (#136): the lean canvas's "new players forget what their spells do".
 4. **Conditions reference and item catalogue** (#137).
 

@@ -85,12 +85,13 @@ fun CharacterSheetScreen(
         }
 
         // The update time is kept strictly increasing so refreshes always pick up the newest save.
-        fun save(updated: CharacterSheet, onSaved: () -> Unit = {}) {
+        // [slotsUsed] is sent only by a long rest; otherwise the server keeps the spent slots as they are.
+        fun save(updated: CharacterSheet, slotsUsed: List<Int>? = null, onSaved: () -> Unit = {}) {
             scope.launch {
                 val updateTime = maxOf(Instant.now().epochSecond, updated.updateTime + 1)
                 val saved = updated.copy(updateTime = updateTime, exists = true)
                 characterSql.saveSheet(saved)
-                val error = CharacterHttp(context).saveCharacterSheet(saved, updateTime)
+                val error = CharacterHttp(context).saveCharacterSheet(saved, updateTime, slotsUsed)
                 if (error == null) {
                     message = null
                     onSaved()
@@ -106,6 +107,17 @@ fun CharacterSheetScreen(
             scope.launch {
                 val current = characterSql.getSheet(characterId) ?: sheet
                 save(current.withHpChange(delta))
+            }
+        }
+
+        // A slot tap shows straight away, then saves just that level, so a sheet save can't undo it.
+        fun setSlots(level: Int, used: Int) {
+            scope.launch {
+                val current = characterSql.getSheet(characterId) ?: sheet
+                characterSql.saveSheet(SheetLogic.withSlotsUsed(current, level, used))
+                val error = CharacterHttp(context).setSpellSlotsUsed(characterId, level, used)
+                message = error
+                refreshSheet(context, characterSql, characterId)
             }
         }
 
@@ -152,6 +164,7 @@ fun CharacterSheetScreen(
                     onAddNote = { openSheet = SheetPopup.Note },
                     onLevelUp = { navController.navigate(levelUpRoute(characterId, characterName)) }
                         .takeIf { canEdit && sheet.exists && sheet.levelUpPending },
+                    onSetSlots = (::setSlots).takeIf { canEdit },
                 )
             }
         }
@@ -190,11 +203,13 @@ fun CharacterSheetScreen(
                 },
             )
             SheetPopup.LongRest -> LongRestSheet(
+                spellSlots = SheetLogic.hasSpellSlots(sheet),
                 onDismiss = { openSheet = null },
                 onRest = {
-                    save(SheetLogic.longRest(sheet)) {
+                    val rested = SheetLogic.longRest(sheet)
+                    save(rested, rested.spellSlotsUsed) {
                         openSheet = null
-                        scope.launch { snackbar.showSnackbar("Long rest: HP full and every Hit Die back") }
+                        scope.launch { snackbar.showSnackbar(if (SheetLogic.hasSpellSlots(sheet)) "Long rest: HP full, every Hit Die and spell slot back" else "Long rest: HP full and every Hit Die back") }
                     }
                 },
             )
@@ -209,7 +224,8 @@ fun CharacterSheetScreen(
     }
 }
 
-internal enum class SheetTab(val label: String) { Actions("Actions"), Gear("Gear"), Notes("Notes") }
+/** Spells shows only for a class with spell slots. */
+internal enum class SheetTab(val label: String) { Actions("Actions"), Spells("Spells"), Gear("Gear"), Notes("Notes") }
 
 private enum class SheetPopup { Edit, ShortRest, LongRest, Note }
 

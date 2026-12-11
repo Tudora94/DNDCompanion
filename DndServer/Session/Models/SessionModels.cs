@@ -42,6 +42,8 @@ namespace DndServer.Session.Models
         public int Status { get; set; }
         public long StartedTime { get; set; }
         public long UpdateTime { get; set; }
+        /// <summary>The GM has called a short rest that hasn't ended (#135): players spend Hit Dice on their phones.</summary>
+        public bool ShortRest { get; set; }
     }
 
     public class SessionItem
@@ -84,6 +86,14 @@ namespace DndServer.Session.Models
         /// <summary>Death saves while at 0 HP (0-3 each). Reset when they're healed.</summary>
         public int DeathSuccesses { get; set; }
         public int DeathFailures { get; set; }
+        // #135 Hit Dice and spell slots. Not secret: the same numbers are on the character's sheet.
+        public int HitDie { get; set; } = 8;
+        public int HitDiceSpent { get; set; }
+        public int Constitution { get; set; } = 10;
+        /// <summary>The class's spell slots at each spell level, 1 to 9 (all zeros for a class without them).</summary>
+        public List<int> SpellSlots { get; set; } = DndServer.Player.Models.SpellSlotInfo.None();
+        public List<int> SpellSlotsUsed { get; set; } = DndServer.Player.Models.SpellSlotInfo.None();
+        public bool PactMagic { get; set; }
     }
 
     public class SessionEvent
@@ -370,5 +380,17 @@ namespace DndServer.Session.Models
         /// <summary>The GM's private notes for the session; only ever sent to the GM.</summary>
         public int? NotesEntryId { get; set; }
         public string Notes { get; set; } = "";
+    }
+
+    /// <summary>
+    /// A player spends Hit Dice during the GM's short rest (#135): they roll the real dice and send the total. The server
+    /// adds the Constitution modifier per die and the HP.
+    /// </summary>
+    public class SpendHitDiceRequest : SessionRequest
+    {
+        public int CharacterId { get; set; }
+        public int Dice { get; set; }
+        /// <summary>The dice's total, before the Constitution modifier.</summary>
+        public int Rolled { get; set; }
     }
 }
