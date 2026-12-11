@@ -121,6 +121,15 @@ fun CharacterSheetScreen(
             }
         }
 
+        fun setSpells(spells: List<com.tudorEnterprises.bagofholding.dataModels.CharacterSpell>) {
+            scope.launch {
+                val current = characterSql.getSheet(characterId) ?: sheet
+                characterSql.saveSheet(current.copy(spells = spells))
+                message = CharacterHttp(context).setCharacterSpells(characterId, spells)
+                refreshSheet(context, characterSql, characterId)
+            }
+        }
+
         val profs = SheetLogic.effective(sheet, buildProfs)
         val attacks = items.mapNotNull { SheetLogic.attackFor(sheet, it.itemId, it.itemName, it.details()) }
 
@@ -165,6 +174,7 @@ fun CharacterSheetScreen(
                     onLevelUp = { navController.navigate(levelUpRoute(characterId, characterName)) }
                         .takeIf { canEdit && sheet.exists && sheet.levelUpPending },
                     onSetSlots = (::setSlots).takeIf { canEdit },
+                    onSetSpells = (::setSpells).takeIf { canEdit },
                 )
             }
         }

@@ -170,6 +170,9 @@ object SheetLogic {
 
     fun hasSpellSlots(sheet: CharacterSheet): Boolean = slotRows(sheet).isNotEmpty()
 
+    /** The Spells tab shows for a class with spell slots or cantrips, or a character who has spells anyway (#136). */
+    fun hasSpellsTab(sheet: CharacterSheet): Boolean = hasSpellSlots(sheet) || sheet.cantripsKnown > 0 || !sheet.spells.isNullOrEmpty()
+
     /**
      * How many slots are spent after tapping pip [index] (0 = the first): pips fill from the left, so tapping a spent
      * one gets it and every one after it back, and tapping an available one spends it and every one before it.

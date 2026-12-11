@@ -213,6 +213,24 @@ Run in Prepared encounters (campaign → Encounters) and again in Start combat /
 | REF-08 | Start from Longsword, Chain Mail, Wand of Magic Missiles and Weapon +1. | Damage and properties; AC 16; 7 charges recharging at dawn, Uncommon; magic bonus +1. |
 | REF-09 | Edit an existing item. | No "Start from the SRD" field (it's only for new items). |
 
+## 15. Spells and rests (SPEL)
+
+| ID | Steps | Expected |
+|---|---|---|
+| SPEL-01 | [Player] Open a Wizard's (or other spellcaster's) sheet. | A Spells tab. A Fighter or Rogue made in the creator has none. |
+| SPEL-02 | Spells tab: tap slot dots, leave and reopen the sheet. | Spent slots stay spent; the count per level matches the class table for the character's level. |
+| SPEL-03 | Check the top of the Spells tab. | Spell save DC and spell attack bonus (8 + proficiency + spellcasting modifier, and proficiency + modifier). |
+| SPEL-04 | "Look up a spell": search "fire", then turn the "Wizard spells" (or other class) chip on and off. | With the chip on, only that class's spells up to the highest level the character can cast; off, every SRD spell. |
+| SPEL-05 | Open Fireball. | Level, school, casting time, range, components, duration, the rules text and "Using a higher-level spell slot". |
+| SPEL-06 | "Add to my spells" for a cantrip and a levelled spell, then turn Prepared off on the levelled one. | Both appear under "Your spells" with Known / Prepared / Not prepared (a Wizard's unprepared spell shows "In book"); the counts line updates ("Cantrips 1 of 4 · Prepared …"). |
+| SPEL-07 | "Remove from my spells". Reopen the sheet on the other phone. | Gone; the list matches on both phones. |
+| SPEL-08 | [GM] Open a player's sheet, Spells tab. | Their spells and slots, read-only: tapping a spell shows its details, with no add, remove or Prepared switch. |
+| SPEL-09 | Turn the internet off after SPEL-04 has worked once, then search again. | Spells still found (kept on the phone). |
+| SPEL-10 | [GM] In a live session, Rest → Short rest. [Player] "Spend Hit Dice": roll real dice, enter the total. | HP goes up by the total plus Constitution per die; Hit Dice left go down. The GM sees everyone's Hit Dice left and can enter a roll for a player. |
+| SPEL-11 | [GM] End the short rest. A Warlock in the party. | The Spend Hit Dice card goes away; the Warlock's Pact Magic slots are back. |
+| SPEL-12 | [GM] Rest → Long rest. | Full HP, every spell slot and every spent Hit Die back. |
+| SPEL-13 | [Player] Spend a slot on the live session screen. [GM] Look at that player. | The GM sees e.g. "Level 1: 3 of 4 left". |
+
 ## When you add a feature
 
 Add or change checks in the same PR as the feature:
@@ -251,4 +269,5 @@ Date:    yyyy-mm-dd   Tester: ...
 | CMBT  |  |  |
 | RCAP  |  |  |
 | REF   |  |  |
+| SPEL  |  |  |
 ```

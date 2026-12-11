@@ -118,8 +118,10 @@ internal fun CharacterSheetView(
     emptyGearText: String = SheetLogic.NO_ITEMS,
     /** Spends or gets back spell slots (level, slots now spent); null shows them read-only. */
     onSetSlots: ((Int, Int) -> Unit)? = null,
+    /** Saves the character's new list of spells (#136); null shows them read-only. */
+    onSetSpells: ((List<com.tudorEnterprises.bagofholding.dataModels.CharacterSpell>) -> Unit)? = null,
 ) {
-    val tabs = SheetTab.entries.filter { it != SheetTab.Spells || SheetLogic.hasSpellSlots(sheet) }
+    val tabs = SheetTab.entries.filter { it != SheetTab.Spells || SheetLogic.hasSpellsTab(sheet) }
     val shown = if (tab in tabs) tab else SheetTab.Actions
     Column(Modifier.fillMaxSize()) {
         SheetHero(sheet, characterName, canEdit, onBack, onEdit)
@@ -144,10 +146,7 @@ internal fun CharacterSheetView(
         ) {
             when (shown) {
                 SheetTab.Actions -> ActionsTab(sheet, canEdit, profs, attacks, onRoll)
-                SheetTab.Spells -> {
-                    SpellSlotsCard(SheetLogic.slotRows(sheet), onSetSlots)
-                    Text(SheetLogic.slotRecovery(sheet.pactMagic), fontSize = 13.sp, color = AppColors.Muted)
-                }
+                SheetTab.Spells -> SpellsTab(sheet, onSetSlots, onSetSpells)
                 SheetTab.Gear -> GearTab(sheet, items, emptyGearText, onAddItem)
                 SheetTab.Notes -> NotesTab(sheet, canEdit, onAddNote)
             }

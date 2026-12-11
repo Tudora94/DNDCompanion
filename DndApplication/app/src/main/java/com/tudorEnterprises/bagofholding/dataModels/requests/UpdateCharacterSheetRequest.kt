@@ -5,6 +5,11 @@ import com.tudorEnterprises.bagofholding.dataModels.CharacterSheet
 /** Spends or gets back spell slots at one spell level (1-9): [used] is how many are now spent. */
 data class SetSpellSlotsUsedRequest(val userId: Int, val characterId: Int, val level: Int, val used: Int)
 
+/** Replaces a character's spells (#136). */
+data class SetCharacterSpellsRequest(val userId: Int, val characterId: Int, val spells: List<SpellChoice>)
+
+data class SpellChoice(val key: String, val prepared: Boolean)
+
 data class UpdateCharacterSheetRequest(
     val userId: Int,
     val updateTime: Long,

@@ -10,7 +10,7 @@ namespace DndServer.Dal
 
         const string Columns = @"ClassName, Race, Level, MaxHp, CurrentHp, TempHp, ArmorClass, Speed,
 Strength, Dexterity, Constitution, Intelligence, Wisdom, Charisma, Gold, Conditions, Notes, UpdateTime,
-HitDiceSpent, Copper, Silver, Electrum, Platinum, Proficiencies, SpellSlotsUsed";
+HitDiceSpent, Copper, Silver, Electrum, Platinum, Proficiencies, SpellSlotsUsed, Spells";
 
         // The class's level table for the character's level (#135): the build's class, else a class whose name matches
         // the sheet's, as for the Hit Die.
@@ -45,6 +45,7 @@ ORDER BY K.Pick, L.RulesVersion DESC";
                 using SqlConnection conn = new SqlConnection();
                 connections.SqlOpenConnection(conn);
                 CharacterSheetModel sheet;
+                string? spellsJson = null;
                 using (SqlCommand cmd = new SqlCommand($"SELECT {Columns} FROM DndDb.dbo.CharacterSheet WHERE CharacterId = @characterId", conn))
                 {
                     cmd.Parameters.Add("@characterId", SqlDbType.Int).Value = characterId;
@@ -81,6 +82,7 @@ ORDER BY K.Pick, L.RulesVersion DESC";
                             Proficiencies = reader.IsDBNull(23) ? null : SplitConditions(reader.GetString(23)),
                             SpellSlotsUsed = SpellSlotInfo.ParseUsed(reader.IsDBNull(24) ? null : reader.GetString(24)),
                         };
+                    if (sheet.Exists && !reader.IsDBNull(25)) spellsJson = reader.GetString(25);
                 }
                 using (SqlCommand cmd = new SqlCommand(HitDieSql, conn))
                 {
@@ -91,6 +93,10 @@ ORDER BY K.Pick, L.RulesVersion DESC";
                 var slots = SpellSlots(conn, null, characterId, sheet.ClassName, sheet.Level);
                 sheet.SpellSlots = slots.Slots;
                 sheet.PactMagic = slots.PactMagic;
+                sheet.SpellcastingClass = slots.ClassKey;
+                sheet.CantripsKnown = slots.Cantrips;
+                sheet.PreparedSpells = slots.Prepared;
+                sheet.Spells = SpellsWithNames(conn, null, ParseSpells(spellsJson));
                 // Spent never shows above what the class has (after a level down, say).
                 sheet.SpellSlotsUsed = SpellSlotInfo.ParseUsed(slots.FormatUsed(sheet.SpellSlotsUsed ?? SpellSlotInfo.None()));
                 return sheet;
@@ -199,6 +205,8 @@ COMMIT;";
             try
             {
                 using var doc = System.Text.Json.JsonDocument.Parse(json);
+                if (doc.RootElement.TryGetProperty("class", out var cls) && cls.ValueKind == System.Text.Json.JsonValueKind.String)
+                    info.ClassKey = cls.GetString();
                 if (!doc.RootElement.TryGetProperty("spellcasting", out var sc) || sc.ValueKind != System.Text.Json.JsonValueKind.Object) return info;
                 if (sc.TryGetProperty("slots", out var slots) && slots.ValueKind == System.Text.Json.JsonValueKind.Array)
                 {
@@ -210,6 +218,8 @@ COMMIT;";
                     }
                 }
                 info.PactMagic = sc.TryGetProperty("pactMagic", out var pact) && pact.ValueKind == System.Text.Json.JsonValueKind.True;
+                info.Cantrips = sc.TryGetProperty("cantrips", out var c) && c.TryGetInt32(out var cv) ? Math.Max(0, cv) : 0;
+                info.Prepared = sc.TryGetProperty("prepared", out var p) && p.TryGetInt32(out var pv) ? Math.Max(0, pv) : 0;
             }
             catch (System.Text.Json.JsonException) { }
             return info;
@@ -255,6 +265,93 @@ UPDATE DndDb.dbo.PlayerCharacterName SET UpdateTime = @t WHERE Id = @c;", conn, 
             {
                 DbSettings.LogFailure(ex);
                 return "Couldn't save the spell slots";
+            }
+        }
+
+        /// <summary>Reads CharacterSheet.Spells ([{"key","prepared"}]); null or nonsense reads as none.</summary>
+        public static List<CharacterSpellChoice> ParseSpells(string? json)
+        {
+            if (string.IsNullOrEmpty(json)) return new();
+            try
+            {
+                return System.Text.Json.JsonSerializer.Deserialize<List<CharacterSpellChoice>>(json,
+                    new System.Text.Json.JsonSerializerOptions { PropertyNameCaseInsensitive = true }) ?? new();
+            }
+            catch (System.Text.Json.JsonException) { return new(); }
+        }
+
+        /// <summary>
+        /// The SRD spells (RulesEntry kind 'spell', the newest rules version with each key) with these keys: key to
+        /// name and level. Keys that aren't spells are left out.
+        /// </summary>
+        static Dictionary<string, (string name, int level)> SpellEntries(SqlConnection conn, SqlTransaction? tx, IEnumerable<string> keys)
+        {
+            var found = new Dictionary<string, (string, int)>();
+            var list = keys.Distinct().ToList();
+            if (list.Count == 0) return found;
+            using var cmd = new SqlCommand(@"SELECT EntryKey, Name, TRY_CAST(JSON_VALUE(DataJson, '$.level') AS int)
+FROM DndDb.dbo.RulesEntry WHERE Kind = 'spell' AND EntryKey IN (SELECT value FROM OPENJSON(@keys))
+ORDER BY RulesVersion DESC", conn, tx);
+            cmd.Parameters.Add("@keys", SqlDbType.NVarChar, -1).Value = System.Text.Json.JsonSerializer.Serialize(list);
+            using var reader = cmd.ExecuteReader();
+            while (reader.Read())
+            {
+                var key = reader.GetString(0);
+                if (!found.ContainsKey(key)) found[key] = (reader.GetString(1), reader.IsDBNull(2) ? 0 : reader.GetInt32(2));
+            }
+            return found;
+        }
+
+        /// <summary>The chosen spells with their names and levels, cantrips first, then by level and name.</summary>
+        static List<CharacterSpell> SpellsWithNames(SqlConnection conn, SqlTransaction? tx, List<CharacterSpellChoice> chosen)
+        {
+            var entries = SpellEntries(conn, tx, chosen.Select(c => c.Key));
+            return chosen.Where(c => entries.ContainsKey(c.Key))
+                .GroupBy(c => c.Key).Select(g => g.First())
+                .Select(c => new CharacterSpell { Key = c.Key, Name = entries[c.Key].name, Level = entries[c.Key].level, Prepared = c.Prepared || entries[c.Key].level == 0 })
+                .OrderBy(s => s.Level).ThenBy(s => s.Name).ToList();
+        }
+
+        /// <summary>
+        /// Replaces the character's spells (#136). Every key must be an SRD spell. Stamps the sheet and the character so
+        /// other apps re-sync. Returns null on success, or what went wrong.
+        /// </summary>
+        public string? SetCharacterSpells(SetCharacterSpellsRequest r)
+        {
+            try
+            {
+                using SqlConnection conn = new SqlConnection();
+                connections.SqlOpenConnection(conn);
+                using var tx = conn.BeginTransaction();
+                long updateTime;
+                using (var cmd = new SqlCommand("SELECT UpdateTime FROM DndDb.dbo.CharacterSheet WITH (UPDLOCK) WHERE CharacterId = @c", conn, tx))
+                {
+                    cmd.Parameters.Add("@c", SqlDbType.Int).Value = r.CharacterId;
+                    var t = cmd.ExecuteScalar();
+                    if (t == null) return "Fill in the character sheet first";
+                    updateTime = Convert.ToInt64(t);
+                }
+                var entries = SpellEntries(conn, tx, r.Spells.Select(s => s.Key));
+                var unknown = r.Spells.FirstOrDefault(s => !entries.ContainsKey(s.Key));
+                if (unknown != null) return $"\"{unknown.Key}\" isn't a spell in the rules";
+                var stored = r.Spells.Count == 0 ? null : System.Text.Json.JsonSerializer.Serialize(
+                    r.Spells.Select(s => new { key = s.Key, prepared = s.Prepared || entries[s.Key].level == 0 }));
+                var now = Math.Max(DateTimeOffset.UtcNow.ToUnixTimeSeconds(), updateTime + 1);
+                using (var cmd = new SqlCommand(@"UPDATE DndDb.dbo.CharacterSheet SET Spells = @s, UpdateTime = @t WHERE CharacterId = @c;
+UPDATE DndDb.dbo.PlayerCharacterName SET UpdateTime = @t WHERE Id = @c;", conn, tx))
+                {
+                    cmd.Parameters.Add("@s", SqlDbType.NVarChar, -1).Value = (object?)stored ?? DBNull.Value;
+                    cmd.Parameters.Add("@t", SqlDbType.BigInt).Value = now;
+                    cmd.Parameters.Add("@c", SqlDbType.Int).Value = r.CharacterId;
+                    cmd.ExecuteNonQuery();
+                }
+                tx.Commit();
+                return null;
+            }
+            catch (Exception ex)
+            {
+                DbSettings.LogFailure(ex);
+                return "Couldn't save the spells";
             }
         }
 

@@ -359,6 +359,41 @@ namespace DndServer.Controllers
             return response.Success ? Ok(response) : BadRequest(response);
         }
 
+        /// <summary>Replaces a character's spells (#136). The character's owner or its GM can.</summary>
+        [HttpPost("SetCharacterSpells")]
+        public async Task<ActionResult<PlayerBaseResponse>> SetCharacterSpells(SetCharacterSpellsRequest request)
+        {
+            var response = new PlayerBaseResponse();
+            var token = HttpContext.Request.Headers["Authorization"].ToString().Replace("Bearer ", "");
+            if (!claimValidator.validateClaimUser(request.UserId, token, authSql))
+            {
+                response.Message = "Invalid user";
+                return BadRequest(response);
+            }
+            var spells = request.Spells ?? new();
+            if (spells.Count > 100 || spells.Any(s => string.IsNullOrWhiteSpace(s?.Key) || s.Key.Length > 80))
+            {
+                response.Message = "Up to 100 spells, each with a key";
+                return BadRequest(response);
+            }
+            if (spells.Select(s => s.Key).Distinct().Count() != spells.Count)
+            {
+                response.Message = "A spell is listed twice";
+                return BadRequest(response);
+            }
+            if (!accessSql.OwnsCharacter(request.UserId, request.CharacterId) && !accessSql.IsDmOfCharacter(request.UserId, request.CharacterId))
+            {
+                response.Message = "You can only change your own characters or characters in your campaign";
+                return StatusCode(StatusCodes.Status403Forbidden, response);
+            }
+
+            request.Spells = spells;
+            var error = characterSheetSql.SetCharacterSpells(request);
+            response.Success = error == null;
+            response.Message = error ?? "Spells saved";
+            return response.Success ? Ok(response) : BadRequest(response);
+        }
+
         /// <summary>Takes the level the GM awarded: hit points, and an Ability Score Improvement where the level gives one. Owner only.</summary>
         [HttpPost("LevelUp")]
         public async Task<ActionResult<LevelUpResponse>> LevelUp(LevelUpRequest request)

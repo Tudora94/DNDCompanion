@@ -193,9 +193,10 @@ class ScreenshotTest {
     }
 
     /** The character sheet's three tabs, for a character in a campaign holding a few items. */
-    private fun sheet(name: String, tab: String?) {
+    private fun sheet(name: String, tab: String?, after: () -> Unit = {}) {
         answers["GetCharacterSheet"] = "sheet-thalia.json"
         answers["GetPlayerItems"] = "sheet-items.json"
+        answers["GetKind"] = "srd-reference-sample.json"
         runBlocking {
             CharacterSqlActivity(ApplicationProvider.getApplicationContext())
                 .upsertCharacter(Player(id = 11, campaignId = 3, name = "Thalia Brightwood", updateTime = 1, campaignName = "Crypt of the Ashen Saint"))
@@ -207,6 +208,7 @@ class ScreenshotTest {
                 compose.onAllNodesWithText(tab)[0].performClick()
             }
             compose.waitUntil(5000) { compose.onAllNodes(hasText(if (tab == "Spells") "SPELL SLOTS" else "Quarterstaff", substring = true)).fetchSemanticsNodes().isNotEmpty() || tab == "Notes" }
+            after()
         }) { CharacterSheetScreen(rememberNavController(), 11, "Thalia Brightwood", canEdit = true) }
     }
 
@@ -222,6 +224,22 @@ class ScreenshotTest {
     /** The Spells tab (#135): a Wizard 7's slots, some spent. */
     @Test
     fun sheetSpells() = sheet("sheet-spells", "Spells")
+
+    /** The rest of the Spells tab (#136): the character's spells and Look up a spell, with the Wizard list. */
+    @Test
+    fun sheetSpellsLower() = sheet("sheet-spells-lower", "Spells") {
+        compose.waitUntil(10000) { compose.onAllNodes(hasText("Cantrip · Action", substring = true)).fetchSemanticsNodes().isNotEmpty() }
+        compose.onNode(hasScrollAction()).performScrollToNode(hasText("Wizard spells"))
+    }
+
+    /** A spell's sheet (#136), opened from the character's spells. */
+    @Test
+    fun sheetSpellDetail() = sheet("sheet-spell-detail", "Spells") {
+        compose.waitUntil(10000) { compose.onAllNodes(hasText("Cantrip · Action", substring = true)).fetchSemanticsNodes().isNotEmpty() }
+        compose.onNode(hasScrollAction()).performScrollToNode(hasText("Fireball"))
+        compose.onAllNodesWithText("Fireball")[0].performClick()
+        compose.waitUntil(5000) { compose.onAllNodes(hasText("Rules text from", substring = true)).fetchSemanticsNodes().isNotEmpty() }
+    }
 
     /** A short rest the GM called (#135): Spend Hit Dice, and the spell slots below. */
     @Test
