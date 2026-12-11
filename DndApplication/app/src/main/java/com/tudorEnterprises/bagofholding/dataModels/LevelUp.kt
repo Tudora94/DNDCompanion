@@ -8,6 +8,8 @@ data class LevelUpRequest(
     val hpMethod: String,
     val hpRoll: Int = 0,
     val increases: Map<String, Int> = emptyMap(),
+    /** New cantrips and spells the level adds (#277). */
+    val newSpells: List<com.tudorEnterprises.bagofholding.dataModels.requests.SpellChoice> = emptyList(),
 )
 
 data class LevelUpResult(

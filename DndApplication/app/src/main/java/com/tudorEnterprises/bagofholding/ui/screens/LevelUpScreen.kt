@@ -47,6 +47,11 @@ import com.tudorEnterprises.bagofholding.dataStorage.CharacterSqlActivity
 import com.tudorEnterprises.bagofholding.networking.CharacterHttp
 import com.tudorEnterprises.bagofholding.objects.CharacterMath
 import com.tudorEnterprises.bagofholding.objects.LevelUpLogic
+import com.tudorEnterprises.bagofholding.objects.LevelUpSpellPlan
+import com.tudorEnterprises.bagofholding.objects.LevelUpSpellRepository
+import com.tudorEnterprises.bagofholding.objects.LevelUpSpells
+import com.tudorEnterprises.bagofholding.objects.SrdSpell
+import com.tudorEnterprises.bagofholding.objects.SrdSpells
 import com.tudorEnterprises.bagofholding.ui.components.CanvasIcons
 import com.tudorEnterprises.bagofholding.ui.components.HeaderIconButton
 import com.tudorEnterprises.bagofholding.ui.theme.AppColors
@@ -62,13 +67,15 @@ internal data class LevelUpChoices(
     val average: Boolean = true,
     val roll: Int = 0,
     val increases: Map<String, Int> = emptyMap(),
+    val cantrips: List<String> = emptyList(),
+    val spells: List<String> = emptyList(),
 )
 
-internal enum class LevelUpStep(val label: String) { HitPoints("Hit points"), Abilities("Ability scores"), Review("Review") }
+internal enum class LevelUpStep(val label: String) { HitPoints("Hit points"), Abilities("Ability scores"), Spells("Spells"), Review("Review") }
 
 /**
  * The canvas's Level up page, for the level the GM awarded: hit points (average or a roll of the Hit Die), the Ability
- * Score Improvement at the levels that give one, then a review. The server checks everything again when it's taken.
+ * Score Improvement at the levels that give one, new spells when the level brings them (#277), then a review. The server checks everything again when it's taken.
  */
 @Composable
 fun LevelUpScreen(navController: NavController, characterId: Int, characterName: String) {
@@ -84,6 +91,8 @@ fun LevelUpScreen(navController: NavController, characterId: Int, characterName:
         var step by remember { mutableStateOf(LevelUpStep.HitPoints) }
         var busy by remember { mutableStateOf(false) }
         var error by remember { mutableStateOf<String?>(null) }
+        var spellData by remember { mutableStateOf<LevelUpSpellRepository.Loaded?>(null) }
+        LaunchedEffect(Unit) { spellData = LevelUpSpellRepository.load(context) }
 
         Scaffold(contentWindowInsets = ScreenInsets) { innerPadding ->
             val sheet = cached
@@ -98,6 +107,7 @@ fun LevelUpScreen(navController: NavController, characterId: Int, characterName:
                 choices = choices,
                 busy = busy,
                 error = error,
+                spellData = spellData,
                 modifier = Modifier.padding(innerPadding),
                 onBack = { navController.navigateUp() },
                 onChoices = { choices = it },
@@ -107,12 +117,15 @@ fun LevelUpScreen(navController: NavController, characterId: Int, characterName:
                     error = null
                     scope.launch {
                         val updateTime = maxOf(Instant.now().epochSecond, sheet.updateTime + 1)
+                        val plan = spellData?.let { LevelUpSpells.plan(sheet, it.classLevels) }
+                        val newSpells = plan?.let { LevelUpSpells.toAdd(it, choices.cantrips, choices.spells) }.orEmpty()
                         val (result, message) = CharacterHttp(context).levelUp(
                             characterId,
                             if (choices.average) "average" else "roll",
                             choices.roll,
                             choices.increases,
                             updateTime,
+                            newSpells,
                         )
                         if (result != null) {
                             sql.saveSheet(
@@ -123,6 +136,8 @@ fun LevelUpScreen(navController: NavController, characterId: Int, characterName:
                                     levelUpPending = false, updateTime = updateTime,
                                 )
                             )
+                            // The new spells come back with the sheet (names, levels, the new table's counts).
+                            CharacterHttp(context).getCharacterSheet(characterId)?.let { sql.saveSheet(it) }
                             navController.navigateUp()
                         } else error = message
                         busy = false
@@ -133,10 +148,17 @@ fun LevelUpScreen(navController: NavController, characterId: Int, characterName:
     }
 }
 
-/** The steps this level has: the Ability scores step only at the levels that give an improvement. */
-internal fun levelUpSteps(sheet: CharacterSheet): List<LevelUpStep> =
-    if (LevelUpLogic.givesImprovement(sheet.className, sheet.level + 1)) LevelUpStep.entries
-    else listOf(LevelUpStep.HitPoints, LevelUpStep.Review)
+/**
+ * The steps this level has: Ability scores only at the levels that give an improvement, Spells only when the level
+ * brings new spells ([plan], once the spells have loaded).
+ */
+internal fun levelUpSteps(sheet: CharacterSheet, plan: LevelUpSpellPlan? = null): List<LevelUpStep> = LevelUpStep.entries.filter {
+    when (it) {
+        LevelUpStep.Abilities -> LevelUpLogic.givesImprovement(sheet.className, sheet.level + 1)
+        LevelUpStep.Spells -> plan != null && !plan.isEmpty
+        else -> true
+    }
+}
 
 @Composable
 internal fun LevelUpView(
@@ -147,6 +169,7 @@ internal fun LevelUpView(
     busy: Boolean,
     error: String?,
     modifier: Modifier = Modifier,
+    spellData: LevelUpSpellRepository.Loaded? = null,
     onBack: () -> Unit,
     onChoices: (LevelUpChoices) -> Unit,
     onStep: (LevelUpStep) -> Unit,
@@ -154,7 +177,8 @@ internal fun LevelUpView(
     rollDie: (Int) -> Int = { Random.nextInt(1, it + 1) },
 ) {
     val newLevel = sheet.level + 1
-    val steps = levelUpSteps(sheet)
+    val plan = spellData?.let { LevelUpSpells.plan(sheet, it.classLevels) }
+    val steps = levelUpSteps(sheet, plan)
     val index = steps.indexOf(step).coerceAtLeast(0)
     val newCon = sheet.constitution + (choices.increases["con"] ?: 0)
     val roll = if (choices.average) LevelUpLogic.average(sheet.hitDie) else choices.roll
@@ -163,6 +187,7 @@ internal fun LevelUpView(
     val ready = when (step) {
         LevelUpStep.HitPoints -> roll > 0
         LevelUpStep.Abilities -> pointsLeft == 0
+        LevelUpStep.Spells -> plan == null || spellData == null || LevelUpSpells.complete(spellData.spells, sheet, plan, choices.cantrips, choices.spells)
         LevelUpStep.Review -> true
     }
 
@@ -191,7 +216,8 @@ internal fun LevelUpView(
             when (step) {
                 LevelUpStep.HitPoints -> HitPointsStep(sheet, choices, gain, onChoices, rollDie)
                 LevelUpStep.Abilities -> AbilitiesStep(sheet, choices, pointsLeft, onChoices)
-                LevelUpStep.Review -> ReviewStep(sheet, newLevel, gain, choices)
+                LevelUpStep.Spells -> if (plan != null && spellData != null) SpellsStep(sheet, plan, spellData.spells, choices, onChoices)
+                LevelUpStep.Review -> ReviewStep(sheet, newLevel, gain, choices, spellData?.spells.orEmpty())
             }
             if (error != null) Text(error, fontSize = 14.sp, color = AppColors.Warning)
         }
@@ -206,6 +232,7 @@ internal fun LevelUpView(
                     last -> "Finish level up"
                     ready -> "Next"
                     step == LevelUpStep.HitPoints -> "Choose how to add HP"
+                    step == LevelUpStep.Spells -> "Choose your new spells"
                     else -> "Spend both points"
                 },
                 { if (last) onFinish() else onStep(steps[index + 1]) },
@@ -310,8 +337,70 @@ private fun AbilitiesStep(sheet: CharacterSheet, choices: LevelUpChoices, points
     Text("Tap to add a point, tap again to take it back. 20 is the most for any score.", fontSize = 13.sp, color = AppColors.Dim)
 }
 
+/**
+ * The level's new spells (#277): the new cantrips and spells from the class list, ones the character has left out.
+ * Tapping a spell picks it; "Read" opens its rules text.
+ */
 @Composable
-private fun ReviewStep(sheet: CharacterSheet, newLevel: Int, gain: Int, choices: LevelUpChoices) {
+private fun SpellsStep(sheet: CharacterSheet, plan: LevelUpSpellPlan, all: List<SrdSpell>, choices: LevelUpChoices, onChoices: (LevelUpChoices) -> Unit) {
+    var reading by remember { mutableStateOf<String?>(null) }
+    val className = plan.classKey.replaceFirstChar { it.uppercase() }
+    StepTitle("New spells")
+    StepIntro(
+        if (plan.classKey == "wizard") "Add ${plan.spells} Wizard spells to your spellbook, of up to level ${plan.maxSpellLevel}." +
+            (if (plan.cantrips > 0) " You also learn ${plan.cantrips} new cantrip${if (plan.cantrips == 1) "" else "s"}." else "")
+        else "Level ${sheet.level + 1} gives you " + listOfNotNull(
+            plan.cantrips.takeIf { it > 0 }?.let { "$it new cantrip${if (it == 1) "" else "s"}" },
+            plan.spells.takeIf { it > 0 }?.let { "$it new spell${if (it == 1) "" else "s"} of up to level ${plan.maxSpellLevel}" },
+        ).joinToString(" and ") + "."
+    )
+    for (cantrips in listOf(true, false)) {
+        val needed = LevelUpSpells.needed(all, sheet, plan, cantrips)
+        if ((if (cantrips) plan.cantrips else plan.spells) == 0) continue
+        val picked = if (cantrips) choices.cantrips else choices.spells
+        val title = if (cantrips) "$className cantrips" else if (plan.classKey == "wizard") "For your spellbook" else "$className spells"
+        Text("${title.uppercase()} · ${picked.size} OF $needed", style = LabelStyle)
+        val options = LevelUpSpells.options(all, sheet, plan, cantrips)
+        if (options.isEmpty()) Text("You already have every one of these.", fontSize = 14.sp, color = AppColors.Muted)
+        options.forEach { spell ->
+            val on = spell.key in picked
+            val enabled = on || picked.size < needed
+            SpellChoiceRow(spell, on, enabled, onPick = {
+                val next = if (on) picked - spell.key else picked + spell.key
+                onChoices(if (cantrips) choices.copy(cantrips = next) else choices.copy(spells = next))
+            }, onRead = { reading = spell.key })
+        }
+    }
+    if (plan.classKey == "wizard" && plan.spells > plan.preparedRoom) {
+        Text("Some new spells go in your spellbook unprepared. Change which are prepared on your Spells tab.", fontSize = 13.sp, color = AppColors.Dim)
+    }
+    reading?.let { key ->
+        SpellSheet(spell = all.firstOrNull { it.key == key }, loading = false, fallbackName = key, owned = null, classKey = null,
+            onAdd = null, onPrepared = null, onRemove = null, onDismiss = { reading = null })
+    }
+}
+
+@Composable
+private fun SpellChoiceRow(spell: SrdSpell, on: Boolean, enabled: Boolean, onPick: () -> Unit, onRead: () -> Unit) {
+    val shape = RoundedCornerShape(14.dp)
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 56.dp).clip(shape)
+            .background(if (on) AppColors.CardSelected else AppColors.Card).border(1.dp, if (on) AppColors.Gold else AppColors.Border, shape)
+            .semantics { selected = on }.clickable(enabled = enabled, role = Role.Checkbox, onClick = onPick)
+            .padding(start = 14.dp, end = 4.dp, top = 8.dp, bottom = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(spell.name, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = if (enabled) AppColors.Text else AppColors.Dim)
+            Text(SrdSpells.meta(spell), fontSize = 13.sp, color = AppColors.Muted)
+        }
+        Text("Read", fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = AppColors.Gold,
+            modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable(role = Role.Button, onClick = onRead).padding(horizontal = 10.dp, vertical = 8.dp))
+    }
+}
+
+@Composable
+private fun ReviewStep(sheet: CharacterSheet, newLevel: Int, gain: Int, choices: LevelUpChoices, spells: List<SrdSpell>) {
     StepTitle("Check and finish")
     val rows = buildList {
         add("Level" to listOf(sheet.className.ifBlank { "Level" }, "${sheet.level} → $newLevel").joinToString(" "))
@@ -323,6 +412,9 @@ private fun ReviewStep(sheet: CharacterSheet, newLevel: Int, gain: Int, choices:
                 }
             )
         }
+        val name = { key: String -> spells.firstOrNull { it.key == key }?.name ?: key }
+        if (choices.cantrips.isNotEmpty()) add("Cantrips" to choices.cantrips.joinToString { name(it) })
+        if (choices.spells.isNotEmpty()) add("Spells" to choices.spells.joinToString { name(it) })
     }
     rows.forEach { (k, v) ->
         Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(AppColors.Card).padding(horizontal = 14.dp, vertical = 12.dp)) {

@@ -227,8 +227,11 @@ class CharacterHttp(val context: Context) {
      * Takes the level the GM awarded. Returns the new values, or the message to show when it didn't work (for
      * example the sheet changed meanwhile, or the GM hasn't awarded a level).
      */
-    suspend fun levelUp(characterId: Int, hpMethod: String, hpRoll: Int, increases: Map<String, Int>, updateTime: Long): Pair<LevelUpResult?, String?> = try {
-        val request = LevelUpRequest(SecureStorage.getUserId(context).toInt(), characterId, updateTime, hpMethod, hpRoll, increases)
+    suspend fun levelUp(
+        characterId: Int, hpMethod: String, hpRoll: Int, increases: Map<String, Int>, updateTime: Long,
+        newSpells: List<com.tudorEnterprises.bagofholding.dataModels.requests.SpellChoice> = emptyList(),
+    ): Pair<LevelUpResult?, String?> = try {
+        val request = LevelUpRequest(SecureStorage.getUserId(context).toInt(), characterId, updateTime, hpMethod, hpRoll, increases, newSpells)
         val response = withContext(Dispatchers.IO) { characterService.levelUp(request) }
         val body = response.body() ?: response.errorBody()?.string()?.let { runCatching { Gson().fromJson(it, LevelUpResponse::class.java) }.getOrNull() }
         val result = body?.result

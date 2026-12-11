@@ -11,6 +11,8 @@ namespace DndServer.Player.Models
         public int HpRoll { get; set; }
         /// <summary>Ability Score Improvement points by ability ("str", "dex", ...). Empty at levels without one.</summary>
         public Dictionary<string, int>? Increases { get; set; }
+        /// <summary>Spells the new level adds (#277): new cantrips and spells, added to the character's spells with the level.</summary>
+        public List<CharacterSpellChoice>? NewSpells { get; set; }
     }
 
     public class LevelUpResult

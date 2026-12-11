@@ -451,7 +451,48 @@ namespace DndServer.Controllers
                 response.Message = invalid;
                 return BadRequest(response);
             }
-            response.Success = characterSheetSql.SaveLevelUp(request.CharacterId, sheet.Level, result, request.UpdateTime);
+
+            // New spells join the character's spells, saved with the level.
+            var newSpells = request.NewSpells ?? new();
+            string? spellsJson = null;
+            if (newSpells.Count > 0)
+            {
+                if (newSpells.Count > 20 || newSpells.Any(s => string.IsNullOrWhiteSpace(s?.Key) || s.Key.Length > 80))
+                {
+                    response.Message = "Up to 20 new spells, each with a key";
+                    return BadRequest(response);
+                }
+                if (newSpells.Select(s => s.Key).Distinct().Count() != newSpells.Count)
+                {
+                    response.Message = "A spell is listed twice";
+                    return BadRequest(response);
+                }
+                var have = (sheet.Spells ?? new()).Select(s => s.Key).ToHashSet();
+                var already = newSpells.FirstOrDefault(s => have.Contains(s.Key));
+                if (already != null)
+                {
+                    response.Message = $"You already have \"{already.Key}\"";
+                    return BadRequest(response);
+                }
+                string? unknown;
+                try { unknown = characterSheetSql.FirstUnknownSpell(newSpells.Select(s => s.Key).ToList()); }
+                catch (Exception ex)
+                {
+                    DbSettings.LogFailure(ex);
+                    response.Message = "Couldn't take the level";
+                    return StatusCode(StatusCodes.Status500InternalServerError, response);
+                }
+                if (unknown != null)
+                {
+                    response.Message = $"\"{unknown}\" isn't a spell in the rules. Update the app and try again.";
+                    return BadRequest(response);
+                }
+                spellsJson = System.Text.Json.JsonSerializer.Serialize(
+                    (sheet.Spells ?? new()).Select(s => new { key = s.Key, prepared = s.Prepared })
+                        .Concat(newSpells.Select(s => new { key = s.Key, prepared = s.Prepared })));
+            }
+
+            response.Success = characterSheetSql.SaveLevelUp(request.CharacterId, sheet.Level, result, request.UpdateTime, spellsJson);
             response.Message = response.Success ? $"Level {result.Level}" : "The sheet changed meanwhile. Open it again and retry.";
             response.Result = response.Success ? result : null;
             return response.Success ? Ok(response) : StatusCode(StatusCodes.Status409Conflict, response);
