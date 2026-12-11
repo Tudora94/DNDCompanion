@@ -33,3 +33,4 @@ AddStartingEquipmentGiven.sql
 AddNpcAndEncounterLibraryLinks.sql
 AddMonsterSrdKey.sql
 AddSpellSlotsAndShortRest.sql
+AddCharacterSpells.sql

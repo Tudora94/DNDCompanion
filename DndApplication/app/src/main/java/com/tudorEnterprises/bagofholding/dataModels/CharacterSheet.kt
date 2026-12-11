@@ -41,4 +41,14 @@ data class CharacterSheet(
     val spellSlotsUsed: List<Int>? = null,
     /** Warlock Pact Magic: the slots also come back on a short rest. */
     val pactMagic: Boolean = false,
+    /** The class whose level table gave the slots, e.g. "wizard" (set by the server; null if it doesn't know it). */
+    val spellcastingClass: String? = null,
+    /** How many cantrips the class knows, and how many spells it can prepare, at this level (set by the server). */
+    val cantripsKnown: Int = 0,
+    val preparedSpells: Int = 0,
+    /** The character's spells (#136), cantrips first. Changed through SetCharacterSpells, never in a sheet save. */
+    val spells: List<CharacterSpell>? = null,
 )
+
+/** One of a character's spells: an SRD spell's key, with its name and level from the server, and whether it's prepared. */
+data class CharacterSpell(val key: String = "", val name: String = "", val level: Int = 0, val prepared: Boolean = false)

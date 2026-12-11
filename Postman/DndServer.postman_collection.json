@@ -984,6 +984,84 @@
 					"response": []
 				},
 				{
+					"name": "SetSpellSlotsUsed",
+					"request": {
+						"method": "POST",
+						"header": [],
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{bearerToken}}",
+									"type": "string"
+								}
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"userId\": {{userId}},\n  \"characterId\": {{characterId}},\n  \"level\": 1,\n  \"used\": 2\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{base_Url}}/api/Player/SetSpellSlotsUsed",
+							"host": [
+								"{{base_Url}}"
+							],
+							"path": [
+								"api",
+								"Player",
+								"SetSpellSlotsUsed"
+							]
+						},
+						"description": "Sets how many spell slots of one level the character has spent. Owner or the character's GM.\n\nFields:\n- `level`: The spell level, 1 to 9.\n- `used`: How many of that level's slots are now spent, from 0 up to the slots the character has."
+					},
+					"response": []
+				},
+				{
+					"name": "SetCharacterSpells",
+					"request": {
+						"method": "POST",
+						"header": [],
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{bearerToken}}",
+									"type": "string"
+								}
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"userId\": {{userId}},\n  \"characterId\": {{characterId}},\n  \"spells\": [\n    { \"key\": \"fire-bolt\", \"prepared\": true },\n    { \"key\": \"magic-missile\", \"prepared\": true },\n    { \"key\": \"shield\", \"prepared\": false }\n  ]\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{base_Url}}/api/Player/SetCharacterSpells",
+							"host": [
+								"{{base_Url}}"
+							],
+							"path": [
+								"api",
+								"Player",
+								"SetCharacterSpells"
+							]
+						},
+						"description": "Replaces the character's list of spells (cantrips, prepared spells, and for a Wizard the spellbook). Owner or the character's GM. The character needs a sheet first.\n\nFields:\n- `spells`: Every spell the character has, at most 100. An empty list clears them.\n  - `key`: The spell's key in the rules data (kind `spell`). An unknown key is refused.\n  - `prepared`: Whether the spell is prepared today. Cantrips are always prepared."
+					},
+					"response": []
+				},
+				{
 					"name": "CreateCharacterFromBuild",
 					"request": {
 						"method": "POST",
@@ -2553,6 +2631,123 @@
 								"LongRest"
 							]
 						}
+					},
+					"response": []
+				},
+				{
+					"name": "ShortRest",
+					"request": {
+						"method": "POST",
+						"header": [],
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{bearerToken}}",
+									"type": "string"
+								}
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"userId\": {{userId}},\n  \"sessionId\": {{sessionId}}\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{base_Url}}/api/Session/ShortRest",
+							"host": [
+								"{{base_Url}}"
+							],
+							"path": [
+								"api",
+								"Session",
+								"ShortRest"
+							]
+						},
+						"description": "GM only. Starts a short rest: each player can spend Hit Dice until the GM ends it, and Warlocks get their Pact Magic slots back."
+					},
+					"response": []
+				},
+				{
+					"name": "SpendHitDice",
+					"request": {
+						"method": "POST",
+						"header": [],
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{bearerToken}}",
+									"type": "string"
+								}
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"userId\": {{userId}},\n  \"sessionId\": {{sessionId}},\n  \"characterId\": {{characterId}},\n  \"dice\": 1,\n  \"rolled\": 6\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{base_Url}}/api/Session/SpendHitDice",
+							"host": [
+								"{{base_Url}}"
+							],
+							"path": [
+								"api",
+								"Session",
+								"SpendHitDice"
+							]
+						},
+						"description": "Spends Hit Dice during a short rest. The character's owner, or the GM for any player.\n\nFields:\n- `dice`: How many Hit Dice were rolled, up to the character's dice left.\n- `rolled`: The dice's total, before the Constitution modifier (the server adds it per die)."
+					},
+					"response": []
+				},
+				{
+					"name": "EndShortRest",
+					"request": {
+						"method": "POST",
+						"header": [],
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{bearerToken}}",
+									"type": "string"
+								}
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"userId\": {{userId}},\n  \"sessionId\": {{sessionId}}\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{base_Url}}/api/Session/EndShortRest",
+							"host": [
+								"{{base_Url}}"
+							],
+							"path": [
+								"api",
+								"Session",
+								"EndShortRest"
+							]
+						},
+						"description": "GM only. Ends the short rest."
 					},
 					"response": []
 				},

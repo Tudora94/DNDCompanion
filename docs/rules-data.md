@@ -96,6 +96,13 @@ Sent as `build` in `POST api/Player/CreateCharacterFromBuild` and returned by `G
 - **Starting equipment** (#228): `CharacterBuild.StartingEquipmentGiven` is 0 until the character first joins a campaign (`AddPlayerToCampaign`, or `CreateCharacterFromBuild` with a campaign code). In the same transaction as the join, the server makes the items of the `classEquipment` and `backgroundEquipment` packages and sets it to 1, so it happens once: rejoining or moving campaign makes nothing. Weapons get their damage and properties, armour its AC, everything its quantity and the entry's summary line as the description. Characters made with "Skip, just a name" have no build and get nothing.
 - The server checks the four keys exist in `RulesEntry` and the size (32,000 characters at most); the rest is the app's job. The sheet the app sends with it (HP, AC, final scores, gold, notes) is validated like any sheet, at level 1.
 
+## Character spells (#136)
+
+The sheet stores the character's spells in `CharacterSheet.Spells` as JSON, `[{"key": "fire-bolt", "prepared": true}]`, where `key` is a `spell` entry's key. `GET api/Player/GetCharacterSheet` returns them as `spells` [{`key`, `name`, `level`, `prepared`}] sorted by level then name (names from the newest rules version; cantrips are always prepared), plus `spellcastingClass`, `cantripsKnown` and `preparedSpells` from the class level table.
+
+- `POST api/Player/SetCharacterSpells` replaces the whole list (owner, or the character's GM). At most 100 spells, no repeats, and every key must be a spell in the rules; the character needs a sheet. A sheet save doesn't touch the list, so it can't undo a change.
+- The app's Spells tab (`ui/screens/SpellBookParts.kt`) shows the save DC and attack bonus (spellcasting ability per class in `SrdSpells.SPELL_ABILITY`), the slots, the character's spells, and a lookup over the cached `spell` kind, filtered to the class and the highest level it can cast. The counts are a guide: the server doesn't stop a player going over them.
+
 ## Not covered yet
 
-Choosing spells in the wizard (cantrips, prepared spells, Magic Initiate and species spells; #136: the spell data is now in the reference kinds), levels above 1 in the wizard, multiclassing, homebrew editing, portraits.
+Choosing spells in the wizard (cantrips, prepared spells, Magic Initiate and species spells; players add them on the Spells tab after creating the character), levels above 1 in the wizard, multiclassing, homebrew editing, portraits.

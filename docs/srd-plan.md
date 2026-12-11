@@ -36,7 +36,7 @@ The four questions in #133 are settled (Sheldon and Alex, Dec 2026); this is wha
 
 1. **Import and monster lookup** (#134): search when adding monsters, which fills HP, AC and initiative bonus, plus the full stat block from the tracker. DM-only, so it's contained.
 2. **Spell slots, Hit Dice and short rests** (#135): needs the sheet linked to a class. Built: see `docs/decisions.md`.
-3. **Spellbook and spell lookup** (#136): the lean canvas's "new players forget what their spells do".
+3. **Spellbook and spell lookup** (#136): the lean canvas's "new players forget what their spells do". Built: the sheet's Spells tab, see `docs/rules-data.md`.
 4. **Conditions reference and item catalogue** (#137): tap a condition for its rules text; "Start from the SRD" in the new item form. See `docs/rules-data.md`.
 
 ## Decisions (#133)

@@ -87,6 +87,44 @@ namespace DndServer.Player.Models
         public List<int> SpellSlots { get; set; } = SpellSlotInfo.None();
         /// <summary>Warlock Pact Magic: the slots come back on a short rest as well as a long one.</summary>
         public bool PactMagic { get; set; }
+        /// <summary>
+        /// The key of the class whose level table gave the slots (e.g. "wizard"), for the spell list and spellcasting
+        /// ability (#136). Null when the server doesn't know the class.
+        /// </summary>
+        public string? SpellcastingClass { get; set; }
+        /// <summary>How many cantrips the class knows at this level (0 without spellcasting).</summary>
+        public int CantripsKnown { get; set; }
+        /// <summary>How many level 1+ spells the class can have prepared at this level.</summary>
+        public int PreparedSpells { get; set; }
+        /// <summary>The spells the character has chosen (#136), cantrips first, then by level and name.</summary>
+        public List<CharacterSpell> Spells { get; set; } = new();
+    }
+
+    /// <summary>One of a character's spells: an SRD spell (RulesEntry kind 'spell') and whether it's prepared.</summary>
+    public class CharacterSpell
+    {
+        public string Key { get; set; } = "";
+        /// <summary>From the rules; filled in by the server.</summary>
+        public string Name { get; set; } = "";
+        /// <summary>0 for a cantrip; filled in by the server.</summary>
+        public int Level { get; set; }
+        /// <summary>Prepared (or, for a cantrip, known). A Wizard's other spells are in their spellbook.</summary>
+        public bool Prepared { get; set; }
+    }
+
+    /// <summary>Replaces a character's spells (#136). The character's owner or GM can.</summary>
+    public class SetCharacterSpellsRequest
+    {
+        public int UserId { get; set; }
+        public int CharacterId { get; set; }
+        /// <summary>Each spell's key and whether it's prepared; at most 100, no repeats.</summary>
+        public List<CharacterSpellChoice> Spells { get; set; } = new();
+    }
+
+    public class CharacterSpellChoice
+    {
+        public string Key { get; set; } = "";
+        public bool Prepared { get; set; }
     }
 
     /// <summary>A class's spell slots at one level, from its RulesEntry class-level table.</summary>
@@ -94,6 +132,10 @@ namespace DndServer.Player.Models
     {
         public List<int> Slots { get; set; } = None();
         public bool PactMagic { get; set; }
+        /// <summary>The class-level entry's class key, cantrips known and prepared spells (#136).</summary>
+        public string? ClassKey { get; set; }
+        public int Cantrips { get; set; }
+        public int Prepared { get; set; }
 
         public static List<int> None() => new List<int>(new int[9]);
 

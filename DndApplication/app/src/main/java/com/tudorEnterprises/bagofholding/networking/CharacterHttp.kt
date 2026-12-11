@@ -186,6 +186,20 @@ class CharacterHttp(val context: Context) {
         "Couldn't reach the server"
     }
 
+    /** Replaces the character's spells (#136). Returns null on success, otherwise what went wrong. */
+    suspend fun setCharacterSpells(characterId: Int, spells: List<com.tudorEnterprises.bagofholding.dataModels.CharacterSpell>): String? = try {
+        val request = com.tudorEnterprises.bagofholding.dataModels.requests.SetCharacterSpellsRequest(
+            SecureStorage.getUserId(context).toInt(), characterId,
+            spells.map { com.tudorEnterprises.bagofholding.dataModels.requests.SpellChoice(it.key, it.prepared) })
+        val response = withContext(Dispatchers.IO) { characterService.setCharacterSpells(request) }
+        if (response.isSuccessful && response.body()?.success == true) null
+        else (try { Gson().fromJson(response.errorBody()?.string(), BaseResponse::class.java)?.message } catch (ex: Exception) { null })
+            ?.takeIf { it.isNotBlank() } ?: "Couldn't save the spells"
+    } catch (ex: Exception) {
+        Log.d(this::class.java.simpleName, "setCharacterSpells failed with exception: $ex")
+        "Couldn't reach the server"
+    }
+
     /**
      * The character's proficiencies from the creation wizard (saves, skills and expertise as SheetLogic keys), or
      * null if it wasn't made with the wizard or they couldn't be worked out (offline, rules not loaded).
