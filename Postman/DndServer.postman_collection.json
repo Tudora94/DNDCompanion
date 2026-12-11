@@ -3742,6 +3742,42 @@
 							"response": []
 						}
 					]
+				},
+				{
+					"name": "LiveHubNegotiate",
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{bearerToken}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "POST",
+						"header": [],
+						"url": {
+							"raw": "{{base_Url}}/hubs/live/negotiate?negotiateVersion=1",
+							"host": [
+								"{{base_Url}}"
+							],
+							"path": [
+								"hubs",
+								"live",
+								"negotiate"
+							],
+							"query": [
+								{
+									"key": "negotiateVersion",
+									"value": "1"
+								}
+							]
+						},
+						"description": "First step of connecting to the real-time hub (#138). A signed-in caller gets 200 with a connectionToken and availableTransports; WebSockets is listed whenever the API offers it (whether IIS actually lets it through shows in the API log's \"Live connection ... over <transport>\" lines). Without a token: 401. To try the hub itself, open a Postman WebSocket request to wss://<host>/hubs/live?id=<connectionToken> with the same Authorization header, send {\"protocol\":\"json\",\"version\":1} followed by the character U+001E, then {\"type\":1,\"invocationId\":\"1\",\"target\":\"JoinCampaign\",\"arguments\":[<campaignId>]} + U+001E. The server sends {\"type\":1,\"target\":\"changed\",\"arguments\":[{\"campaignId\":N,\"what\":\"live\"}]} after each live-session change."
+					},
+					"response": []
 				}
 			]
 		},

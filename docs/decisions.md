@@ -29,7 +29,8 @@ Product and technical decisions made so far, with the reason, so they don't get 
 
 ## Technical
 
-- **Live updates poll every 2s** (`LIVE_POLL_MS`) through one endpoint, `Session/GetLiveSession`. Switch to SignalR only if the playtest shows it's too slow (#138); that needs WebSockets on IIS.
+- **Live updates poll every 2s** (`LIVE_POLL_MS`) through one endpoint, `Session/GetLiveSession`. *(The app moves to the SignalR notifications below, with a slower poll as a safety net, in the next phase of #138.)*
+- **Real-time updates are "something changed" notifications, then a normal fetch** (SignalR hub `/hubs/live`). An app joins a campaign's group with `JoinCampaign` (members and the GM only); after a write commits, the server sends `changed { campaignId, what }` and the app re-fetches with the endpoint it already uses. **Notifications never carry game data,** so the GM-only filtering stays in the endpoints. Apps send the JWT in the `Authorization` header, never the query string, so tokens stay out of logs. One process per environment (no web garden, no backplane). Server setup: `docs/signalr-server-setup.md`. *(Alex, #138)*
 - **HP changes are sent as deltas (−5, +1), never as totals,** and applied under a row lock, so simultaneous taps from the DM and a player all count. *(#112, tested with 10 concurrent requests)*
 - **Authorization:** every endpoint checks the token matches the `userId` (`ClaimValidator`), **and** that the user may act on that campaign, character or item (`AccessSql`: owner, DM of the campaign, member). Denials return 403. Never trust a `userId` alone. *(#108)*
 - **SQL is always parameterised, multi-step writes are transactional, and access checks fail closed** (a DB error means "no").

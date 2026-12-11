@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.IdentityModel.Tokens;
 using DndServer.Dal;
+using DndServer.Live;
 using DndServer.User.Services;
 using System.Text;
 
@@ -37,6 +38,9 @@ builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 builder.Services.AddAuthRateLimit(builder.Configuration);
+// Real-time "something changed" notifications for apps (#138): see Live/LiveHub.cs and docs/signalr-server-setup.md.
+builder.Services.AddSignalR();
+builder.Services.AddSingleton<LiveNotifier>();
 // HSTS (#254): browsers that have reached the API over HTTPS keep using HTTPS for a year. Not includeSubDomains or
 // preload, so a subdomain without HTTPS isn't affected. ASP.NET Core never sends it for localhost or over plain HTTP.
 builder.Services.AddHsts(options => options.MaxAge = TimeSpan.FromDays(365));
@@ -76,5 +80,6 @@ app.UseAuthorization();
 app.UseRateLimiter();
 
 app.MapControllers();
+app.MapHub<LiveHub>(LiveHub.Path);
 
 app.Run();

@@ -143,6 +143,14 @@ if [[ " ${suites[*]} " == *" passwords "* ]]; then
   [[ "$len" == 37 ]] || { echo "The old-style password hash wasn't upgraded on sign-in (Hash is $len bytes)" >&2; exit 1; }
   echo "Old-style password hash upgraded to PBKDF2 on sign-in."
 fi
+# Real-time connections (#138) log the transport they use (how we see whether IIS WebSockets works), and tokens never
+# appear in the log, since apps send them in the Authorization header rather than the query string.
+if [[ " ${suites[*]} " == *" live_hub "* ]]; then
+  grep -Eq "Live connection .* over \"?LongPolling" "$WORK"/logs/api-*.log \
+    || { echo "The API didn't log the transport of a real-time connection" >&2; exit 1; }
+  ! grep -q "access_token" "$WORK"/logs/api-*.log || { echo "A token appeared in the API's log file" >&2; exit 1; }
+  echo "Real-time connections logged with their transport, and no tokens in the log."
+fi
 # The log file has the startup line and one line per request (#197).
 grep -Eq "API starting. SQL server: \"?localhost" "$WORK"/logs/api-*.log && grep -q "Request finished" "$WORK"/logs/api-*.log \
   || { echo "The API's log file is missing or incomplete" >&2; exit 1; }
