@@ -1,6 +1,6 @@
-# SRD plan (draft for discussion)
+# SRD plan
 
-Tracking issue: #133 (decisions). Build issues: #134 (import and monster lookup), #135 (spell slots, Hit Dice, short rests), #136 (spellbook), #137 (conditions reference and item catalogue).
+Decisions: #133 (settled Dec 2026, see below). Build issues: #134 (import and monster lookup), #135 (spell slots, Hit Dice, short rests), #136 (spellbook), #137 (conditions reference and item catalogue).
 
 ## What's available (checked Dec 2026)
 
@@ -17,13 +17,15 @@ Tracking issue: #133 (decisions). Build issues: #134 (import and monster lookup)
 
   The data includes full monster stat blocks (AC, HP, hit dice, abilities, actions, resistances, senses, CR), spell slots per class level (for example, a level 3 Bard has 4 first-level and 2 second-level slots), and hit dice per class.
 
-## Recommended approach
+## Approach
 
-1. **2024 rules by default**, since that's what new players buy, with a per-campaign "2014 rules" option later if groups ask.
+The four questions in #133 are settled (Sheldon and Alex, Dec 2026); this is what we're building.
+
+1. **2024 rules** (SRD 5.2.1), since that's what new players buy. A 2014 rules option isn't planned; reopen #133 if groups ask for it.
 2. **Import into our SQL Server** with a one-off script from the 5e-bits JSON, not live calls to dnd5eapi.co. That's a free community service we don't control, and live calls wouldn't work offline at the table. The app caches what it uses: a character's spells and class table, a prepared encounter's monsters.
-3. **Homebrew alongside the SRD** in the same tables, with a `Source` column (`SRD 5.2` or `Homebrew`). The DM's custom monsters and items, and players' non-SRD spells, appear in the same searches.
+3. **Homebrew alongside the SRD** in the same tables, with a `Source` column (`SRD 5.2.1` or `Homebrew`). The DM's custom monsters and items, and players' non-SRD spells, appear in the same searches.
 4. **Single-class characters first** (link the sheet to an SRD class, keeping free text as a fallback). Multiclass spell slots follow their own rules; add them later.
-5. **Attribution** shown in the app (an About screen) and in the store listing.
+5. **Public release, with attribution.** The CC-BY-4.0 attribution and any other legal text live in the app's About section (Settings → About), and the store listing says "compatible with fifth edition", never "D&D".
 
 ## Order of work
 
@@ -34,9 +36,11 @@ Tracking issue: #133 (decisions). Build issues: #134 (import and monster lookup)
 3. **Spellbook and spell lookup** (#136): the lean canvas's "new players forget what their spells do".
 4. **Conditions reference and item catalogue** (#137).
 
-## Open questions (#133)
+## Decisions (#133)
 
-1. 2014 or 2024 rules, or both per campaign?
-2. Import into our database (recommended) or bundle in the app?
-3. Homebrew alongside the SRD?
-4. Public release: attribution placement and the store name.
+| Question | Decided |
+|---|---|
+| 2014 or 2024 rules? | 2024 (SRD 5.2.1). |
+| Import into our database or bundle in the app? | Import into SQL Server (`RulesEntry`); the app caches it. |
+| Homebrew alongside the SRD? | Yes, in the same tables, told apart by `Source`. |
+| Public release? | Yes. Legal and attribution text is in the app's About section. |
