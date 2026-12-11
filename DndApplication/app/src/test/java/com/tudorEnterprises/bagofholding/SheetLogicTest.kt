@@ -6,9 +6,11 @@ import com.tudorEnterprises.bagofholding.dataModels.cleaned
 import com.tudorEnterprises.bagofholding.dataModels.statLine
 import com.tudorEnterprises.bagofholding.dataStorage.tables.toData
 import com.tudorEnterprises.bagofholding.dataStorage.tables.toSheet
+import com.tudorEnterprises.bagofholding.objects.LiveSessionLogic
 import com.tudorEnterprises.bagofholding.objects.SheetLogic
 import com.tudorEnterprises.bagofholding.ui.screens.gearMeta
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -125,6 +127,7 @@ class SheetLogicTest {
         assertEquals(52, rested.currentHp)
         assertEquals(0, rested.tempHp)
         assertEquals(0, rested.hitDiceSpent)
+        assertEquals(List(9) { 0 }, rested.spellSlotsUsed)
     }
 
     @Test
@@ -177,5 +180,73 @@ class SheetLogicTest {
         assertEquals(SheetLogic.NO_ITEMS, SheetLogic.emptyGearText(inCampaign = true, madeInWizard = true))
         assertEquals(SheetLogic.NO_ITEMS, SheetLogic.emptyGearText(inCampaign = false, madeInWizard = false))
         assertEquals(SheetLogic.NO_ITEMS, SheetLogic.emptyGearText(inCampaign = true, madeInWizard = false))
+    }
+
+    // ---- Spell slots (#135) ----
+
+    private val caster = wizard.copy(spellSlots = listOf(4, 3, 2, 0, 0, 0, 0, 0, 0), spellSlotsUsed = listOf(1, 3, 0, 0, 0, 0, 0, 0, 0))
+
+    @Test
+    fun slotRowsListOnlyTheLevelsTheClassHas() {
+        assertEquals(
+            listOf(SheetLogic.SlotRow(1, 4, 1), SheetLogic.SlotRow(2, 3, 3), SheetLogic.SlotRow(3, 2, 0)),
+            SheetLogic.slotRows(caster),
+        )
+        assertTrue(SheetLogic.hasSpellSlots(caster))
+        // A class without spellcasting, or a sheet from before the server sent slots, has none: no Spells tab.
+        assertFalse(SheetLogic.hasSpellSlots(wizard.copy(spellSlots = List(9) { 0 })))
+        assertFalse(SheetLogic.hasSpellSlots(wizard.copy(spellSlots = null, spellSlotsUsed = null)))
+    }
+
+    @Test
+    fun slotsSpentNeverShowAboveTheTotal() {
+        // After a level down, say, the server could still have more spent than the class now has.
+        assertEquals(listOf(SheetLogic.SlotRow(1, 2, 2)), SheetLogic.slotRows(listOf(2, 0, 0, 0, 0, 0, 0, 0, 0), listOf(4, 1)))
+    }
+
+    @Test
+    fun tappingAPipSpendsOrGetsBackFromTheLeft() {
+        val row = SheetLogic.SlotRow(1, 4, 1)
+        assertEquals(2, SheetLogic.usedAfterTap(row, 1))   // the first available pip spends one more
+        assertEquals(4, SheetLogic.usedAfterTap(row, 3))   // the last spends every one before it too
+        assertEquals(0, SheetLogic.usedAfterTap(row, 0))   // the spent pip gets it back
+        val full = SheetLogic.SlotRow(2, 3, 3)
+        assertEquals(1, SheetLogic.usedAfterTap(full, 1))  // a spent pip in the middle gets it and the ones after it back
+    }
+
+    @Test
+    fun aTapChangesOnlyItsLevel() {
+        assertEquals(listOf(1, 3, 2, 0, 0, 0, 0, 0, 0), SheetLogic.withSlotsUsed(caster, 3, 2).spellSlotsUsed)
+        assertEquals(listOf(0, 0, 0, 0, 1, 0, 0, 0, 0), SheetLogic.withSlotsUsed(wizard.copy(spellSlotsUsed = null), 5, 1).spellSlotsUsed)
+    }
+
+    @Test
+    fun theGmSeesSlotsLeftPerLevel() {
+        assertEquals("Level 1: 3 of 4 left · Level 2: 0 of 3 left · Level 3: 2 of 2 left", SheetLogic.slotSummary(SheetLogic.slotRows(caster)))
+        assertNull(SheetLogic.slotSummary(emptyList()))
+    }
+
+    @Test
+    fun pactMagicSaysSlotsComeBackOnAShortRest() {
+        assertTrue("short" in SheetLogic.slotRecovery(pactMagic = true))
+        assertFalse("short" in SheetLogic.slotRecovery(pactMagic = false))
+    }
+
+    @Test
+    fun anAttendeeRestsWithTheSameMaths() {
+        val a = com.tudorEnterprises.bagofholding.dataModels.Attendee(
+            characterId = 7, ownerUserId = 1, name = "Tarn", level = 3, currentHp = 10, maxHp = 28,
+            hitDie = 10, hitDiceSpent = 1, constitution = 16,
+        )
+        val sheet = SheetLogic.restSheet(a)
+        assertEquals(2, SheetLogic.hitDiceLeft(sheet))
+        // 2d10 rolling 13, +3 Constitution per die: 19, capped at 28.
+        assertEquals(18, SheetLogic.shortRestGain(sheet, 2, 13))
+        assertEquals(LiveSessionLogic.hitDiceLine(a), "Hit Dice 2 of 3 left · d10")
+    }
+
+    @Test
+    fun spellSlotsSurviveTheLocalCache() {
+        assertEquals(caster.copy(pactMagic = true), caster.copy(pactMagic = true).toData().toSheet())
     }
 }

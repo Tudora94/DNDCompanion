@@ -145,10 +145,13 @@ class CharacterHttp(val context: Context) {
         }
     }
 
-    /** Saves the sheet. Returns null on success, otherwise a message saying why it failed. */
-    suspend fun saveCharacterSheet(sheet: CharacterSheet, updateTime: Long): String? {
+    /**
+     * Saves the sheet. Returns null on success, otherwise a message saying why it failed. [spellSlotsUsed] is sent only
+     * by a long rest (all zeros); otherwise the spent slots on the server stay as they are.
+     */
+    suspend fun saveCharacterSheet(sheet: CharacterSheet, updateTime: Long, spellSlotsUsed: List<Int>? = null): String? {
         return try {
-            val request = UpdateCharacterSheetRequest.from(sheet, SecureStorage.getUserId(context).toInt(), updateTime)
+            val request = UpdateCharacterSheetRequest.from(sheet, SecureStorage.getUserId(context).toInt(), updateTime, spellSlotsUsed)
             val response = withContext(Dispatchers.IO) { characterService.updateCharacterSheet(request) }
             if (response.isSuccessful && response.body()?.success == true) {
                 null
@@ -168,6 +171,19 @@ class CharacterHttp(val context: Context) {
             Log.d(this::class.java.simpleName, "saveCharacterSheet failed with exception: $ex")
             "Couldn't reach the server"
         }
+    }
+
+    /** Sets how many spell slots of [level] are spent. Returns null on success, otherwise what went wrong. */
+    suspend fun setSpellSlotsUsed(characterId: Int, level: Int, used: Int): String? = try {
+        val request = com.tudorEnterprises.bagofholding.dataModels.requests.SetSpellSlotsUsedRequest(
+            SecureStorage.getUserId(context).toInt(), characterId, level, used)
+        val response = withContext(Dispatchers.IO) { characterService.setSpellSlotsUsed(request) }
+        if (response.isSuccessful && response.body()?.success == true) null
+        else (try { Gson().fromJson(response.errorBody()?.string(), BaseResponse::class.java)?.message } catch (ex: Exception) { null })
+            ?.takeIf { it.isNotBlank() } ?: "Couldn't save the spell slots"
+    } catch (ex: Exception) {
+        Log.d(this::class.java.simpleName, "setSpellSlotsUsed failed with exception: $ex")
+        "Couldn't reach the server"
     }
 
     /**

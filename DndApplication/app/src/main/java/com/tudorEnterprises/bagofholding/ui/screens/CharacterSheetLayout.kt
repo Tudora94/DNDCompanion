@@ -116,7 +116,11 @@ internal fun CharacterSheetView(
     onAddNote: () -> Unit,
     onLevelUp: (() -> Unit)? = null,
     emptyGearText: String = SheetLogic.NO_ITEMS,
+    /** Spends or gets back spell slots (level, slots now spent); null shows them read-only. */
+    onSetSlots: ((Int, Int) -> Unit)? = null,
 ) {
+    val tabs = SheetTab.entries.filter { it != SheetTab.Spells || SheetLogic.hasSpellSlots(sheet) }
+    val shown = if (tab in tabs) tab else SheetTab.Actions
     Column(Modifier.fillMaxSize()) {
         SheetHero(sheet, characterName, canEdit, onBack, onEdit)
         Column(Modifier.padding(start = 20.dp, end = 20.dp, top = 12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -132,14 +136,18 @@ internal fun CharacterSheetView(
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 SheetLogic.coreStats(sheet).forEach { (k, v) -> CoreTile(k, v, Modifier.weight(1f)) }
             }
-            SheetTabs(tab, onTab)
+            SheetTabs(tabs, shown, onTab)
         }
         Column(
             Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 16.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            when (tab) {
+            when (shown) {
                 SheetTab.Actions -> ActionsTab(sheet, canEdit, profs, attacks, onRoll)
+                SheetTab.Spells -> {
+                    SpellSlotsCard(SheetLogic.slotRows(sheet), onSetSlots)
+                    Text(SheetLogic.slotRecovery(sheet.pactMagic), fontSize = 13.sp, color = AppColors.Muted)
+                }
                 SheetTab.Gear -> GearTab(sheet, items, emptyGearText, onAddItem)
                 SheetTab.Notes -> NotesTab(sheet, canEdit, onAddNote)
             }
@@ -289,10 +297,10 @@ private fun CoreTile(label: String, value: String, modifier: Modifier) {
 }
 
 @Composable
-private fun SheetTabs(tab: SheetTab, onTab: (SheetTab) -> Unit) {
+private fun SheetTabs(tabs: List<SheetTab>, tab: SheetTab, onTab: (SheetTab) -> Unit) {
     Column {
         Row(Modifier.fillMaxWidth()) {
-            SheetTab.entries.forEach { t ->
+            tabs.forEach { t ->
                 val on = t == tab
                 Column(
                     Modifier.weight(1f).height(44.dp).clickable(role = Role.Tab) { onTab(t) }.semantics { selected = on },
@@ -310,6 +318,36 @@ private fun SheetTabs(tab: SheetTab, onTab: (SheetTab) -> Unit) {
 }
 
 // ---------- tabs ----------
+
+/**
+ * Spell slots as the canvas draws them: a row of pips per spell level, gold while available and hollow once spent.
+ * Tapping a pip spends it (and the ones before it) or gets it back (and the ones after it). Read-only when [onSet] is null.
+ * Also on the player's live screen.
+ */
+@Composable
+internal fun SpellSlotsCard(rows: List<SheetLogic.SlotRow>, onSet: ((Int, Int) -> Unit)?) {
+    Column(
+        Modifier.fillMaxWidth().clip(CardShape).background(AppColors.Card).border(1.dp, AppColors.Border, CardShape).padding(12.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Text(if (onSet != null) "SPELL SLOTS · TAP TO SPEND" else "SPELL SLOTS", style = LabelStyle)
+        rows.forEach { row ->
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("Level ${row.level}", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = AppColors.Text, modifier = Modifier.width(56.dp))
+                repeat(row.total) { i ->
+                    val spent = i < row.used
+                    val label = "Level ${row.level} slot ${i + 1}, ${if (spent) "spent" else "available"}"
+                    Box(
+                        Modifier.size(28.dp).clip(CircleShape).background(if (spent) Color.Transparent else AppColors.Gold)
+                            .border(2.dp, AppColors.Gold, CircleShape)
+                            .let { m -> if (onSet != null) m.clickable(role = Role.Button) { onSet(row.level, SheetLogic.usedAfterTap(row, i)) } else m }
+                            .semantics { contentDescription = label },
+                    )
+                }
+            }
+        }
+    }
+}
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -611,10 +649,11 @@ internal fun ShortRestSheet(sheet: CharacterSheet, onDismiss: () -> Unit, onRest
 }
 
 @Composable
-internal fun LongRestSheet(onDismiss: () -> Unit, onRest: () -> Unit) {
+internal fun LongRestSheet(onDismiss: () -> Unit, onRest: () -> Unit, spellSlots: Boolean = false) {
     GmSheet("Long rest", onDismiss) {
         Text(
-            "You regain all your hit points and every Hit Die you've spent. Temporary hit points go.",
+            if (spellSlots) "You regain all your hit points, every Hit Die you've spent and all your spell slots. Temporary hit points go."
+            else "You regain all your hit points and every Hit Die you've spent. Temporary hit points go.",
             fontSize = 14.sp, lineHeight = 21.sp, color = AppColors.Muted,
         )
         GoldAction("Take a long rest", onClick = onRest)

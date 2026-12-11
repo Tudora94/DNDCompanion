@@ -108,6 +108,24 @@ namespace DndServer.Controllers
         public async Task<ActionResult<SessionActionResponse>> LongRest(SimpleSessionRequest request) =>
             Run(request, null, dmOnly: true, _ => sessionSql.LongRest(request));
 
+        /// <summary>The GM calls a short rest (#135): players spend Hit Dice on their phones, and Pact Magic slots come back.</summary>
+        [HttpPost("ShortRest")]
+        public async Task<ActionResult<SessionActionResponse>> ShortRest(SimpleSessionRequest request) =>
+            Run(request, null, dmOnly: true, _ => sessionSql.ShortRest(request));
+
+        [HttpPost("EndShortRest")]
+        public async Task<ActionResult<SessionActionResponse>> EndShortRest(SimpleSessionRequest request) =>
+            Run(request, null, dmOnly: true, _ => sessionSql.EndShortRest(request));
+
+        /// <summary>A player spends Hit Dice during the short rest, sending what the real dice rolled (or the GM does for them).</summary>
+        [HttpPost("SpendHitDice")]
+        public async Task<ActionResult<SessionActionResponse>> SpendHitDice(SpendHitDiceRequest request)
+        {
+            if (request.Dice < 1 || request.Dice > 20 || request.Rolled < 0 || request.Rolled > 240)
+                return BadRequest(new SessionActionResponse { SessionId = request.SessionId, Message = "That isn't a Hit Dice roll" });
+            return Run(request, request.CharacterId, dmOnly: false, _ => sessionSql.SpendHitDice(request));
+        }
+
         [HttpPost("EndSession")]
         public async Task<ActionResult<EndSessionResponse>> EndSession(SimpleSessionRequest request)
         {

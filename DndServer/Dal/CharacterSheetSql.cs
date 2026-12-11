@@ -10,10 +10,26 @@ namespace DndServer.Dal
 
         const string Columns = @"ClassName, Race, Level, MaxHp, CurrentHp, TempHp, ArmorClass, Speed,
 Strength, Dexterity, Constitution, Intelligence, Wisdom, Charisma, Gold, Conditions, Notes, UpdateTime,
-HitDiceSpent, Copper, Silver, Electrum, Platinum, Proficiencies";
+HitDiceSpent, Copper, Silver, Electrum, Platinum, Proficiencies, SpellSlotsUsed";
+
+        // The class's level table for the character's level (#135): the build's class, else a class whose name matches
+        // the sheet's, as for the Hit Die.
+        const string ClassLevelSql = ClassLevelQuery;
+
+        /// <summary>The class-level entry's JSON as a query of @characterId, @className and @level; the live session inlines it.</summary>
+        public const string ClassLevelQuery = @"SELECT TOP 1 L.DataJson FROM DndDb.dbo.RulesEntry AS L
+JOIN (
+    SELECT 1 AS Pick, B.RulesVersion, B.ClassKey FROM DndDb.dbo.CharacterBuild AS B WHERE B.CharacterId = @characterId
+    UNION ALL
+    SELECT 2, E.RulesVersion, E.EntryKey FROM DndDb.dbo.RulesEntry AS E WHERE E.Kind = 'class' AND E.Name = @className
+) AS K ON L.RulesVersion = K.RulesVersion AND L.Kind = 'class-level' AND L.EntryKey = K.ClassKey + '-' + CAST(@level AS varchar(3))
+ORDER BY K.Pick, L.RulesVersion DESC";
 
         // The class's Hit Die: from the character's build, else a class whose name matches the sheet's, else 8.
-        const string HitDieSql = @"SELECT COALESCE(
+        const string HitDieSql = "SELECT " + HitDieExpr;
+
+        /// <summary>The Hit Die as a SQL expression of @characterId and @className; the live session inlines it.</summary>
+        public const string HitDieExpr = @"COALESCE(
     (SELECT TRY_CAST(JSON_VALUE(E.DataJson, '$.hitDie') AS int) FROM DndDb.dbo.CharacterBuild AS B
         JOIN DndDb.dbo.RulesEntry AS E ON E.RulesVersion = B.RulesVersion AND E.Kind = 'class' AND E.EntryKey = B.ClassKey
         WHERE B.CharacterId = @characterId),
@@ -63,6 +79,7 @@ HitDiceSpent, Copper, Silver, Electrum, Platinum, Proficiencies";
                             Electrum = reader.GetInt32(21),
                             Platinum = reader.GetInt32(22),
                             Proficiencies = reader.IsDBNull(23) ? null : SplitConditions(reader.GetString(23)),
+                            SpellSlotsUsed = SpellSlotInfo.ParseUsed(reader.IsDBNull(24) ? null : reader.GetString(24)),
                         };
                 }
                 using (SqlCommand cmd = new SqlCommand(HitDieSql, conn))
@@ -71,6 +88,11 @@ HitDiceSpent, Copper, Silver, Electrum, Platinum, Proficiencies";
                     cmd.Parameters.Add("@className", SqlDbType.NVarChar).Value = sheet.ClassName ?? "";
                     sheet.HitDie = Convert.ToInt32(cmd.ExecuteScalar());
                 }
+                var slots = SpellSlots(conn, null, characterId, sheet.ClassName, sheet.Level);
+                sheet.SpellSlots = slots.Slots;
+                sheet.PactMagic = slots.PactMagic;
+                // Spent never shows above what the class has (after a level down, say).
+                sheet.SpellSlotsUsed = SpellSlotInfo.ParseUsed(slots.FormatUsed(sheet.SpellSlotsUsed ?? SpellSlotInfo.None()));
                 return sheet;
             }
             catch (Exception ex)
@@ -96,16 +118,17 @@ BEGIN
         Intelligence = @int, Wisdom = @wis, Charisma = @cha, Gold = @gold, Conditions = @conditions, Notes = @notes,
         UpdateTime = @updateTime, HitDiceSpent = ISNULL(@hitDiceSpent, HitDiceSpent), Copper = ISNULL(@cp, Copper),
         Silver = ISNULL(@sp, Silver), Electrum = ISNULL(@ep, Electrum), Platinum = ISNULL(@pp, Platinum),
-        Proficiencies = CASE WHEN @profSent = 1 THEN @proficiencies ELSE Proficiencies END
+        Proficiencies = CASE WHEN @profSent = 1 THEN @proficiencies ELSE Proficiencies END,
+        SpellSlotsUsed = CASE WHEN @slotsSent = 1 THEN @slotsUsed ELSE SpellSlotsUsed END
     WHERE CharacterId = @characterId;
 
     IF @@ROWCOUNT = 0
         INSERT INTO DndDb.dbo.CharacterSheet (CharacterId, ClassName, Race, Level, MaxHp, CurrentHp, TempHp, ArmorClass, Speed,
             Strength, Dexterity, Constitution, Intelligence, Wisdom, Charisma, Gold, Conditions, Notes, UpdateTime,
-            HitDiceSpent, Copper, Silver, Electrum, Platinum, Proficiencies)
+            HitDiceSpent, Copper, Silver, Electrum, Platinum, Proficiencies, SpellSlotsUsed)
         VALUES (@characterId, @className, @race, @level, @maxHp, @currentHp, @tempHp, @armorClass, @speed,
             @str, @dex, @con, @int, @wis, @cha, @gold, @conditions, @notes, @updateTime,
-            ISNULL(@hitDiceSpent, 0), ISNULL(@cp, 0), ISNULL(@sp, 0), ISNULL(@ep, 0), ISNULL(@pp, 0), @proficiencies);
+            ISNULL(@hitDiceSpent, 0), ISNULL(@cp, 0), ISNULL(@sp, 0), ISNULL(@ep, 0), ISNULL(@pp, 0), @proficiencies, @slotsUsed);
 
     UPDATE DndDb.dbo.PlayerCharacterName SET UpdateTime = @updateTime WHERE Id = @characterId;
     SELECT 1;
@@ -144,6 +167,10 @@ COMMIT;";
                 p.Add("@pp", SqlDbType.Int).Value = (object?)r.Platinum ?? DBNull.Value;
                 p.Add("@proficiencies", SqlDbType.VarChar).Value = r.Proficiencies == null ? DBNull.Value : JoinConditions(r.Proficiencies);
                 p.Add("@profSent", SqlDbType.Bit).Value = r.Proficiencies != null;
+                // Stored as sent (validated 0-9); reading it back clamps to the class's slots.
+                var slotsUsed = r.SpellSlotsUsed == null || r.SpellSlotsUsed.All(n => n == 0) ? null : string.Join(",", r.SpellSlotsUsed);
+                p.Add("@slotsUsed", SqlDbType.VarChar, 40).Value = (object?)slotsUsed ?? DBNull.Value;
+                p.Add("@slotsSent", SqlDbType.Bit).Value = r.SpellSlotsUsed != null;
                 var result = cmd.ExecuteScalar();
                 return result != null && result != DBNull.Value;
             }
@@ -151,6 +178,83 @@ COMMIT;";
             {
                 DbSettings.LogFailure(ex);
                 return false;
+            }
+        }
+
+        /// <summary>The class's spell slots at [level] (#135); none if the class has no spellcasting or isn't known.</summary>
+        public static SpellSlotInfo SpellSlots(SqlConnection conn, SqlTransaction? tx, int characterId, string? className, int level)
+        {
+            using var cmd = new SqlCommand(ClassLevelSql, conn, tx);
+            cmd.Parameters.Add("@characterId", SqlDbType.Int).Value = characterId;
+            cmd.Parameters.Add("@className", SqlDbType.NVarChar, 100).Value = className ?? "";
+            cmd.Parameters.Add("@level", SqlDbType.Int).Value = Math.Clamp(level, 1, 20);
+            return ParseSpellSlots(cmd.ExecuteScalar() as string);
+        }
+
+        /// <summary>Reads spellcasting.slots and spellcasting.pactMagic from a class-level entry's JSON.</summary>
+        public static SpellSlotInfo ParseSpellSlots(string? json)
+        {
+            var info = new SpellSlotInfo();
+            if (string.IsNullOrEmpty(json)) return info;
+            try
+            {
+                using var doc = System.Text.Json.JsonDocument.Parse(json);
+                if (!doc.RootElement.TryGetProperty("spellcasting", out var sc) || sc.ValueKind != System.Text.Json.JsonValueKind.Object) return info;
+                if (sc.TryGetProperty("slots", out var slots) && slots.ValueKind == System.Text.Json.JsonValueKind.Array)
+                {
+                    var i = 0;
+                    foreach (var n in slots.EnumerateArray())
+                    {
+                        if (i >= 9) break;
+                        info.Slots[i++] = n.TryGetInt32(out var v) ? Math.Clamp(v, 0, 9) : 0;
+                    }
+                }
+                info.PactMagic = sc.TryGetProperty("pactMagic", out var pact) && pact.ValueKind == System.Text.Json.JsonValueKind.True;
+            }
+            catch (System.Text.Json.JsonException) { }
+            return info;
+        }
+
+        /// <summary>
+        /// Sets how many slots of one spell level are spent, never more than the class has. Stamps the sheet and the
+        /// character so other apps re-sync. Returns null on success, or what went wrong.
+        /// </summary>
+        public string? SetSpellSlotsUsed(SetSpellSlotsUsedRequest r)
+        {
+            try
+            {
+                using SqlConnection conn = new SqlConnection();
+                connections.SqlOpenConnection(conn);
+                using var tx = conn.BeginTransaction();
+                string className; int level; string? stored; long updateTime;
+                using (var cmd = new SqlCommand("SELECT ClassName, Level, SpellSlotsUsed, UpdateTime FROM DndDb.dbo.CharacterSheet WITH (UPDLOCK) WHERE CharacterId = @c", conn, tx))
+                {
+                    cmd.Parameters.Add("@c", SqlDbType.Int).Value = r.CharacterId;
+                    using var reader = cmd.ExecuteReader();
+                    if (!reader.Read()) return "Fill in the character sheet first";
+                    className = reader.GetString(0); level = reader.GetInt32(1);
+                    stored = reader.IsDBNull(2) ? null : reader.GetString(2); updateTime = reader.GetInt64(3);
+                }
+                var slots = SpellSlots(conn, tx, r.CharacterId, className, level);
+                if (slots.Slots[r.Level - 1] == 0) return $"This character has no level {r.Level} spell slots";
+                var used = SpellSlotInfo.ParseUsed(stored);
+                used[r.Level - 1] = r.Used;
+                var now = Math.Max(DateTimeOffset.UtcNow.ToUnixTimeSeconds(), updateTime + 1);
+                using (var cmd = new SqlCommand(@"UPDATE DndDb.dbo.CharacterSheet SET SpellSlotsUsed = @used, UpdateTime = @t WHERE CharacterId = @c;
+UPDATE DndDb.dbo.PlayerCharacterName SET UpdateTime = @t WHERE Id = @c;", conn, tx))
+                {
+                    cmd.Parameters.Add("@used", SqlDbType.VarChar, 40).Value = (object?)slots.FormatUsed(used) ?? DBNull.Value;
+                    cmd.Parameters.Add("@t", SqlDbType.BigInt).Value = now;
+                    cmd.Parameters.Add("@c", SqlDbType.Int).Value = r.CharacterId;
+                    cmd.ExecuteNonQuery();
+                }
+                tx.Commit();
+                return null;
+            }
+            catch (Exception ex)
+            {
+                DbSettings.LogFailure(ex);
+                return "Couldn't save the spell slots";
             }
         }
 
