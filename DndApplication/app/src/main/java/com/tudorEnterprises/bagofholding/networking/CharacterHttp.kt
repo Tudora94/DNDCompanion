@@ -60,6 +60,7 @@ class CharacterHttp(val context: Context) {
         sheet: WizardSheet,
         build: CharacterBuild,
         updateTime: Long,
+        spells: List<com.tudorEnterprises.bagofholding.dataModels.requests.SpellChoice> = emptyList(),
     ): CreateCharacterFromBuildResponse {
         return try {
             val request = CreateCharacterFromBuildRequest(
@@ -69,6 +70,7 @@ class CharacterHttp(val context: Context) {
                 roomCode = roomCode?.trim()?.takeIf { it.isNotEmpty() },
                 sheet = sheet,
                 build = build,
+                spells = spells,
             )
             val response = withContext(Dispatchers.IO) { characterService.createCharacterFromBuild(request) }
             val body = response.body()

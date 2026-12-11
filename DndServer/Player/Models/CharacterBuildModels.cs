@@ -17,6 +17,8 @@ namespace DndServer.Player.Models
         public string? RoomCode { get; set; }
         public CharacterSheetFields Sheet { get; set; } = new CharacterSheetFields();
         public JsonElement? Build { get; set; }
+        /// <summary>The spells the character starts with (#275): chosen in the creator, or given by its species. Saved on the sheet.</summary>
+        public List<CharacterSpellChoice>? Spells { get; set; }
 
         /// <summary>Returns a description of the first invalid value, or null if the request is usable.</summary>
         public string? Validate()
@@ -29,6 +31,9 @@ namespace DndServer.Player.Models
             if (sheetError != null) return sheetError;
             if ((Sheet.Notes ?? "").Length > 10000) return "Notes must be 10000 characters or fewer";
             if (RoomCode != null && RoomCode.Trim().Length > 6) return "Campaign codes are 6 characters";
+            var spells = Spells ?? new();
+            if (spells.Count > 100 || spells.Any(s => string.IsNullOrWhiteSpace(s?.Key) || s.Key.Length > 80)) return "Up to 100 spells, each with a key";
+            if (spells.Select(s => s.Key).Distinct().Count() != spells.Count) return "A spell is listed twice";
 
             if (Build == null || Build.Value.ValueKind != JsonValueKind.Object) return "The character's choices are missing";
             if (Build.Value.GetRawText().Length > MaxBuildLength) return "The character's choices are too long";

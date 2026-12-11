@@ -312,6 +312,15 @@ ORDER BY RulesVersion DESC", conn, tx);
                 .OrderBy(s => s.Level).ThenBy(s => s.Name).ToList();
         }
 
+        /// <summary>The first of these keys that isn't an SRD spell, or null if they all are. Throws on a database error.</summary>
+        public string? FirstUnknownSpell(List<string> keys)
+        {
+            using SqlConnection conn = new SqlConnection();
+            connections.SqlOpenConnection(conn);
+            var entries = SpellEntries(conn, null, keys);
+            return keys.FirstOrDefault(k => !entries.ContainsKey(k));
+        }
+
         /// <summary>
         /// Replaces the character's spells (#136). Every key must be an SRD spell. Stamps the sheet and the character so
         /// other apps re-sync. Returns null on success, or what went wrong.

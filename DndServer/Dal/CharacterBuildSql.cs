@@ -11,7 +11,7 @@ namespace DndServer.Dal
         ConnectionsSql connections = new ConnectionsSql();
 
         /// <summary>
-        /// Creates the character, its sheet (at full HP) and its build in one transaction. Returns the new character's id, or 0 if
+        /// Creates the character, its sheet (at full HP, with its spells) and its build in one transaction. Returns the new character's id, or 0 if
         /// nothing was saved. Validate the request (and that the build's keys exist) first.
         /// </summary>
         public int CreateCharacter(CreateCharacterFromBuildRequest r)
@@ -23,9 +23,9 @@ VALUES (@userId, NULL, @name, @updateTime);
 DECLARE @id int = CAST(SCOPE_IDENTITY() AS int);
 
 INSERT INTO DndDb.dbo.CharacterSheet (CharacterId, ClassName, Race, Level, MaxHp, CurrentHp, TempHp, ArmorClass, Speed,
-    Strength, Dexterity, Constitution, Intelligence, Wisdom, Charisma, Gold, Conditions, Notes, UpdateTime)
+    Strength, Dexterity, Constitution, Intelligence, Wisdom, Charisma, Gold, Conditions, Notes, Spells, UpdateTime)
 VALUES (@id, @className, @race, @level, @maxHp, @maxHp, 0, @armorClass, @speed,
-    @str, @dex, @con, @int, @wis, @cha, @gold, '', @notes, @updateTime);
+    @str, @dex, @con, @int, @wis, @cha, @gold, '', @notes, @spells, @updateTime);
 
 INSERT INTO DndDb.dbo.CharacterBuild (CharacterId, RulesVersion, ClassKey, BackgroundKey, SpeciesKey, BuildJson, UpdateTime)
 VALUES (@id, @rulesVersion, @classKey, @backgroundKey, @speciesKey, @buildJson, @updateTime);
@@ -55,6 +55,9 @@ SELECT @id;";
                 p.Add("@cha", SqlDbType.Int).Value = s.Charisma;
                 p.Add("@gold", SqlDbType.Int).Value = s.Gold;
                 p.Add("@notes", SqlDbType.VarChar).Value = s.Notes ?? "";
+                var spells = r.Spells ?? new();
+                p.Add("@spells", SqlDbType.NVarChar, -1).Value = spells.Count == 0 ? DBNull.Value
+                    : JsonSerializer.Serialize(spells.Select(sp => new { key = sp.Key, prepared = sp.Prepared }));
                 p.Add("@rulesVersion", SqlDbType.VarChar, 20).Value = r.BuildString("rulesVersion");
                 p.Add("@classKey", SqlDbType.VarChar, 100).Value = r.BuildString("classKey");
                 p.Add("@backgroundKey", SqlDbType.VarChar, 100).Value = r.BuildString("backgroundKey");

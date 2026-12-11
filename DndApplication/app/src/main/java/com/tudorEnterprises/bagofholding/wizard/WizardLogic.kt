@@ -2,18 +2,21 @@ package com.tudorEnterprises.bagofholding.wizard
 
 import com.tudorEnterprises.bagofholding.objects.CharacterMath
 
-/** The six steps of the character creation wizard. */
+/** The steps of the character creation wizard. Spells is skipped for characters with no spells ([steps]). */
 enum class WizardStep(val title: String, val label: String) {
     CLASS("Choose a class", "Class"),
     BACKGROUND("Choose a background", "Background"),
     SPECIES("Choose a species", "Species"),
     ABILITIES("Ability scores", "Abilities"),
     DETAILS("Details", "Details"),
+    SPELLS("Choose spells", "Spells"),
     REVIEW("Review", "Review");
 
-    val number get() = ordinal + 1
-    val next get() = entries.getOrNull(ordinal + 1)
-    val previous get() = entries.getOrNull(ordinal - 1)
+    companion object {
+        /** The steps this build goes through: every step, but Spells only for a character with spells at level 1. */
+        fun steps(rules: RulesBook?, build: CharacterBuild): List<WizardStep> =
+            entries.filter { it != SPELLS || (rules != null && CreatorSpells.hasStep(rules, build)) }
+    }
 }
 
 /** A choice still to make (or a clash to fix) before the character can be created, and the step to fix it on. */
@@ -91,6 +94,7 @@ object WizardLogic {
             weaponMasteries = emptyList(),
             classOptions = emptyMap(),
             classEquipment = "",
+            spellChoices = build.spellChoices.filterKeys { it.startsWith("magic-initiate-") },
             extraLanguages = emptyList(),
             expertise = emptyList(),
             languages = build.languages.filter { it !in (cls?.fixedLanguages ?: emptyList()) },
@@ -433,7 +437,11 @@ object WizardLogic {
         }
     }
 
-    fun openChoices(rules: RulesBook, build: CharacterBuild, name: String): List<OpenChoice> {
+    /**
+     * What's still to choose (or to fix) before the character can be created. Spells count only once [spells] has
+     * loaded: without them, spells can be added on the sheet later.
+     */
+    fun openChoices(rules: RulesBook, build: CharacterBuild, name: String, spells: CreatorSpellData? = null): List<OpenChoice> {
         val open = mutableListOf<OpenChoice>()
         val cls = rules.classByKey(build.classKey)
         if (cls == null) {
@@ -493,6 +501,7 @@ object WizardLogic {
         build.expertise.filter { it !in skills }.forEach {
             open += OpenChoice(WizardStep.DETAILS, "Expertise in ${rules.skillName(it)} needs proficiency in it. Choose another skill.")
         }
+        open += CreatorSpells.open(rules, build, spells)
         return open.sortedBy { it.step.ordinal }
     }
 

@@ -230,6 +230,11 @@ Run in Prepared encounters (campaign → Encounters) and again in Start combat /
 | SPEL-11 | [GM] End the short rest. A Warlock in the party. | The Spend Hit Dice card goes away; the Warlock's Pact Magic slots are back. |
 | SPEL-12 | [GM] Rest → Long rest. | Full HP, every spell slot and every spent Hit Die back. |
 | SPEL-13 | [Player] Spend a slot on the live session screen. [GM] Look at that player. | The GM sees e.g. "Level 1: 3 of 4 left". |
+| SPEL-14 | [Player] Create a High Elf Wizard with the Sage background. | After Details, a "Choose spells" step: Prestidigitation under "You already know"; Wizard cantrips (3), a spellbook of 6 level 1 spells, "Prepared today" (4 of the spellbook), Magic Initiate cantrips (2) and a level 1 spell. "Read" opens a spell's rules. |
+| SPEL-15 | Leave a spell group short and go to Review. | "Still to choose" names the group; it opens the Spells step. Create stays off until it's done. |
+| SPEL-16 | Finish and create. Open the Spells tab. | Every spell is there; the spellbook spells not prepared show "In book". |
+| SPEL-17 | Create a Fighter (Soldier, Human). | No Spells step (one step fewer). A Tiefling Fighter gets the step, showing only "You already know". |
+| SPEL-18 | Change the class from Wizard to Cleric after choosing spells. | The Wizard picks are gone; Magic Initiate picks stay. Thaumaturge (Divine Order) gives a 4th cantrip. |
 
 ## When you add a feature
 

@@ -216,6 +216,24 @@ namespace DndServer.Controllers
                 }
             }
 
+            var spellKeys = (request.Spells ?? new()).Select(sp => sp.Key).ToList();
+            string? unknownSpell;
+            try
+            {
+                unknownSpell = spellKeys.Count == 0 ? null : characterSheetSql.FirstUnknownSpell(spellKeys);
+            }
+            catch (Exception ex)
+            {
+                DbSettings.LogFailure(ex);
+                response.Message = "Couldn't create the character";
+                return StatusCode(StatusCodes.Status500InternalServerError, response);
+            }
+            if (unknownSpell != null)
+            {
+                response.Message = $"\"{unknownSpell}\" isn't a spell in the rules. Update the app and try again.";
+                return BadRequest(response);
+            }
+
             var characterId = characterBuildSql.CreateCharacter(request);
             if (characterId == 0)
             {

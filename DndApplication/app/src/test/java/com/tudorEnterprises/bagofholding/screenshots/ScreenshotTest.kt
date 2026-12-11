@@ -1,6 +1,12 @@
 package com.tudorEnterprises.bagofholding.screenshots
 
 import androidx.compose.foundation.layout.padding
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.background
 import com.tudorEnterprises.bagofholding.dataModels.responses.GetCharacterSheetResponse
 import com.tudorEnterprises.bagofholding.ui.screens.LevelUpChoices
 import com.tudorEnterprises.bagofholding.ui.screens.LevelUpStep
@@ -461,5 +467,59 @@ class ScreenshotTest {
         compose.waitUntil(5000) { compose.onAllNodes(hasText("Potion of Healing")).fetchSemanticsNodes().isNotEmpty() }
         compose.onAllNodesWithText("Potion of Healing")[0].performClick()
         compose.waitUntil(5000) { compose.onAllNodes(hasText("Filled in from", substring = true)).fetchSemanticsNodes().isNotEmpty() }
+    }
+
+    /** The character creator's Spells step (#275): a High Elf Wizard (Sage), with real SRD Wizard spells. */
+    private fun creatorSpells(name: String, picks: Map<String, List<String>>, before: () -> Unit = {}) {
+        val gson = com.google.gson.Gson()
+        val rulesText = javaClass.classLoader!!.getResource("srd-5.2.1-rules.json")!!.readText()
+        val rulesResponse = gson.fromJson(rulesText, com.tudorEnterprises.bagofholding.wizard.GetRulesResponse::class.java)
+        val rules = com.tudorEnterprises.bagofholding.wizard.RulesBook.fromEntries(rulesResponse.rulesVersion!!, rulesResponse.revision!!, rulesResponse.entries!!)
+        val spellsText = javaClass.getResource("/screenshots/srd-wizard-level1-spells.json")!!.readText()
+        val entries = gson.fromJson(spellsText, com.tudorEnterprises.bagofholding.wizard.GetRulesResponse::class.java).entries!!
+        val data = com.tudorEnterprises.bagofholding.wizard.CreatorSpellData(
+            com.tudorEnterprises.bagofholding.objects.SrdSpells.parse(entries.filter { it.kind == "spell" }),
+            com.tudorEnterprises.bagofholding.wizard.CreatorSpells.parseClassLevels(entries.filter { it.kind == "class-level" }),
+        )
+        val W = com.tudorEnterprises.bagofholding.wizard.WizardLogic
+        var b = W.selectClass(com.tudorEnterprises.bagofholding.wizard.CharacterBuild(), rules, "wizard")
+        b = W.selectBackground(b, rules, "sage")
+        b = W.selectSpecies(b, rules, "elf")
+        b = W.setSpeciesChoice(b, rules.speciesByKey("elf")!!.choices.first { it.key == "lineage" }, listOf("high-elf"))
+        val start = b.copy(spellChoices = picks)
+        screen(name, "Prestidigitation", before = before) {
+            com.tudorEnterprises.bagofholding.ui.theme.DndApplicationTheme {
+                var build by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(start) }
+                androidx.compose.foundation.layout.Column(
+                    androidx.compose.ui.Modifier.fillMaxSize().background(com.tudorEnterprises.bagofholding.ui.theme.AppColors.Background)
+                        .verticalScroll(androidx.compose.foundation.rememberScrollState()).padding(16.dp)
+                ) {
+                    com.tudorEnterprises.bagofholding.ui.screens.wizard.SpellsStep(rules, build, data, true) { build = it }
+                }
+            }
+        }
+    }
+
+    @Test
+    fun creatorSpellsTop() = creatorSpells("creator-spells", mapOf("class-cantrips" to listOf("fire-bolt", "mage-hand")))
+
+    /** Further down: the spellbook chosen, and which of its spells are prepared. */
+    @Test
+    fun creatorSpellsPrepared() = creatorSpells(
+        "creator-spells-prepared",
+        mapOf(
+            "class-cantrips" to listOf("fire-bolt", "mage-hand", "light"),
+            "class-spells" to listOf("magic-missile", "shield", "sleep", "mage-armor", "detect-magic", "find-familiar"),
+            "wizard-prepared" to listOf("magic-missile", "shield"),
+        ),
+    ) {
+        compose.onNode(hasScrollAction()).performScrollToNode(hasText("PREPARED TODAY"))
+    }
+
+    /** Reading a spell from the Spells step. */
+    @Test
+    fun creatorSpellsRead() = creatorSpells("creator-spells-read", emptyMap()) {
+        compose.onAllNodesWithText("Read")[1].performClick()
+        compose.waitUntil(5000) { compose.onAllNodes(hasText("Rules text from", substring = true)).fetchSemanticsNodes().isNotEmpty() }
     }
 }
