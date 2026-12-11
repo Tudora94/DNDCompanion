@@ -67,6 +67,7 @@ class GmHttp(val context: Context) {
                 userId, m.id, m.name.trim(), m.shownName?.trim()?.ifEmpty { null }, m.hp, m.hpDice?.trim()?.ifEmpty { null }, m.armorClass,
                 m.initiativeBonus, m.cr?.trim()?.ifEmpty { null }, m.abilities.orEmpty(),
                 m.attacks.orEmpty().filter { it.name.isNotBlank() }.map { MonsterAttack(it.name.trim(), it.toHit, it.damage.orEmpty().trim()) },
+                srdKey = m.srdKey,
             )
         )
     }

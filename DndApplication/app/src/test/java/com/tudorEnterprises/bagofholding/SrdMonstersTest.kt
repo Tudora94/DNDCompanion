@@ -66,11 +66,37 @@ class SrdMonstersTest {
     }
 
     @Test
-    fun anSrdMonsterYouHaveACopyOfIsListedOnlyAsYours() {
-        val mine = listOf(Monster(id = 7, name = "goblin warrior"))
+    fun yourCopyOfAnSrdMonsterIsStillSrd() {
+        val mine = listOf(Monster(id = 1, name = "Bog Goblin"), Monster(id = 7, name = "Goblin Warrior", srdKey = "goblin-warrior"))
         val r = SrdMonsters.search(mine, srdList, "goblin", mineOnly = false)
-        assertEquals(listOf(7), r.mine.map { it.id })
+        assertEquals(listOf(1), r.mine.map { it.id })
+        // The copy is listed on the SRD side, in place of the SRD entry it came from.
+        assertEquals(listOf(7), r.srdCopies.map { it.id })
         assertEquals(listOf("Goblin Boss", "Hobgoblin Warrior"), r.srd.map { it.name })
+        // Mine only shows only the monsters you made, not your SRD copies (#266).
+        val only = SrdMonsters.search(mine, srdList, "goblin", mineOnly = true)
+        assertEquals(listOf(1), only.mine.map { it.id })
+        assertTrue(only.srdCopies.isEmpty() && only.srd.isEmpty())
+        val all = SrdMonsters.search(mine, srdList, "", mineOnly = true)
+        assertEquals(listOf(1), all.mine.map { it.id })
+    }
+
+    @Test
+    fun aMonsterYouMadeWithAnSrdNameDoesntHideTheSrdOne() {
+        val mine = listOf(Monster(id = 3, name = "Goblin Warrior"))
+        val r = SrdMonsters.search(mine, srdList, "goblin warrior", mineOnly = false)
+        assertEquals(listOf(3), r.mine.map { it.id })
+        assertEquals(listOf("goblin-warrior", "hobgoblin-warrior"), r.srd.map { it.key })
+    }
+
+    @Test
+    fun copiesAndSrdMatchesShareTheLimit() {
+        val copies = (1..4).map { Monster(id = it, name = "Rat copy $it", srdKey = "rat-copy-$it") }
+        val many = (1..40).map { srd("rat-$it", "Rat $it") }
+        val r = SrdMonsters.search(copies, many, "rat", mineOnly = false)
+        assertEquals(4, r.srdCopies.size)
+        assertEquals(SrdMonsters.SRD_LIMIT - 4, r.srd.size)
+        assertTrue(r.moreSrd)
     }
 
     @Test
@@ -88,6 +114,7 @@ class SrdMonstersTest {
         val m = SrdMonsters.toLibraryMonster(srdList[0])
         assertEquals("Goblin Warrior", m.name)
         assertEquals(0, m.id)
+        assertEquals("goblin-warrior", m.srdKey)
         assertEquals(10, m.hp)
         assertEquals("3d6", m.hpDice)
         assertEquals(15, m.armorClass)

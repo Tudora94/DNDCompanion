@@ -126,6 +126,21 @@ wight = r["id"]
 m = next(x for x in monsters() if x["id"] == wight)
 check("a monster keeps its stats and attacks in order", m["hp"] == 45 and m["hpDice"] == "6d8 + 18" and m["cr"] == "3"
       and [x["name"] for x in m["attacks"]] == ["Life drain", "Longsword"] and m["attacks"][0]["toHit"] == 4, str(m))
+check("a monster you made isn't marked as an SRD copy", m["srdKey"] is None, str(m))
+
+# SRD copies (#266): marked with the SRD monster they came from, which stays through edits
+s, r = mon(Name="Goblin Warrior", Hp=10, ArmorClass=15, InitiativeBonus=2, SrdKey="goblin-warrior")
+check("an SRD monster can be copied into the library", r["success"], str(r))
+gob = r["id"]
+check("the copy is marked with its SRD monster", next(x for x in monsters() if x["id"] == gob)["srdKey"] == "goblin-warrior")
+mon(Id=gob, Name="Goblin Warrior", Hp=12, ArmorClass=15, InitiativeBonus=2)
+g = next(x for x in monsters() if x["id"] == gob)
+check("editing a copy keeps it marked as SRD", g["srdKey"] == "goblin-warrior" and g["hp"] == 12, str(g))
+s, r = mon(Name="Nothing", Hp=5, SrdKey="no-such-monster")
+check("a copy of an SRD monster that doesn't exist is refused", r["success"] is False)
+s, r = mon(Name="Odd", Hp=5, SrdKey="Bad Key!")
+check("a malformed SRD key is refused", s == 400)
+call("DELETE", f"/api/Gm/DeleteMonster/{dm_id}/{gob}", dm)
 check("other GMs don't see your monsters", monsters(o, o_id) == [])
 s, r = mon(o, o_id, Id=wight, Name="Stolen", Hp=5)
 check("another GM can't edit your monster", r["success"] is False)

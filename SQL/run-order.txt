@@ -31,4 +31,5 @@ AddItemMagicBonus.sql
 AddGmToolsPrep.sql
 AddStartingEquipmentGiven.sql
 AddNpcAndEncounterLibraryLinks.sql
+AddMonsterSrdKey.sql
 AddSpellSlotsAndShortRest.sql
