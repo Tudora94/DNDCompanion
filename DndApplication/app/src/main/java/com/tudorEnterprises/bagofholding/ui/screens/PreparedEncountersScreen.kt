@@ -292,52 +292,47 @@ internal fun PreparedEncounterDialog(
                 }
             }
         }
-        item {
-            // Done choosing is a gold button so it reads as one (#218); it's repeated after the lists below.
-            if (choosing) PrimaryButton("Done choosing", onClick = { choosing = false })
-            else TextButton(onClick = { choosing = true }) { Text(if (inCampaign) "+ Find NPCs and monsters" else "+ Find monsters", color = AppColors.Gold) }
+        if (!choosing) item {
+            TextButton(onClick = { choosing = true }) { Text(if (inCampaign) "+ Find NPCs and monsters" else "+ Find monsters", color = AppColors.Gold) }
         }
         if (choosing) {
             val q = query.trim()
             item { MonsterSearchBar(query, { query = it }, mineOnly, { mineOnly = it }, label = if (inCampaign) "Search NPCs and monsters" else "Search monsters") }
             val npcMatches = if (inCampaign) LiveSessionLogic.searchNpcs(npcs, q) else emptyList()
-            if (inCampaign) item { SectionHeader("Your NPCs") }
-            if (inCampaign && npcs.isEmpty()) item { MutedText("No NPCs in this campaign yet. Add them in GM tools.") }
-            else if (inCampaign && npcMatches.isEmpty()) item { MutedText("No NPC matches \"$q\".") }
-            if (inCampaign) items(npcMatches, key = { "npc" + it.id }) { n ->
+            val found = SrdMonsters.search((monsters + copied).distinctBy { it.id }, srdMonsters, q, mineOnly)
+            // One list: NPCs, then your monsters, then the SRD's, each on its own card (#134).
+            val choices = npcMatches.map { n ->
                 val added = picked.any { it.npcId == n.id }
-                PickRow(n.name, n.statLine(), if (added) "Added" else "Add", enabled = !added) {
+                MonsterChoice("npc" + n.id, n.name, n.statLine(), "NPC", if (added) "Added" else "Add", enabled = !added) {
                     picked = LiveSessionLogic.addPicked(picked, NewMonster(n.name, n.currentHp, n.armorClass, n.initiativeBonus, 1, npcId = n.id))
                 }
-            }
-            val found = SrdMonsters.search((monsters + copied).distinctBy { it.id }, srdMonsters, q, mineOnly)
-            item { SectionHeader("Your monsters") }
-            if (monsters.isEmpty() && copied.isEmpty()) item { MutedText("Your monster library is empty. Search the SRD above, add monsters in GM tools, or save a custom one below for reuse.") }
-            else if (found.mine.isEmpty()) item { MutedText("None of yours match \"$q\".") }
-            items(found.mine, key = { "mon" + it.id }) { m ->
-                PickRow(m.name, m.statLine(), "Add") {
+            } + found.mine.map { m ->
+                MonsterChoice("mon" + m.id, m.name, m.statLine(), "Yours") {
                     picked = LiveSessionLogic.addPicked(picked, NewMonster(m.name, m.hp, m.armorClass, m.initiativeBonus, 1, shownName = m.shownName, monsterId = m.id))
                 }
-            }
-            if (found.srd.isNotEmpty()) item { SectionHeader("SRD monsters") }
-            items(found.srd, key = { "srd" + it.key }) { m ->
-                SrdMonsterRow(m, copying = copying == m.key) {
-                    if (copying != null) return@SrdMonsterRow
-                    copying = m.key
-                    scope.launch {
-                        val (saved, failed) = copySrdMonster(context, m)
-                        copying = null
-                        if (saved == null) error = failed
-                        else {
-                            copied = copied + saved
-                            picked = LiveSessionLogic.addPicked(picked, NewMonster(saved.name, saved.hp, saved.armorClass, saved.initiativeBonus, 1, monsterId = saved.id))
+            } + found.srd.map { m ->
+                MonsterChoice("srd" + m.key, m.name, m.line.ifBlank { "Monster" }, "SRD", if (copying == m.key) "Adding…" else "Add", enabled = copying == null) {
+                    if (copying == null) {
+                        copying = m.key
+                        scope.launch {
+                            val (saved, failed) = copySrdMonster(context, m)
+                            copying = null
+                            if (saved == null) error = failed
+                            else {
+                                copied = copied + saved
+                                picked = LiveSessionLogic.addPicked(picked, NewMonster(saved.name, saved.hp, saved.armorClass, saved.initiativeBonus, 1, monsterId = saved.id))
+                            }
                         }
                     }
                 }
             }
-            if (!mineOnly && q.isNotEmpty() && found.srd.isEmpty() && srdMonsters.isNotEmpty()) item { MutedText("No SRD monster matches \"$q\".") }
-            srdSearchNote(q, mineOnly, found.srd.size, found.moreSrd, srdMonsters.isNotEmpty())?.let { item { MutedText(it) } }
-            // Also at the end, so finishing doesn't mean scrolling back up the sheet (#218).
+            val empty = when {
+                q.isNotEmpty() -> "Nothing matches \"$q\". Use Custom monsters below to make one."
+                inCampaign -> "No NPCs or saved monsters yet. Type a name to search the SRD, or make a custom monster below."
+                else -> "Your monster library is empty. Type a name to search the SRD, or make a custom monster below."
+            }
+            item { MonsterChoiceList(choices, empty, srdSearchNote(q, mineOnly, found.srd.size, found.moreSrd, srdMonsters.isNotEmpty())) }
+            // Done choosing is a gold button so it reads as one (#218), after the list.
             item { PrimaryButton("Done choosing", onClick = { choosing = false }) }
         }
         item { SectionHeader("Custom monsters") }
@@ -376,17 +371,6 @@ private fun pickedDetail(m: NewMonster, npcs: List<Npc>): String {
         npc != null -> "NPC · comes in on HP ${npc.currentHp} of ${npc.maxHp}"
         m.npcId != null -> "NPC · HP ${m.hp}"
         else -> "From your monsters · AC ${m.armorClass} · HP ${m.hp}" + (m.shownName?.takeIf { it.isNotBlank() }?.let { " · seen as $it" } ?: "")
-    }
-}
-
-@Composable
-private fun PickRow(title: String, detail: String, action: String, enabled: Boolean = true, onClick: () -> Unit) {
-    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-        Column(Modifier.weight(1f)) {
-            BodyText(title)
-            MutedText(detail)
-        }
-        TextButton(onClick = onClick, enabled = enabled) { Text(action, color = if (enabled) AppColors.Gold else AppColors.Muted) }
     }
 }
 
