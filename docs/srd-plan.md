@@ -22,6 +22,9 @@ Decisions: #133 (settled Dec 2026, see below). Build issues: #134 (import and mo
 The four questions in #133 are settled (Sheldon and Alex, Dec 2026); this is what we're building.
 
 1. **2024 rules** (SRD 5.2.1), since that's what new players buy. A 2014 rules option isn't planned; reopen #133 if groups ask for it.
+   Sheldon (Dec 2026, #135): a 2014 option may come later, so code that applies a rule the two versions differ on is marked `RULES VERSION` in a comment. The list so far:
+   - **Long rest Hit Dice:** 2024 gives back every spent Hit Die, 2014 half (at least one). See `SessionSql.LongRest` and `SheetLogic.longRest`.
+   - **Characters already carry their version:** `CharacterBuild.RulesVersion`, and the rules data is keyed by `RulesVersion`, so per-character rules have somewhere to come from. Characters made without the creator have no version and would need a default.
 2. **Import into our SQL Server** with a one-off script from the 5e-bits JSON, not live calls to dnd5eapi.co. That's a free community service we don't control, and live calls wouldn't work offline at the table. The app caches what it uses: a character's spells and class table, a prepared encounter's monsters.
 3. **Homebrew alongside the SRD** in the same tables, with a `Source` column (`SRD 5.2.1` or `Homebrew`). The DM's custom monsters and items, and players' non-SRD spells, appear in the same searches.
 4. **Single-class characters first** (link the sheet to an SRD class, keeping free text as a fallback). Multiclass spell slots follow their own rules; add them later.

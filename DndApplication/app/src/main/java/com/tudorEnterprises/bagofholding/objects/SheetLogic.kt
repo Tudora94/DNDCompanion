@@ -141,7 +141,11 @@ object SheetLogic {
     fun shortRestGain(sheet: CharacterSheet, dice: Int, rolled: Int): Int =
         shortRest(sheet, dice, rolled).currentHp - sheet.currentHp
 
-    /** A long rest: full HP, temporary HP gone, and every spent Hit Die and spell slot back. */
+    /**
+     * A long rest: full HP, temporary HP gone, and every spent Hit Die and spell slot back (SRD 5.2.1).
+     * RULES VERSION: the 2014 rules give back only half the Hit Dice (at least one). If a 2014 option is added, this
+     * and SessionSql.LongRest on the server must follow the character's rules version (docs/decisions.md).
+     */
     fun longRest(sheet: CharacterSheet): CharacterSheet =
         sheet.copy(currentHp = sheet.maxHp, tempHp = 0, hitDiceSpent = 0, spellSlotsUsed = NO_SLOTS_USED)
 

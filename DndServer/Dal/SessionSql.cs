@@ -497,6 +497,8 @@ WHERE A.SessionId = @s AND S.Status = 1", conn, tx))
                     EnsureSheet(conn, tx, id);
                     ResetDeathSaves(conn, tx, req.SessionId, id);
                     // Full HP, temporary HP gone, every spent Hit Die back (SRD 5.2.1) and every spell slot back (#135).
+                    // RULES VERSION: the 2014 rules give back only half the Hit Dice (at least one). If a 2014 option is
+                    // added, decide this per character from its rules version (docs/decisions.md), as SheetLogic.longRest must.
                     using var cmd = new SqlCommand(@"UPDATE DndDb.dbo.CharacterSheet SET CurrentHp = CASE WHEN MaxHp > 0 THEN MaxHp ELSE CurrentHp END,
     TempHp = CASE WHEN MaxHp > 0 THEN 0 ELSE TempHp END, HitDiceSpent = 0, SpellSlotsUsed = NULL, UpdateTime = @t WHERE CharacterId = @c;
 UPDATE DndDb.dbo.PlayerCharacterName SET UpdateTime = @t WHERE Id = @c;", conn, tx);
