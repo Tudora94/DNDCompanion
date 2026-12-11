@@ -1,5 +1,6 @@
 package com.tudorEnterprises.bagofholding.ui.screens
 
+import com.tudorEnterprises.bagofholding.ui.components.ConditionRulesLink
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -90,6 +91,7 @@ internal fun ConditionPicker(conditions: List<String>?, rounds: Map<String, Int>
             Stepper(LiveSessionLogic.roundsLabel(length), onMinus = { length = (length - 1).coerceAtLeast(0) }, onPlus = { length = (length + 1).coerceAtMost(100) }, minusEnabled = length > 0)
         }
         MutedText("Players see their conditions on their sheet straight away.")
+        ConditionRulesLink()
     }
 }
 

@@ -1,5 +1,6 @@
 package com.tudorEnterprises.bagofholding.ui.screens
 
+import com.tudorEnterprises.bagofholding.ui.components.ConditionTags
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -82,12 +83,10 @@ internal fun LivePill(modifier: Modifier = Modifier) {
     }
 }
 
-/** Conditions in the warning colour, e.g. "Poisoned · Prone". Nothing when there are none. */
+/** Conditions as tags in the warning colour; tapping one opens its rules text (#137). Nothing when there are none. */
 @Composable
 internal fun ConditionsLine(conditions: List<String>?) {
-    if (!conditions.isNullOrEmpty()) {
-        Text(conditions.joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = AppColors.Warning)
-    }
+    ConditionTags(conditions, Modifier.padding(top = 2.dp))
 }
 
 /** A party member at the table: name, class and level, HP bar, HP and AC, conditions. */

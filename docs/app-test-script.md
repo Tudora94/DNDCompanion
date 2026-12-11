@@ -199,6 +199,20 @@ Run in Prepared encounters (campaign → Encounters) and again in Start combat /
 | RCAP-02 | Open a previous session from the campaign page. | Shows fights, loot handed out and the recap; "Your private notes" only for the GM. |
 | RCAP-03 | A session with no recap. | "No recap was saved for this session." with "Write a recap". |
 
+## 14. Rules reference: conditions and SRD items (REF)
+
+| ID | Steps | Expected |
+|---|---|---|
+| REF-01 | [Player] In a live session, tap another party member's condition tag (e.g. Poisoned). | A sheet shows that condition's SRD rules text, with "Rules text from the SRD 5.2.1 (CC-BY-4.0)." |
+| REF-02 | Tap a condition that isn't in the SRD (e.g. Blessed). | "Blessed isn't one of the SRD's conditions …". |
+| REF-03 | "What do conditions do?" under the player's own conditions, the GM's condition picker, and Edit character. | Every standard condition with its rules text. Turning conditions on and off still works as before. |
+| REF-04 | [GM] Select a party member on the table, and a combatant in a fight with a condition; [Player] Combat tab in that fight. | Their conditions show as tags (with rounds left in a fight); tapping one opens its rules. |
+| REF-05 | Tap the condition pill at the top of a character sheet. | The rules of each condition the character has. |
+| REF-06 | Turn the phone's internet off after REF-01 has worked once, then repeat it. | The rules text still shows (it's kept on the phone). On a fresh install with no internet: "Couldn't load the rules text …". |
+| REF-07 | [GM] New item (campaign inventory or GM tools → Items), type "potion of" in "Start from the SRD", pick Potion of Healing. | "Filled in from Potion of Healing (SRD 5.2.1)": Consumable, heals 2d4+2, rules text filled in. Change a field and create; the item saves with your change. |
+| REF-08 | Start from Longsword, Chain Mail, Wand of Magic Missiles and Weapon +1. | Damage and properties; AC 16; 7 charges recharging at dawn, Uncommon; magic bonus +1. |
+| REF-09 | Edit an existing item. | No "Start from the SRD" field (it's only for new items). |
+
 ## When you add a feature
 
 Add or change checks in the same PR as the feature:
@@ -236,4 +250,5 @@ Date:    yyyy-mm-dd   Tester: ...
 | LIVE  |  |  |
 | CMBT  |  |  |
 | RCAP  |  |  |
+| REF   |  |  |
 ```

@@ -1,5 +1,7 @@
 package com.tudorEnterprises.bagofholding.ui.screens
 
+import com.tudorEnterprises.bagofholding.ui.components.ConditionRulesSheet
+import com.tudorEnterprises.bagofholding.ui.components.ConditionRulesLink
 import com.tudorEnterprises.bagofholding.objects.DiceLogic
 import com.tudorEnterprises.bagofholding.ui.components.RollModeRow
 import com.tudorEnterprises.bagofholding.ui.components.CanvasIcons
@@ -176,10 +178,14 @@ private fun SheetHero(sheet: CharacterSheet, characterName: String, canEdit: Boo
             HeroButton("Back", onBack) { Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, null, tint = AppColors.Text, modifier = Modifier.size(26.dp)) }
             Spacer(Modifier.weight(1f))
             SheetLogic.conditionPill(sheet.conditions)?.let {
+                var rulesOpen by remember { mutableStateOf(false) }
                 Text(
                     it, color = AppColors.InfoText, fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier.clip(CircleShape).background(AppColors.Info).padding(horizontal = 12.dp, vertical = 6.dp),
+                    modifier = Modifier.clip(CircleShape).background(AppColors.Info)
+                        .clickable(role = Role.Button, onClickLabel = "Read the rules") { rulesOpen = true }
+                        .padding(horizontal = 12.dp, vertical = 6.dp),
                 )
+                if (rulesOpen) ConditionRulesSheet(sheet.conditions.orEmpty(), onDismiss = { rulesOpen = false })
             }
             if (canEdit) {
                 Spacer(Modifier.width(8.dp))
@@ -508,6 +514,7 @@ internal fun EditCharacterSheet(
                 AppChip(c, selected = c in selected, onClick = { d = d.copy(conditions = if (c in selected) selected - c else selected + c) })
             }
         }
+        ConditionRulesLink()
 
         Text("NOTES", style = LabelStyle)
         OutlinedTextField(

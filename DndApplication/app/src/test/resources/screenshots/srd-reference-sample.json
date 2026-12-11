@@ -1,0 +1,479 @@
+{
+ "success": true,
+ "rulesVersion": "srd-5.2.1",
+ "revision": "test",
+ "entries": [
+  {
+   "kind": "condition",
+   "key": "blinded",
+   "name": "Blinded",
+   "source": "SRD 5.2.1",
+   "sortOrder": 0,
+   "data": {
+    "description": "While you have the Blinded condition, you experience the following effects.\n**Can't See.** You can't see and automatically fail any ability check that requires sight.\n**Attacks Affected.** Attack rolls against you have Advantage, and your attack rolls have Disadvantage."
+   }
+  },
+  {
+   "kind": "condition",
+   "key": "charmed",
+   "name": "Charmed",
+   "source": "SRD 5.2.1",
+   "sortOrder": 1,
+   "data": {
+    "description": "While you have the Charmed condition, you experience the following effects.\n**Can't Harm the Charmer.** You can't attack the charmer or target the charmer with damaging abilities or magical effects.\n**Social Advantage.** The charmer has Advantage on ability checks to interact socially with you."
+   }
+  },
+  {
+   "kind": "condition",
+   "key": "deafened",
+   "name": "Deafened",
+   "source": "SRD 5.2.1",
+   "sortOrder": 2,
+   "data": {
+    "description": "While you have the Deafened condition, you experience the following effect.\n**Can't Hear.** You can't hear and automatically fail any ability check that requires hearing."
+   }
+  },
+  {
+   "kind": "condition",
+   "key": "exhaustion",
+   "name": "Exhaustion",
+   "source": "SRD 5.2.1",
+   "sortOrder": 3,
+   "data": {
+    "description": "While you have the Exhaustion condition, you experience the following effects.\n**Exhaustion Levels.** This condition is cumulative. Each time you receive it, you gain 1 Exhaustion level. You die if your Exhaustion level is 6.\n**D20 Tests Affected.** When you make a D20 Test, the roll is reduced by 2 times your Exhaustion level.\n**Speed Reduced.** Your Speed is reduced by a number of feet equal to 5 times your Exhaustion level.\n**Removing Exhaustion Levels.** Finishing a Long Rest removes 1 of your Exhaustion levels. When your Exhaustion level reaches 0, the condition ends."
+   }
+  },
+  {
+   "kind": "condition",
+   "key": "frightened",
+   "name": "Frightened",
+   "source": "SRD 5.2.1",
+   "sortOrder": 4,
+   "data": {
+    "description": "While you have the Frightened condition, you experience the following effects.\n**Ability Checks and Attacks Affected.** You have Disadvantage on ability checks and attack rolls while the source of fear is within line of sight.\n**Can't Approach.** You can't willingly move closer to the source of your fear."
+   }
+  },
+  {
+   "kind": "condition",
+   "key": "grappled",
+   "name": "Grappled",
+   "source": "SRD 5.2.1",
+   "sortOrder": 5,
+   "data": {
+    "description": "While you have the Grappled condition, you experience the following effects.\n**Speed 0.** Your Speed is 0 and can't increase.\n**Attacks Affected.** You have Disadvantage on attack rolls against any target other than the grappler.\n**Movable.** The grappler can drag or carry you when it moves, but every foot of movement costs it 1 extra foot unless you are Tiny or two or more sizes smaller."
+   }
+  },
+  {
+   "kind": "condition",
+   "key": "incapacitated",
+   "name": "Incapacitated",
+   "source": "SRD 5.2.1",
+   "sortOrder": 6,
+   "data": {
+    "description": "While you have the Incapacitated condition, you experience the following effects.\n**Inactive.** You can't take any action, Bonus Action, or Reaction.\n**No Concentration.** Your Concentration is broken.\n**Speechless.** You can't speak.\n**Surprised.** If you're Incapacitated when you roll Initiative, you have Disadvantage on the roll."
+   }
+  },
+  {
+   "kind": "condition",
+   "key": "invisible",
+   "name": "Invisible",
+   "source": "SRD 5.2.1",
+   "sortOrder": 7,
+   "data": {
+    "description": "While you have the Invisible condition, you experience the following effects.\n**Surprise.** If you're Invisible when you roll Initiative, you have Advantage on the roll.\n**Concealed.** You aren't affected by any effect that requires its target to be seen unless the effect's creator can somehow see you. Any equipment you are wearing or carrying is also concealed.\n**Attacks Affected.** Attack rolls against you have Disadvantage, and your attack rolls have Advantage. If a creature can somehow see you, you don't gain this benefit against that creature."
+   }
+  },
+  {
+   "kind": "condition",
+   "key": "paralyzed",
+   "name": "Paralyzed",
+   "source": "SRD 5.2.1",
+   "sortOrder": 8,
+   "data": {
+    "description": "While you have the Paralyzed condition, you experience the following effects.\n**Incapacitated.** You have the Incapacitated condition.\n**Speed 0.** Your Speed is 0 and can't increase.\n**Saving Throws Affected.** You automatically fail Strength and Dexterity saving throws.\n**Attacks Affected.** Attack rolls against you have Advantage.\n**Automatic Critical Hits.** Any attack roll that hits you is a Critical Hit if the attacker is within 5 feet of you."
+   }
+  },
+  {
+   "kind": "condition",
+   "key": "petrified",
+   "name": "Petrified",
+   "source": "SRD 5.2.1",
+   "sortOrder": 9,
+   "data": {
+    "description": "While you have the Petrified condition, you experience the following effects.\n**Turned to Inanimate Substance.** You are transformed, along with any nonmagical objects you are wearing and carrying, into a solid inanimate substance (usually stone). Your weight increases by a factor of ten, and you cease aging.\n**Incapacitated.** You have the Incapacitated condition.\n**Speed 0.** Your Speed is 0 and can't increase.\n**Attacks Affected.** Attack rolls against you have Advantage.\n**Saving Throws Affected.** You automatically fail Strength and Dexterity saving throws.\n**Resist Damage.** You have Resistance to all damage.\n**Poison Immunity.** You have Immunity to the Poisoned condition.\n**Saving Throws Affected.** You automatically fail Strength and Dexterity saving throws.\n**Resist Damage.** You have Resistance to all damage.\n**Poison Immunity.** You have Immunity to the Poisoned condition."
+   }
+  },
+  {
+   "kind": "condition",
+   "key": "poisoned",
+   "name": "Poisoned",
+   "source": "SRD 5.2.1",
+   "sortOrder": 10,
+   "data": {
+    "description": "While you have the Poisoned condition, you experience the following effect.\n**Ability Checks and Attacks Affected.** You have Disadvantage on attack rolls and ability checks."
+   }
+  },
+  {
+   "kind": "condition",
+   "key": "prone",
+   "name": "Prone",
+   "source": "SRD 5.2.1",
+   "sortOrder": 11,
+   "data": {
+    "description": "While you have the Prone condition, you experience the following effects.\n**Restricted Movement.** Your only movement options are to crawl or to spend an amount of movement equal to half your Speed (round down) to right yourself and thereby end the condition. If your Speed is 0, you can't right yourself.\n**Attacks Affected.** You have Disadvantage on attack rolls. An attack roll against you has Advantage if the attacker is within 5 feet of you. Otherwise, that attack roll has Disadvantage."
+   }
+  },
+  {
+   "kind": "condition",
+   "key": "restrained",
+   "name": "Restrained",
+   "source": "SRD 5.2.1",
+   "sortOrder": 12,
+   "data": {
+    "description": "While you have the Restrained condition, you experience the following effects.\n**Speed 0.** Your Speed is 0 and can't increase.\n**Attacks Affected.** Attack rolls against you have Advantage, and your attack rolls have Disadvantage.\n**Saving Throws Affected.** You have Disadvantage on Dexterity saving throws."
+   }
+  },
+  {
+   "kind": "condition",
+   "key": "stunned",
+   "name": "Stunned",
+   "source": "SRD 5.2.1",
+   "sortOrder": 13,
+   "data": {
+    "description": "While you have the Stunned condition, you experience the following effects.\n**Incapacitated.** You have the Incapacitated condition.\n**Saving Throws Affected.** You automatically fail Strength and Dexterity saving throws.\n**Attacks Affected.** Attack rolls against you have Advantage."
+   }
+  },
+  {
+   "kind": "condition",
+   "key": "unconscious",
+   "name": "Unconscious",
+   "source": "SRD 5.2.1",
+   "sortOrder": 14,
+   "data": {
+    "description": "While you have the Unconscious condition, you experience the following effects.\n**Inert.** You have the Incapacitated and Prone conditions, and you drop whatever you're holding.\n**When this condition ends, you remain Prone.\n**Speed 0.** Your Speed is 0 and can't increase.\n**Attacks Affected.** Attack rolls against you have Advantage.\n**Saving Throws Affected.** You automatically fail Strength and Dexterity saving throws.\n**Automatic Critical Hits.** Any attack roll that hits you is a Critical Hit if the attacker is within 5 feet of you.\n**Unaware.** You're unaware of your surroundings."
+   }
+  },
+  {
+   "kind": "equipment",
+   "key": "arrows",
+   "name": "Arrows",
+   "source": "SRD 5.2.1",
+   "sortOrder": 5,
+   "data": {
+    "categories": [
+     "Ammunition"
+    ],
+    "cost": "1 gp",
+    "weight": 1,
+    "quantity": 20,
+    "line": "Ammunition · 1 gp"
+   }
+  },
+  {
+   "kind": "equipment",
+   "key": "backpack",
+   "name": "Backpack",
+   "source": "SRD 5.2.1",
+   "sortOrder": 6,
+   "data": {
+    "categories": [
+     "Adventuring Gear"
+    ],
+    "cost": "2 gp",
+    "weight": 5,
+    "description": "A Backpack holds up to 30 pounds within 1 cubic foot. It can also serve as a saddlebag.",
+    "line": "Adventuring Gear · 2 gp"
+   }
+  },
+  {
+   "kind": "equipment",
+   "key": "chain-mail",
+   "name": "Chain Mail",
+   "source": "SRD 5.2.1",
+   "sortOrder": 34,
+   "data": {
+    "categories": [
+     "Armor",
+     "Heavy Armor"
+    ],
+    "cost": "75 gp",
+    "weight": 55,
+    "armorClass": {
+     "base": 16,
+     "dexBonus": false,
+     "maxBonus": 0
+    },
+    "stealthDisadvantage": true,
+    "strengthMinimum": 13,
+    "line": "Armor · AC 16 · 75 gp"
+   }
+  },
+  {
+   "kind": "equipment",
+   "key": "dagger",
+   "name": "Dagger",
+   "source": "SRD 5.2.1",
+   "sortOrder": 47,
+   "data": {
+    "categories": [
+     "Melee Weapons",
+     "Simple Melee Weapons",
+     "Simple Weapons",
+     "Weapons"
+    ],
+    "cost": "2 gp",
+    "weight": 1,
+    "damage": "1d4 piercing",
+    "range": "5 ft.",
+    "throwRange": "20/60 ft.",
+    "properties": [
+     "Finesse",
+     "Light",
+     "Thrown"
+    ],
+    "mastery": "Nick",
+    "line": "Melee Weapons · 1d4 piercing · 2 gp"
+   }
+  },
+  {
+   "kind": "equipment",
+   "key": "explorers-pack",
+   "name": "Explorer's Pack",
+   "source": "SRD 5.2.1",
+   "sortOrder": 58,
+   "data": {
+    "categories": [
+     "Adventuring Gear"
+    ],
+    "cost": "10 gp",
+    "weight": 55,
+    "description": "An Explorer’s Pack contains the following items: Backpack, Bedroll, 2 flasks of Oil, 10 days of Rations, Rope, Tinderbox, 10 Torches, and Waterskin.",
+    "contents": [
+     {
+      "key": "backpack",
+      "name": "Backpack",
+      "quantity": 1
+     },
+     {
+      "key": "bedroll",
+      "name": "Bedroll",
+      "quantity": 1
+     },
+     {
+      "key": "oil",
+      "name": "Oil",
+      "quantity": 2
+     },
+     {
+      "key": "rations",
+      "name": "Rations",
+      "quantity": 10
+     },
+     {
+      "key": "rope",
+      "name": "Rope",
+      "quantity": 1
+     },
+     {
+      "key": "tinderbox",
+      "name": "Tinderbox",
+      "quantity": 1
+     },
+     {
+      "key": "torch",
+      "name": "Torch",
+      "quantity": 10
+     },
+     {
+      "key": "waterskin",
+      "name": "Waterskin",
+      "quantity": 1
+     }
+    ],
+    "line": "Adventuring Gear · 10 gp"
+   }
+  },
+  {
+   "kind": "equipment",
+   "key": "longsword",
+   "name": "Longsword",
+   "source": "SRD 5.2.1",
+   "sortOrder": 96,
+   "data": {
+    "categories": [
+     "Martial Melee Weapons",
+     "Martial Weapons",
+     "Melee Weapons",
+     "Weapons"
+    ],
+    "cost": "15 gp",
+    "weight": 3,
+    "damage": "1d8 slashing",
+    "twoHandedDamage": "1d10 slashing",
+    "range": "5 ft.",
+    "properties": [
+     "Versatile"
+    ],
+    "mastery": "Sap",
+    "line": "Martial Melee Weapons · 1d8 slashing · 15 gp"
+   }
+  },
+  {
+   "kind": "equipment",
+   "key": "potion-of-healing",
+   "name": "Potion of Healing",
+   "source": "SRD 5.2.1",
+   "sortOrder": 127,
+   "data": {
+    "categories": [
+     "Adventuring Gear"
+    ],
+    "cost": "50 gp",
+    "weight": 0.5,
+    "description": "This potion is a magic item. As a Bonus Action, you can drink it or administer it to another creature within 5 feet of yourself. The creature that drinks the magical red fluid in this vial regains 2d4 + 2 Hit Points.",
+    "line": "Adventuring Gear · 50 gp"
+   }
+  },
+  {
+   "kind": "equipment",
+   "key": "shield",
+   "name": "Shield",
+   "source": "SRD 5.2.1",
+   "sortOrder": 146,
+   "data": {
+    "categories": [
+     "Armor",
+     "Shields"
+    ],
+    "cost": "10 gp",
+    "weight": 6,
+    "armorClass": {
+     "base": 2,
+     "dexBonus": false
+    },
+    "stealthDisadvantage": false,
+    "line": "Armor · +2 AC · 10 gp"
+   }
+  },
+  {
+   "kind": "magic-item",
+   "key": "armor-1",
+   "name": "Armor +1",
+   "source": "SRD 5.2.1",
+   "sortOrder": 12,
+   "data": {
+    "line": "Armor · Rare",
+    "category": "Armor",
+    "rarity": "Rare",
+    "attunement": false,
+    "description": "Armor (Any Light, Medium, or Heavy)  \n You have a +1 bonus to Armor Class while wearing this armor.",
+    "variant": true
+   }
+  },
+  {
+   "kind": "magic-item",
+   "key": "bag-of-holding",
+   "name": "Bag of Holding",
+   "source": "SRD 5.2.1",
+   "sortOrder": 21,
+   "data": {
+    "line": "Wondrous Items · Uncommon",
+    "category": "Wondrous Items",
+    "rarity": "Uncommon",
+    "attunement": false,
+    "description": "Wondrous Item  \n This bag has an interior space considerably larger than its outside dimensions-roughly 2 feet square and 4 feet deep on the inside. The bag can hold up to 500 pounds, not exceeding a volume of 64 cubic feet. The bag weighs 5 pounds, regardless of its contents. Retrieving an item from the bag requires a Utilize action.  \n If the bag is overloaded, pierced, or torn, it is destroyed, and its contents are scattered in the Astral Plane. If the bag is turned inside out, its contents spill forth unharmed, but the bag must be put right before it can be used again. The bag holds enough air for 10 minutes of breathing, divided by the number of breathing creatures inside.  \n Placing a Bag of Holding inside an extradimensional space created by a Handy Haversack, Portable Hole, or similar item instantly destroys both items and opens a gate to the Astral Plane. The gate originates where the one item was placed inside the other. Any creature within a 10-foot-radius Sphere centered on the gate is sucked through it to a random location on the Astral Plane. The gate then closes. The gate is one-way and can't be reopened."
+   }
+  },
+  {
+   "kind": "magic-item",
+   "key": "holy-avenger",
+   "name": "Holy Avenger",
+   "source": "SRD 5.2.1",
+   "sortOrder": 102,
+   "data": {
+    "line": "Weapons · Legendary · attunement",
+    "category": "Weapons",
+    "rarity": "Legendary",
+    "attunement": true,
+    "description": "Weapon (Any Simple or Martial)  \n You gain a +3 bonus to attack rolls and damage rolls made with this magic weapon. When you hit a Fiend or an Undead with it, that creature takes an extra 2d10 Radiant damage.While you hold the drawn weapon, it creates a10-foot Emanation originating from you. You and all creatures Friendly to you in the Emanation have Advantage on saving throws against spells and other magical effects. If you have 17 or more levels in the Paladin class, the size of the Emanation increases to 30 feet.",
+    "attunementBy": "Paladin"
+   }
+  },
+  {
+   "kind": "magic-item",
+   "key": "potions-of-healing",
+   "name": "Potions of Healing",
+   "source": "SRD 5.2.1",
+   "sortOrder": 161,
+   "data": {
+    "line": "Potions · Rarity Varies",
+    "category": "Potions",
+    "rarity": "Rarity Varies",
+    "attunement": false,
+    "description": "Potion  \n You regain Hit Points when you drink this potion. The number of Hit Points depends on the potion's rarity, as shown in the table below.  \n Whatever its potency, the potion's red liquid glimmers when agitated.PotionHP RegainedRarityPotion of Healing2d4 + 2CommonPotion of Healing(greater)4d4 + 4UncommonPotion of Healing(superior)8d4 + 8Rarecontainer and has cloudy white impurities drifting in it."
+   }
+  },
+  {
+   "kind": "magic-item",
+   "key": "ring-of-protection",
+   "name": "Ring of Protection",
+   "source": "SRD 5.2.1",
+   "sortOrder": 171,
+   "data": {
+    "line": "Rings · Rare · attunement",
+    "category": "Rings",
+    "rarity": "Rare",
+    "attunement": true,
+    "description": "Ring  \n You gain a +1 bonus to Armor Class and saving throws while wearing this ring."
+   }
+  },
+  {
+   "kind": "magic-item",
+   "key": "shield",
+   "name": "Shield",
+   "source": "SRD 5.2.1",
+   "sortOrder": 198,
+   "data": {
+    "line": "Armor · Uncommon (+1), Rare (+2), or Very Rare (+3)",
+    "category": "Armor",
+    "rarity": "Uncommon (+1), Rare (+2), or Very Rare (+3)",
+    "attunement": false,
+    "description": "Armor (Shield)  \n While holding this Shield, you have a bonus to Armor Class determined by the Shield's rarity, in addition to the Shield's normal bonus to AC.",
+    "variants": [
+     "shield-1",
+     "shield-2",
+     "shield-3"
+    ]
+   }
+  },
+  {
+   "kind": "magic-item",
+   "key": "wand-of-magic-missiles",
+   "name": "Wand of Magic Missiles",
+   "source": "SRD 5.2.1",
+   "sortOrder": 243,
+   "data": {
+    "line": "Wands · Uncommon",
+    "category": "Wands",
+    "rarity": "Uncommon",
+    "attunement": false,
+    "description": "Wand  \n This wand has 7 charges. While holding it, you can expend no more than 3 charges to cast Magic Missile from it. For 1 charge, you cast the level 1 version of the spell. You can increase the spell's level by 1 for each additional charge you expend.  \n Regaining Charges. The wand regains 1d6 + 1 expended charges daily at dawn. If you expend the wand's last charge, roll 1d20. On a 1, the wand crumbles into ashes and is destroyed."
+   }
+  },
+  {
+   "kind": "magic-item",
+   "key": "weapon-1",
+   "name": "Weapon +1",
+   "source": "SRD 5.2.1",
+   "sortOrder": 254,
+   "data": {
+    "line": "Weapons · Uncommon",
+    "category": "Weapons",
+    "rarity": "Uncommon",
+    "attunement": false,
+    "description": "Weapon (Any Simple or Martial)  \n Uncommon (+1)  \n You have a +1 bonus to attack rolls and damage rolls made with this magic weapon.",
+    "variant": true
+   }
+  }
+ ]
+}

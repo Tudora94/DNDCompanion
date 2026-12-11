@@ -540,6 +540,13 @@ object LiveSessionLogic {
         return null
     }
 
+    /**
+     * Whether a player's turn-order row shows its conditions as tags to tap for their rules (#137) rather than a
+     * line: it has some, and isn't out of the fight or down.
+     */
+    fun showsConditionTags(c: CombatantState): Boolean =
+        c.fate == null && !c.conditions.isNullOrEmpty() && !(!c.isMonster && c.maxHp > 0 && c.hp <= 0)
+
     /** A turn-order row's line for players: conditions with rounds ("Blessed · 3 rounds"), or "No conditions". */
     fun playerRowStatus(c: CombatantState): String {
         Fate.fromValue(c.fate)?.let { return it.label }

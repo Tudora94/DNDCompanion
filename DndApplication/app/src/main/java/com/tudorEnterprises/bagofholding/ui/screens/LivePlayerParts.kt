@@ -1,5 +1,7 @@
 package com.tudorEnterprises.bagofholding.ui.screens
 
+import com.tudorEnterprises.bagofholding.ui.components.ConditionRulesLink
+import com.tudorEnterprises.bagofholding.ui.components.ConditionTags
 import com.tudorEnterprises.bagofholding.objects.DiceLogic
 import com.tudorEnterprises.bagofholding.ui.components.RollModeRow
 import androidx.compose.foundation.BorderStroke
@@ -322,6 +324,7 @@ internal fun MyCharacterCard(
                     ConditionToggle(if (on && left > 0) "$c ($left)" else c, on) { onCondition(c, !on) }
                 }
             }
+            ConditionRulesLink()
         }
     }
 }
@@ -387,7 +390,11 @@ internal fun PartyRow(attendee: Attendee) {
         LetterSquare(attendee.name, 36.dp, 16)
         Column(Modifier.weight(1f)) {
             Text(attendee.name, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = AppColors.Text, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(status, fontSize = 12.sp, color = statusColour, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (!attendee.isDown && !attendee.conditions.isNullOrEmpty()) {
+                ConditionTags(attendee.conditions, Modifier.padding(top = 4.dp))
+            } else {
+                Text(status, fontSize = 12.sp, color = statusColour, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
         }
         Text(
             "${attendee.currentHp} / ${attendee.maxHp}" + if (attendee.tempHp > 0) " +${attendee.tempHp}" else "",
