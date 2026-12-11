@@ -10,7 +10,7 @@ The API uses SQL Server, database `DndDb`. [`run-order.txt`](run-order.txt) is t
 sqlcmd -S WIN-3J08I5JCCBG\SQLEXPRESS -E -C -i SQL/InstallFreshDatabase.sql -v SqlPassword="<the SQL_PASS secret>"
 ```
 
-**Without signing in to the server:** run the **Install or update the database** workflow (Actions > Install or update the database > Run workflow, from `Main`; #249). Pick `uat` or `production`, type the same name again to confirm, and it backs up `DndDb` (a copy-only `.bak` in SQL Server's default backup folder), copies this script to the server over WinRM and runs it with `sqlcmd -E`. It uses the API deploy's secrets (`WEBDEPLOY_*`, `SQL_PASS`), so the WinRM account must be a sysadmin on the SQL Server instance. Because the script only adds what's missing, this is also how to apply new scripts before an `api_v*` tag.
+**Without signing in to the server:** run the **Install or update the database** workflow (Actions > Install or update the database > Run workflow, from `Main`; #249). Pick `uat` or `production`, type the same name again to confirm, and it backs up `DndDb` (a copy-only `.bak` in SQL Server's default backup folder), runs this script with `sqlcmd -E` on the server's own self-hosted runner (#257, `docs/self-hosted-runners.md`). It uses the `SQL_PASS` secret, and the runner's Windows account must be a sysadmin on the SQL Server instance. Because the script only adds what's missing, this is also how to apply new scripts before an `api_v*` tag.
 
 Or open it in SSMS, turn on Query > SQLCMD Mode, add `:setvar SqlPassword "<the SQL_PASS secret>"` as the first line, and Execute.
 
