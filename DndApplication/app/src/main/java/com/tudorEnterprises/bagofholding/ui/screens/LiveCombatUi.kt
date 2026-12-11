@@ -190,53 +190,44 @@ internal fun MonsterFormDialog(
             val q = query.trim()
             val npcMatches = LiveSessionLogic.searchNpcs(npcs.orEmpty(), q)
             val found = SrdMonsters.search((library.orEmpty() + copied).distinctBy { it.id }, srdMonsters, q, mineOnly)
-            val monsterMatches = found.mine
-            items(npcMatches, key = { "fnpc" + it.id }) { n ->
+            // One list: NPCs, then your monsters, then the SRD's, each on its own card (#134).
+            val choices = npcMatches.map { n ->
                 val there = n.id in inFight || picked.any { it.npcId == n.id }
-                FindRow(n.name, "NPC · " + n.statLine(), if (n.id in inFight) "In the fight" else if (there) "Added" else "Add", enabled = !there) {
+                MonsterChoice("fnpc" + n.id, n.name, n.statLine(), "NPC", if (n.id in inFight) "In the fight" else if (there) "Added" else "Add", enabled = !there) {
                     picked = LiveSessionLogic.addPicked(picked, NewMonster(n.name, n.currentHp.coerceAtLeast(1), n.armorClass, n.initiativeBonus, 1, npcId = n.id))
                 }
-            }
-            items(monsterMatches, key = { "fmon" + it.id }) { m ->
-                FindRow(m.name, m.statLine(), "Add") {
+            } + found.mine.map { m ->
+                MonsterChoice("fmon" + m.id, m.name, m.statLine(), "Yours") {
                     picked = LiveSessionLogic.addPicked(picked, NewMonster(m.name, m.hp, m.armorClass, m.initiativeBonus, 1, shownName = m.shownName, monsterId = m.id))
                 }
-            }
-            items(found.srd, key = { "fsrd" + it.key }) { m ->
-                SrdMonsterRow(m, copying = copying == m.key) {
-                    if (copying != null) return@SrdMonsterRow
-                    copying = m.key
-                    scope.launch {
-                        val (saved, failed) = copySrdMonster(context, m)
-                        copying = null
-                        if (saved == null) error = failed
-                        else {
-                            copied = copied + saved
-                            picked = LiveSessionLogic.addPicked(picked, NewMonster(saved.name, saved.hp, saved.armorClass, saved.initiativeBonus, 1, monsterId = saved.id))
+            } + found.srdCopies.map { m ->
+                // Your copy of an SRD monster: already in your monsters, but still SRD (#266).
+                MonsterChoice("fmon" + m.id, m.name, m.statLine(), "SRD") {
+                    picked = LiveSessionLogic.addPicked(picked, NewMonster(m.name, m.hp, m.armorClass, m.initiativeBonus, 1, shownName = m.shownName, monsterId = m.id))
+                }
+            } + found.srd.map { m ->
+                MonsterChoice("fsrd" + m.key, m.name, m.line.ifBlank { "Monster" }, "SRD", if (copying == m.key) "Adding…" else "Add", enabled = copying == null) {
+                    if (copying == null) {
+                        copying = m.key
+                        scope.launch {
+                            val (saved, failed) = copySrdMonster(context, m)
+                            copying = null
+                            if (saved == null) error = failed
+                            else {
+                                copied = copied + saved
+                                picked = LiveSessionLogic.addPicked(picked, NewMonster(saved.name, saved.hp, saved.armorClass, saved.initiativeBonus, 1, monsterId = saved.id))
+                            }
                         }
                     }
                 }
             }
-            if (npcMatches.isEmpty() && monsterMatches.isEmpty() && found.srd.isEmpty()) {
-                item { MutedText(if (q.isEmpty()) "No NPCs or saved monsters yet. Search the SRD above, add them in GM tools, or make a custom monster below." else "No match. Use Custom monster to make one.") }
-            }
-            srdSearchNote(q, mineOnly, found.srd.size, found.moreSrd, srdMonsters.isNotEmpty())?.let { item { MutedText(it) } }
+            val empty = if (q.isEmpty()) "No NPCs or saved monsters yet. Type a name to search the SRD, or make a custom monster below." else "Nothing matches \"$q\". Use Custom monster below to make one."
+            item { MonsterChoiceList(choices, empty, srdSearchNote(q, mineOnly, found.srd.size + found.srdCopies.size, found.moreSrd, srdMonsters.isNotEmpty())) }
             item { SectionHeader("Custom monster") }
         }
         monsterRowsEditor(rows, onRows = { rows = it }, minRows = if (canFind) 0 else 1)
         if (allowEmpty) item { MutedText("Add no one to start with just the party.") }
         error?.let { item { Text(it, color = AppColors.Error) } }
-    }
-}
-
-@Composable
-private fun FindRow(title: String, detail: String, action: String, enabled: Boolean = true, onClick: () -> Unit) {
-    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-        Column(Modifier.weight(1f)) {
-            BodyText(title)
-            MutedText(detail)
-        }
-        TextButton(onClick = onClick, enabled = enabled) { Text(action, color = if (enabled) AppColors.Gold else AppColors.Muted) }
     }
 }
 

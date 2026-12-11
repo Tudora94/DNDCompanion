@@ -174,6 +174,8 @@ namespace DndServer.Gm.Models
         public string? Cr { get; set; }
         public string Abilities { get; set; } = "";
         public List<MonsterAttack> Attacks { get; set; } = new List<MonsterAttack>();
+        /// <summary>The SRD monster (RulesEntry key, kind monster) it was copied from; null for the GM's own (#266).</summary>
+        public string? SrdKey { get; set; }
         /// <summary>Prepared encounters it's in, as "Encounter (Campaign)".</summary>
         public List<string> UsedIn { get; set; } = new List<string>();
     }
@@ -192,9 +194,15 @@ namespace DndServer.Gm.Models
         public string? Cr { get; set; }
         public string Abilities { get; set; } = "";
         public List<MonsterAttack> Attacks { get; set; } = new List<MonsterAttack>();
+        /// <summary>
+        /// When creating: the SRD monster this is a copy of (#266). Ignored when updating, so a copy stays marked as
+        /// one after the GM edits it.
+        /// </summary>
+        public string? SrdKey { get; set; }
 
         public string? Validate()
         {
+            if (SrdKey != null && !System.Text.RegularExpressions.Regex.IsMatch(SrdKey, "^[a-z0-9-]{1,100}$")) return "Unknown SRD monster";
             if (string.IsNullOrWhiteSpace(Name) || Name.Trim().Length > 90) return "Give the monster a name of up to 90 characters";
             if ((ShownName ?? "").Trim().Length > 90) return "The name players see can be up to 90 characters";
             if (Hp < 1 || Hp > 9999) return "Monster HP must be between 1 and 9999";

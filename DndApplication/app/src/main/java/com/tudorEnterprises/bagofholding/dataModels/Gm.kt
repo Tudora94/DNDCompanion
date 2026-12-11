@@ -74,6 +74,8 @@ data class Monster(
     val abilities: String? = "",
     val attacks: List<MonsterAttack>? = emptyList(),
     val usedIn: List<String>? = emptyList(),
+    /** The SRD monster this is a copy of (#266); null for monsters the GM made. */
+    val srdKey: String? = null,
 )
 
 data class SaveNpcRequest(
@@ -114,6 +116,8 @@ data class SaveMonsterRequest(
     val cr: String?,
     val abilities: String,
     val attacks: List<MonsterAttack>,
+    /** Only when creating: the SRD monster it's a copy of. The server keeps it through later edits. */
+    val srdKey: String? = null,
 )
 
 data class GetNpcsResponse(val success: Boolean = false, val message: String? = "", val npcs: List<Npc>? = null)
