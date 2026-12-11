@@ -65,8 +65,15 @@ fun levelUpRoute(characterId: Int, characterName: String): String =
 fun campaignJournalRoute(campaignId: Int, campaignName: String): String =
     Screen.CampaignJournal.route + "/$campaignId?name=" + android.net.Uri.encode(campaignName)
 
-/** How often the live session screens poll the server (the agreed "option A"). */
+/** How often the live session screens poll the server when real-time updates aren't connected (the agreed "option A"). */
 const val LIVE_POLL_MS = 2000L
+
+/**
+ * How often they poll while real-time updates are connected (#138): only a safety net, since the server says when
+ * something changes. Must stay well inside the server's 20-second presence window (SessionTableSql.OnlineWindowMs),
+ * because each fetch is what shows a player as connected to the GM.
+ */
+const val LIVE_SLOW_POLL_MS = 10000L
 
 fun liveSessionDmRoute(campaignId: Int): String = Screen.LiveSessionDm.route + "/$campaignId"
 

@@ -18,6 +18,8 @@ ksp = "2.1.0-1.0.29"
 workRuntimeKtx = "2.10.0"
 robolectric = "4.14.1"
 roborazzi = "1.40.1"
+# Microsoft's SignalR Java client, for real-time updates (#138). Keep it on the same major version as the API's ASP.NET Core.
+signalr = "10.0.16"
 
 [libraries]
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
@@ -48,6 +50,7 @@ androidx-work-runtime-ktx = { group = "androidx.work", name = "work-runtime-ktx"
 robolectric = { module = "org.robolectric:robolectric", version.ref = "robolectric" }
 roborazzi = { module = "io.github.takahirom.roborazzi:roborazzi", version.ref = "roborazzi" }
 roborazzi-compose = { module = "io.github.takahirom.roborazzi:roborazzi-compose", version.ref = "roborazzi" }
+signalr = { module = "com.microsoft.signalr:signalr", version.ref = "signalr" }
 
 
 [plugins]

@@ -36,13 +36,13 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.navigation.NavController
-import com.tudorEnterprises.bagofholding.constants.LIVE_POLL_MS
 import com.tudorEnterprises.bagofholding.constants.UserRole
 import com.tudorEnterprises.bagofholding.constants.inventoryItemRoute
 import com.tudorEnterprises.bagofholding.dataModels.Attendee
 import com.tudorEnterprises.bagofholding.dataModels.LiveSessionState
 import com.tudorEnterprises.bagofholding.dataModels.SessionItem
 import com.tudorEnterprises.bagofholding.networking.InventoryHttp
+import com.tudorEnterprises.bagofholding.networking.LiveUpdates
 import com.tudorEnterprises.bagofholding.networking.SessionHttp
 import com.tudorEnterprises.bagofholding.networking.CharacterHttp
 import com.tudorEnterprises.bagofholding.objects.SheetLogic
@@ -66,7 +66,6 @@ import com.tudorEnterprises.bagofholding.ui.navigation.PlayerBottomNav
 import com.tudorEnterprises.bagofholding.ui.theme.AppColors
 import com.tudorEnterprises.bagofholding.ui.theme.DndApplicationTheme
 import java.time.Instant
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 /**
@@ -101,12 +100,9 @@ fun LiveSessionPlayerScreen(navController: NavController, campaignId: Int, chara
             }
         }
 
-        LaunchedEffect(campaignId) {
-            while (true) {
-                refresh()
-                delay(LIVE_POLL_MS)
-            }
-        }
+        // Fetches now, then whenever the server says this campaign changed (#138), polling slowly as a safety net
+        // (or every LIVE_POLL_MS, as before, while real-time updates can't connect).
+        LaunchedEffect(campaignId) { LiveUpdates.keepFresh(context, campaignId) { refresh() } }
 
         fun run(change: suspend (sessionId: Int) -> SessionResult) {
             val sessionId = state?.session?.id ?: return

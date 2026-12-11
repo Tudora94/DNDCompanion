@@ -169,7 +169,7 @@ Run in Prepared encounters (campaign → Encounters) and again in Start combat /
 |---|---|---|
 | LIVE-01 | [GM] "Start session", choose who's playing. | Live session opens; "LIVE" shows. [Player] "Session live: join" shows on the Characters list. |
 | LIVE-02 | [GM] HP up and down in quick taps, while [Player] taps their own HP. | Every tap counts on both phones (deltas, not totals). Quick taps merge into one log entry. |
-| LIVE-03 | [GM] Add a condition (Poisoned, Prone). | The player sees it within about 2 seconds. |
+| LIVE-03 | [GM] Add a condition (Poisoned, Prone). | The player sees it within about 2 seconds (at once with real-time updates, LIVE-11). |
 | LIVE-04 | [GM] "Undo". | Only the most recent change is undone. |
 | LIVE-05 | [GM] Take the player to 0 HP. [Player] Roll death saves. | "You're down", then success/failure ticks per 2024 rules; healing resets them. |
 | LIVE-06 | [GM] Give an item and coins during the session. | The player gets an "Item received" pop-up and the item under Your items. |
@@ -177,6 +177,9 @@ Run in Prepared encounters (campaign → Encounters) and again in Start combat /
 | LIVE-08 | Turn the player's Wi-Fi off for 10 seconds, then on. | "Offline · catches up when back" / "Reconnecting…", then catches up with no lost changes. |
 | LIVE-09 | [GM] Close and reopen the app mid-session. | "Resume live session" on the campaign page puts the GM back in. |
 | LIVE-10 | [GM on a tablet] Open the live session. | The table (or loot) sits beside the fight. On a phone, the bottom bar shows Table, Combat, Loot, Tools. |
+| LIVE-11 | Real-time updates (#138), on an API with the hub. [GM] Change the player's HP, add a condition, then go to the next turn in a fight. | [Player] Each shows at once (well under a second), on the live session screen and on Combat. The API log shows `Live connection ... over WebSockets` for both phones. |
+| LIVE-12 | [Player] Leave the live session open for a minute without changes. | The GM still shows them as connected the whole time (the safety-net fetch keeps presence). |
+| LIVE-13 | Turn the player's Wi-Fi off for 30 seconds, change their HP on the GM's phone, then turn Wi-Fi back on. | Within a few seconds of reconnecting, the player sees the change. |
 
 ## 12. Combat (CMBT)
 

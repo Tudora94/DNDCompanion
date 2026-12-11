@@ -58,10 +58,10 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
-import com.tudorEnterprises.bagofholding.constants.LIVE_POLL_MS
 import com.tudorEnterprises.bagofholding.dataModels.CombatantState
 import com.tudorEnterprises.bagofholding.dataModels.EncounterState
 import com.tudorEnterprises.bagofholding.dataModels.LiveSessionState
+import com.tudorEnterprises.bagofholding.networking.LiveUpdates
 import com.tudorEnterprises.bagofholding.networking.SessionHttp
 import com.tudorEnterprises.bagofholding.objects.PlayerContext
 import com.tudorEnterprises.bagofholding.objects.PlayerTab
@@ -73,7 +73,6 @@ import com.tudorEnterprises.bagofholding.ui.theme.AppColors
 import com.tudorEnterprises.bagofholding.ui.theme.Cinzel
 import com.tudorEnterprises.bagofholding.ui.theme.DndApplicationTheme
 import com.tudorEnterprises.bagofholding.ui.theme.LabelStyle
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 /**
@@ -100,12 +99,9 @@ fun PlayerCombatScreen(navController: NavController, campaignId: Int, characterI
             }
         }
 
-        LaunchedEffect(campaignId) {
-            while (true) {
-                refresh()
-                delay(LIVE_POLL_MS)
-            }
-        }
+        // Fetches now, then whenever the server says this campaign changed (#138), polling slowly as a safety net
+        // (or every LIVE_POLL_MS, as before, while real-time updates can't connect).
+        LaunchedEffect(campaignId) { LiveUpdates.keepFresh(context, campaignId) { refresh() } }
 
         Scaffold(
             contentWindowInsets = ScreenInsets,

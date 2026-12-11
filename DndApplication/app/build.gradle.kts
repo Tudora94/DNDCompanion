@@ -123,6 +123,7 @@ dependencies {
     implementation(libs.systemUI.controller)
     implementation(libs.androidx.room.runtime)
     implementation(libs.androidx.room.ktx)
+    implementation(libs.signalr)
     ksp(libs.androidx.room.compiler)
 }
 
