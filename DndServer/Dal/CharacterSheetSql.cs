@@ -379,12 +379,12 @@ UPDATE DndDb.dbo.PlayerCharacterName SET UpdateTime = @t WHERE Id = @c;", conn, 
         /// Saves a level up, only if the level is still waiting and the sheet hasn't changed level meanwhile. Clears the
         /// waiting level and stamps the character so the GM's party list re-syncs.
         /// </summary>
-        public bool SaveLevelUp(int characterId, int fromLevel, LevelUpResult r, long updateTime)
+        public bool SaveLevelUp(int characterId, int fromLevel, LevelUpResult r, long updateTime, string? spellsJson = null)
         {
             const string sql = @"SET XACT_ABORT ON;
 BEGIN TRANSACTION;
 UPDATE S SET Level = @level, MaxHp = @maxHp, CurrentHp = @currentHp, Strength = @str, Dexterity = @dex, Constitution = @con,
-    Intelligence = @int, Wisdom = @wis, Charisma = @cha, UpdateTime = @updateTime
+    Intelligence = @int, Wisdom = @wis, Charisma = @cha, Spells = COALESCE(@spells, S.Spells), UpdateTime = @updateTime
 FROM DndDb.dbo.CharacterSheet AS S JOIN DndDb.dbo.PlayerCharacterName AS P ON P.Id = S.CharacterId
 WHERE S.CharacterId = @characterId AND S.Level = @fromLevel AND P.LevelUpPending = 1;
 IF @@ROWCOUNT = 1
@@ -411,6 +411,7 @@ COMMIT;";
                 p.Add("@wis", SqlDbType.Int).Value = r.Wisdom;
                 p.Add("@cha", SqlDbType.Int).Value = r.Charisma;
                 p.Add("@updateTime", SqlDbType.BigInt).Value = updateTime;
+                p.Add("@spells", SqlDbType.NVarChar, -1).Value = (object?)spellsJson ?? DBNull.Value;
                 var result = cmd.ExecuteScalar();
                 return result != null && result != DBNull.Value;
             }

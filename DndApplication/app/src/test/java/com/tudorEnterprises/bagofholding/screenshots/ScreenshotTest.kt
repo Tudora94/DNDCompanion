@@ -392,12 +392,24 @@ class ScreenshotTest {
         screen("sheet-level-ready", "Level 8 is ready") { CharacterSheetScreen(rememberNavController(), 11, "Thalia Brightwood", canEdit = true) }
     }
 
-    private fun levelUp(name: String, step: LevelUpStep, choices: LevelUpChoices = LevelUpChoices()) {
-        val sheet = com.google.gson.Gson().fromJson(javaClass.getResource("/screenshots/sheet-thalia-levelup.json")!!.readText(), GetCharacterSheetResponse::class.java).sheet!!
+    private fun levelUp(name: String, step: LevelUpStep, choices: LevelUpChoices = LevelUpChoices(), withSpells: Boolean = false) {
+        val gson = com.google.gson.Gson()
+        val sheet = gson.fromJson(javaClass.getResource("/screenshots/sheet-thalia-levelup.json")!!.readText(), GetCharacterSheetResponse::class.java).sheet!!
+        // Real SRD Wizard spells (cantrips and level 1), and the Wizard's table at levels 7 and 8.
+        val spellData = if (!withSpells) null else {
+            val entries = gson.fromJson(javaClass.getResource("/screenshots/srd-wizard-level1-spells.json")!!.readText(),
+                com.tudorEnterprises.bagofholding.wizard.GetRulesResponse::class.java).entries!!
+            fun row(level: Int, prepared: Int, slots: String) = com.tudorEnterprises.bagofholding.wizard.RulesEntryDto("class-level", "wizard-$level", "Wizard $level",
+                data = com.google.gson.JsonParser.parseString("""{"class":"wizard","level":$level,"spellcasting":{"cantrips":4,"prepared":$prepared,"slots":$slots}}""").asJsonObject)
+            com.tudorEnterprises.bagofholding.objects.LevelUpSpellRepository.Loaded(
+                com.tudorEnterprises.bagofholding.objects.SrdSpells.parse(entries.filter { it.kind == "spell" }),
+                listOf(row(7, 11, "[4,3,3,1,0,0,0,0,0]"), row(8, 12, "[4,3,3,2,0,0,0,0,0]")),
+            )
+        }
         screen(name, "Level up to 8") {
             com.tudorEnterprises.bagofholding.ui.theme.DndApplicationTheme {
                 androidx.compose.material3.Scaffold { padding ->
-                    LevelUpView(sheet, "Thalia Brightwood", step, choices, busy = false, error = null, modifier = androidx.compose.ui.Modifier.padding(padding), onBack = {}, onChoices = {}, onStep = {}, onFinish = {})
+                    LevelUpView(sheet, "Thalia Brightwood", step, choices, busy = false, error = null, modifier = androidx.compose.ui.Modifier.padding(padding), spellData = spellData, onBack = {}, onChoices = {}, onStep = {}, onFinish = {})
                 }
             }
         }
@@ -411,6 +423,14 @@ class ScreenshotTest {
 
     @Test
     fun levelUpReview() = levelUp("level-up-review", LevelUpStep.Review, LevelUpChoices(average = false, roll = 5, increases = mapOf("int" to 1, "con" to 1)))
+
+    /** The level's new spells (#277): a Wizard 8 adds 2 spells to the spellbook. */
+    @Test
+    fun levelUpSpells() = levelUp("level-up-spells", LevelUpStep.Spells, LevelUpChoices(increases = mapOf("int" to 2), spells = listOf("detect-magic")), withSpells = true)
+
+    @Test
+    fun levelUpSpellsReview() = levelUp("level-up-spells-review", LevelUpStep.Review,
+        LevelUpChoices(increases = mapOf("int" to 2), spells = listOf("detect-magic", "sleep")), withSpells = true)
 
     @Test
     fun sessionRecap() {

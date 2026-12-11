@@ -5,7 +5,7 @@ import kotlin.math.max
 
 /**
  * Taking a level the GM awarded (SRD 5.2.1): hit points, then an Ability Score Improvement at the levels that give
- * one. Mirrors the server's LevelUpRules.cs, which has the final say. Other feats and new spells aren't offered yet.
+ * one. Mirrors the server's LevelUpRules.cs, which has the final say. New spells are in LevelUpSpells (#277); other feats aren't offered yet.
  */
 object LevelUpLogic {
     val ABILITIES = listOf("str", "dex", "con", "int", "wis", "cha")

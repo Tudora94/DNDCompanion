@@ -105,8 +105,9 @@ Sent as `build` in `POST api/Player/CreateCharacterFromBuild` and returned by `G
 The sheet stores the character's spells in `CharacterSheet.Spells` as JSON, `[{"key": "fire-bolt", "prepared": true}]`, where `key` is a `spell` entry's key. `GET api/Player/GetCharacterSheet` returns them as `spells` [{`key`, `name`, `level`, `prepared`}] sorted by level then name (names from the newest rules version; cantrips are always prepared), plus `spellcastingClass`, `cantripsKnown` and `preparedSpells` from the class level table.
 
 - `POST api/Player/SetCharacterSpells` replaces the whole list (owner, or the character's GM). At most 100 spells, no repeats, and every key must be a spell in the rules; the character needs a sheet. A sheet save doesn't touch the list, so it can't undo a change.
+- **Levelling up** (#277): `POST api/Player/LevelUp` takes optional `newSpells` [{`key`, `prepared`}], added to the character's spells in the same transaction as the level (at most 20, known spells, no repeats, none already on the sheet). The app's level-up screen has a Spells step when the class table's row for the new level brings more cantrips or prepared spells than the current one (a Wizard always adds 2 spellbook spells), offering the class's spells up to the new highest slot level (`objects/LevelUpSpells.kt`). New spells are prepared while the new prepared count allows. Swapping out an old spell is left to the Spells tab.
 - The app's Spells tab (`ui/screens/SpellBookParts.kt`) shows the save DC and attack bonus (spellcasting ability per class in `SrdSpells.SPELL_ABILITY`), the slots, the character's spells, and a lookup over the cached `spell` kind, filtered to the class and the highest level it can cast. The counts are a guide: the server doesn't stop a player going over them.
 
 ## Not covered yet
 
-Spells from levels above 1 (the level-up screen doesn't add spells yet; players add them on the Spells tab), levels above 1 in the wizard, multiclassing, homebrew editing, portraits.
+Swapping a known spell on level up, subclass spells, levels above 1 in the wizard, multiclassing, homebrew editing, portraits.

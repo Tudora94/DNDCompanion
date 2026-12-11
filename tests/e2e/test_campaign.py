@@ -120,8 +120,24 @@ s, r = level_up(a, a_id, thalia, HpMethod="average")
 check("level 4 needs the improvement's points spent", s == 400 and "Improvement" in r["message"], str(r))
 s, r = level_up(a, a_id, thalia, HpMethod="average", Increases={"int": 3})
 check("one score can go up by 2 at most", s == 400, str(r))
-s, r = level_up(a, a_id, thalia, HpMethod="average", Increases={"int": 1, "con": 1})
+# New spells come with the level (#277)
+call("POST", "/api/Player/SetCharacterSpells", a, {"userId": a_id, "characterId": thalia,
+     "spells": [{"key": "fire-bolt", "prepared": True}, {"key": "magic-missile", "prepared": True}]})
+ok_points = {"int": 1, "con": 1}
+for label, spells in [
+    ("a spell Thalia already has", [{"key": "magic-missile", "prepared": True}]),
+    ("a spell that isn't in the rules", [{"key": "wish-of-wishes", "prepared": True}]),
+    ("the same new spell twice", [{"key": "shield", "prepared": True}, {"key": "shield", "prepared": False}]),
+    ("more than 20 new spells", [{"key": f"s{i}", "prepared": True} for i in range(21)]),
+]:
+    s, r = level_up(a, a_id, thalia, HpMethod="average", Increases=ok_points, NewSpells=spells)
+    check(f"level up refuses {label}, and nothing is taken", s == 400 and get_sheet(a, a_id, thalia)["level"] == 3, str(r))
+s, r = level_up(a, a_id, thalia, HpMethod="average", Increases=ok_points,
+                NewSpells=[{"key": "light", "prepared": True}, {"key": "shield", "prepared": False}])
 res = r.get("result") or {}
+sp = get_sheet(a, a_id, thalia)["spells"]
+check("the new spells join Thalia's spells with the level", [(x["key"], x["prepared"]) for x in sp] ==
+      [("fire-bolt", True), ("light", True), ("magic-missile", True), ("shield", False)], str(sp))
 # average d6 = 4, CON 13 -> 14 raises the modifier from +1 to +2: 4 + 1 for the level, + 1 for each of the 4 levels
 check("Thalia takes level 4: +9 HP, INT 18, CON 14", s == 200 and res.get("level") == 4 and res.get("hpGain") == 9
       and res.get("maxHp") == 29 and res.get("currentHp") == 23 and res.get("intelligence") == 18 and res.get("constitution") == 14, str(r))
@@ -135,6 +151,7 @@ s, r = level_up(a, a_id, thalia, HpMethod="average", Increases={"str": 2})
 check("level 5 gives no improvement points", s == 400, str(r))
 s, r = level_up(a, a_id, thalia, HpMethod="roll", HpRoll=1)
 check("a roll of 1 still gives at least 1 HP with the CON bonus", s == 200 and r["result"]["hpGain"] == 3 and r["result"]["level"] == 5, str(r))
+check("a level with no new spells keeps the spells", len(get_sheet(a, a_id, thalia)["spells"]) == 4)
 
 # --- remove a player ---
 post(dm, "AwardLevel", {"CampaignId": camp, "CharacterIds": [thalia]})

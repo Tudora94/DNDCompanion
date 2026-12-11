@@ -238,6 +238,10 @@ Run in Prepared encounters (campaign → Encounters) and again in Start combat /
 | SPEL-16 | Finish and create. Open the Spells tab. | Every spell is there; the spellbook spells not prepared show "In book". |
 | SPEL-17 | Create a Fighter (Soldier, Human). | No Spells step (one step fewer). A Tiefling Fighter gets the step, showing only "You already know". |
 | SPEL-18 | Change the class from Wizard to Cleric after choosing spells. | The Wizard picks are gone; Magic Initiate picks stay. Thaumaturge (Divine Order) gives a 4th cantrip. |
+| SPEL-19 | [GM] Award a level to a Wizard. [Player] Level up. | A Spells step before Review: "Add 2 Wizard spells to your spellbook, of up to level N", plus new cantrips at the levels that give one. Spells they have aren't listed; "Read" opens a spell. |
+| SPEL-20 | Choose the spells, finish, open the Spells tab. | The new spells are there; any beyond the prepared count show "In book". |
+| SPEL-21 | Level up a Cleric, Paladin or Warlock at a level whose table adds prepared spells. | "N new spells of up to level N" from the class list; Next stays off until chosen. At a level that adds none, there's no Spells step. |
+| SPEL-22 | Level up a Fighter or Rogue. | No Spells step. |
 
 ## When you add a feature
 

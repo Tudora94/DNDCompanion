@@ -1162,7 +1162,7 @@
 						},
 						"body": {
 							"mode": "raw",
-							"raw": "{\n  \"userId\": {{userId}},\n  \"characterId\": {{characterId}},\n  \"updateTime\": {{updateTime}},\n  \"hpMethod\": \"\",\n  \"hpRoll\": 0,\n  \"increases\": {}\n}",
+							"raw": "{\n  \"userId\": {{userId}},\n  \"characterId\": {{characterId}},\n  \"updateTime\": {{updateTime}},\n  \"hpMethod\": \"average\",\n  \"hpRoll\": 0,\n  \"increases\": {},\n  \"newSpells\": [\n    { \"key\": \"misty-step\", \"prepared\": true },\n    { \"key\": \"hold-person\", \"prepared\": false }\n  ]\n}",
 							"options": {
 								"raw": {
 									"language": "json"
@@ -1180,7 +1180,7 @@
 								"LevelUp"
 							]
 						},
-						"description": "Takes the level the GM awarded: hit points, and an Ability Score Improvement where the level gives one. Owner only.\n\nFields:\n- `hpMethod`: \"average\" or \"roll\".\n- `hpRoll`: What the player rolled on the Hit Die, when HpMethod is \"roll\".\n- `increases`: Ability Score Improvement points by ability (\"str\", \"dex\", ...). Empty at levels without one."
+						"description": "Takes the level the GM awarded: hit points, and an Ability Score Improvement where the level gives one. Owner only.\n\nFields:\n- `hpMethod`: \"average\" or \"roll\".\n- `hpRoll`: What the player rolled on the Hit Die, when HpMethod is \"roll\".\n- `increases`: Ability Score Improvement points by ability (\"str\", \"dex\", ...). Empty at levels without one.\n- `newSpells` (optional, #277): spells the new level adds, saved with it. Each is `key` (a `spell` entry's key) and `prepared`. At most 20, no repeats, none the character already has; an unknown key is refused and the level isn't taken."
 					},
 					"response": []
 				}
