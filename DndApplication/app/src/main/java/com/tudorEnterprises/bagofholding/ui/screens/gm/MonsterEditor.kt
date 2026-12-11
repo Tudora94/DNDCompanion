@@ -16,12 +16,14 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.tudorEnterprises.bagofholding.dataModels.Monster
@@ -30,6 +32,13 @@ import com.tudorEnterprises.bagofholding.dataModels.monsterDeleteWarning
 import com.tudorEnterprises.bagofholding.dataModels.parseToHit
 import com.tudorEnterprises.bagofholding.dataModels.usedInEncounters
 import com.tudorEnterprises.bagofholding.networking.GmHttp
+import com.tudorEnterprises.bagofholding.objects.SrdMonster
+import com.tudorEnterprises.bagofholding.objects.SrdMonsterBrowse
+import com.tudorEnterprises.bagofholding.objects.SrdMonsterRepository
+import com.tudorEnterprises.bagofholding.objects.SrdMonsters
+import com.tudorEnterprises.bagofholding.ui.dialogs.SrdMonsterBrowseSheet
+import com.tudorEnterprises.bagofholding.ui.dialogs.SrdSearchSection
+import com.tudorEnterprises.bagofholding.ui.dialogs.toRow
 import com.tudorEnterprises.bagofholding.ui.components.AppTextField
 import com.tudorEnterprises.bagofholding.ui.components.LazyFormSheet
 import com.tudorEnterprises.bagofholding.ui.components.MutedText
@@ -40,9 +49,13 @@ import kotlinx.coroutines.launch
 /** An attack row as typed: to-hit is text so "+4" can be entered. */
 private data class AttackDraft(val name: String = "", val toHit: String = "", val damage: String = "")
 
-/** Creates or edits one of the GM's monsters. */
+/**
+ * Creates or edits one of the GM's monsters. A new one starts with "Search the SRD" and "Browse the SRD" (#279): picking
+ * an SRD monster fills the form in, and it's saved as a copy of that monster ([Monster.srdKey]), as the encounter search
+ * does. [library] marks the SRD monsters the GM has already copied.
+ */
 @Composable
-internal fun MonsterEditor(initial: Monster, onDismiss: () -> Unit, onChanged: () -> Unit) {
+internal fun MonsterEditor(initial: Monster, onDismiss: () -> Unit, onChanged: () -> Unit, library: List<Monster> = emptyList()) {
     val context = LocalContext.current
     val http = remember { GmHttp(context) }
     val scope = rememberCoroutineScope()
@@ -61,6 +74,24 @@ internal fun MonsterEditor(initial: Monster, onDismiss: () -> Unit, onChanged: (
     var error by remember { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
     var confirmDelete by remember { mutableStateOf(false) }
+    var srdKey by remember { mutableStateOf(initial.srdKey) }
+    var srdQuery by remember { mutableStateOf("") }
+    var srdPicked by remember { mutableStateOf<String?>(null) }
+    var browsing by remember { mutableStateOf(false) }
+    val inPreview = LocalInspectionMode.current
+    val srd by produceState<List<SrdMonster>?>(null) {
+        value = if (inPreview) emptyList() else try { SrdMonsterRepository.load(context) } catch (ex: Exception) { emptyList() }
+    }
+    val copied = remember(library) { library.mapNotNull { it.srdKey?.takeIf(String::isNotBlank) }.toSet() }
+
+    /** Fills the form in from an SRD monster; what was typed before is replaced. */
+    fun fillFrom(m: SrdMonster) {
+        val copy = SrdMonsters.toLibraryMonster(m)
+        name = copy.name; shownName = ""; hp = copy.hp.toString(); hpDice = copy.hpDice.orEmpty(); ac = copy.armorClass.toString()
+        init = copy.initiativeBonus.let { if (it >= 0) "+$it" else "$it" }; cr = copy.cr.orEmpty(); abilities = copy.abilities.orEmpty()
+        attacks = copy.attacks.orEmpty().map { a -> AttackDraft(a.name, a.toHit?.let { if (it >= 0) "+$it" else "$it" } ?: "", a.damage.orEmpty()) }
+        srdKey = m.key; srdPicked = m.name; srdQuery = ""; error = null
+    }
 
     LazyFormSheet(
         title = if (isNew) "New monster" else initial.name,
@@ -86,6 +117,7 @@ internal fun MonsterEditor(initial: Monster, onDismiss: () -> Unit, onChanged: (
                         Monster(
                             id = initial.id, name = name, shownName = shownName, hp = h!!, hpDice = hpDice, armorClass = armour!!, initiativeBonus = bonus!!,
                             cr = cr, abilities = abilities, attacks = typed.mapIndexed { i, a -> MonsterAttack(a.name, hits[i].first, a.damage) },
+                            srdKey = srdKey,
                         )
                     )
                     busy = false
@@ -94,6 +126,18 @@ internal fun MonsterEditor(initial: Monster, onDismiss: () -> Unit, onChanged: (
             }
         },
     ) {
+        if (isNew) {
+            item {
+                val loaded = srd
+                val (matches, more) = if (loaded.isNullOrEmpty()) emptyList<SrdMonster>() to false else SrdMonsterBrowse.search(loaded, srdQuery)
+                SrdSearchSection(
+                    what = "monsters", loaded = loaded?.isNotEmpty(), query = srdQuery, onQuery = { srdQuery = it },
+                    matches = matches.map { it.toRow(copied) }, more = more, picked = srdPicked,
+                    onPick = { key -> matches.firstOrNull { it.key == key }?.let(::fillFrom) },
+                    onBrowse = { browsing = true },
+                )
+            }
+        }
         item { AppTextField(name, { if (it.length <= 90) name = it }, "Name") }
         item {
             Column {
@@ -141,6 +185,8 @@ internal fun MonsterEditor(initial: Monster, onDismiss: () -> Unit, onChanged: (
         }
         error?.let { item { Text(it, color = AppColors.Error) } }
     }
+
+    if (browsing) SrdMonsterBrowseSheet(all = srd, copied = copied, onPick = ::fillFrom, onDismiss = { browsing = false })
 
     if (confirmDelete) {
         AlertDialog(
