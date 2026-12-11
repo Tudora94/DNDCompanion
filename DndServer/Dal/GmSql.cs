@@ -304,7 +304,7 @@ FROM DndDb.dbo.Npc WHERE CampaignId = @c AND Introduced = 1", ("@c", SqlDbType.I
             {
                 using var conn = Open();
                 var monsters = new Dictionary<int, Monster>();
-                using (var cmd = Cmd(conn, null, @"SELECT Id, Name, ShownName, Hp, HpDice, ArmorClass, InitiativeBonus, Cr, Abilities
+                using (var cmd = Cmd(conn, null, @"SELECT Id, Name, ShownName, Hp, HpDice, ArmorClass, InitiativeBonus, Cr, Abilities, SrdKey
 FROM DndDb.dbo.Monster WHERE UserId = @u ORDER BY Name, Id", ("@u", SqlDbType.Int, userId)))
                 using (var r = cmd.ExecuteReader())
                     while (r.Read())
@@ -312,7 +312,7 @@ FROM DndDb.dbo.Monster WHERE UserId = @u ORDER BY Name, Id", ("@u", SqlDbType.In
                         {
                             Id = r.GetInt32(0), Name = r.GetString(1), ShownName = r.IsDBNull(2) ? null : r.GetString(2), Hp = r.GetInt32(3),
                             HpDice = r.IsDBNull(4) ? null : r.GetString(4), ArmorClass = r.GetInt32(5), InitiativeBonus = r.GetInt32(6),
-                            Cr = r.IsDBNull(7) ? null : r.GetString(7), Abilities = r.GetString(8)
+                            Cr = r.IsDBNull(7) ? null : r.GetString(7), Abilities = r.GetString(8), SrdKey = r.IsDBNull(9) ? null : r.GetString(9)
                         };
                 if (monsters.Count == 0) return new List<Monster>();
                 var ids = string.Join(",", monsters.Keys);
@@ -351,8 +351,16 @@ WHERE PM.MonsterId IN ({ids})"))
                 int id = req.Id;
                 if (id == 0)
                 {
-                    using var cmd = Cmd(conn, tx, @"INSERT INTO DndDb.dbo.Monster (UserId, Name, ShownName, Hp, HpDice, ArmorClass, InitiativeBonus, Cr, Abilities, UpdateTime)
-OUTPUT INSERTED.Id VALUES (@u, @n, @shown, @hp, @dice, @ac, @init, @cr, @ab, @t)", ps);
+                    // A copy of an SRD monster (#266) must name one that exists.
+                    string? srdKey = null;
+                    if (req.SrdKey != null)
+                    {
+                        using var check = Cmd(conn, tx, "SELECT 1 FROM DndDb.dbo.RulesEntry WHERE Kind = N'monster' AND EntryKey = @k", ("@k", SqlDbType.NVarChar, req.SrdKey));
+                        if (check.ExecuteScalar() == null) return (0, "Unknown SRD monster");
+                        srdKey = req.SrdKey;
+                    }
+                    using var cmd = Cmd(conn, tx, @"INSERT INTO DndDb.dbo.Monster (UserId, Name, ShownName, Hp, HpDice, ArmorClass, InitiativeBonus, Cr, Abilities, UpdateTime, SrdKey)
+OUTPUT INSERTED.Id VALUES (@u, @n, @shown, @hp, @dice, @ac, @init, @cr, @ab, @t, @srd)", ps.Append(("@srd", SqlDbType.NVarChar, (object?)srdKey)).ToArray());
                     id = Convert.ToInt32(cmd.ExecuteScalar());
                 }
                 else

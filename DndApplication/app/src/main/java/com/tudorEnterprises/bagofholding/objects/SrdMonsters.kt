@@ -13,8 +13,11 @@ import com.tudorEnterprises.bagofholding.wizard.strList
 /** One SRD 5.2.1 monster from the rules (`monster` kind, docs/rules-data.md), with its details for copying. */
 data class SrdMonster(val key: String, val name: String, val line: String, val data: JsonObject)
 
-/** What the monster search shows: the GM's own monsters, and SRD monsters they don't have a copy of yet. */
-data class MonsterSearchResult(val mine: List<Monster>, val srd: List<SrdMonster>, val moreSrd: Boolean)
+/**
+ * What the monster search shows: the monsters the GM made, their copies of SRD monsters, and SRD monsters they
+ * haven't copied yet (#134, #266).
+ */
+data class MonsterSearchResult(val mine: List<Monster>, val srdCopies: List<Monster>, val srd: List<SrdMonster>, val moreSrd: Boolean)
 
 /**
  * The SRD monsters in the monster search (#134): parsing the cached `GetKind/monster` entries, one search over
@@ -22,7 +25,7 @@ data class MonsterSearchResult(val mine: List<Monster>, val srd: List<SrdMonster
  */
 object SrdMonsters {
     /** How many SRD matches are listed at once; typing more narrows them. */
-    const val SRD_LIMIT = 30
+    const val SRD_LIMIT = 10
 
     fun parse(entries: List<RulesEntryDto>?): List<SrdMonster> = entries.orEmpty()
         .filter { it.kind.isNullOrEmpty() || it.kind == "monster" }
@@ -35,18 +38,23 @@ object SrdMonsters {
         }
 
     /**
-     * One search over the GM's [library] and the [srd] monsters. The GM's own come first and are listed even with
-     * no [query]; SRD monsters need a query (there are over 300), names starting with it first, and are left out
-     * when [mineOnly] is set or the library already has a monster of that name (the copy is listed instead).
+     * One search over the GM's [library] and the [srd] monsters. The monsters the GM made come first and are listed
+     * even with no [query]. Then the SRD side: their copies of SRD monsters, then SRD monsters they haven't copied
+     * (an SRD monster with a copy is listed only as the copy), names starting with the query first, at most [limit]
+     * between them. The SRD side needs a query (there are over 300), and [mineOnly] leaves it out altogether: a copy
+     * is still an SRD monster.
      */
     fun search(library: List<Monster>, srd: List<SrdMonster>, query: String, mineOnly: Boolean, limit: Int = SRD_LIMIT): MonsterSearchResult {
         val q = query.trim()
-        val mine = library.filter { q.isEmpty() || it.name.contains(q, ignoreCase = true) || it.shownName.orEmpty().contains(q, ignoreCase = true) }
-        if (mineOnly || q.isEmpty()) return MonsterSearchResult(mine, emptyList(), false)
-        val owned = library.map { it.name.trim().lowercase() }.toSet()
-        val matches = srd.filter { it.name.contains(q, ignoreCase = true) && it.name.trim().lowercase() !in owned }
-            .sortedBy { if (it.name.startsWith(q, ignoreCase = true)) 0 else 1 }
-        return MonsterSearchResult(mine, matches.take(limit), matches.size > limit)
+        fun Monster.matches() = q.isEmpty() || name.contains(q, ignoreCase = true) || shownName.orEmpty().contains(q, ignoreCase = true)
+        val mine = library.filter { it.srdKey.isNullOrBlank() && it.matches() }
+        if (mineOnly || q.isEmpty()) return MonsterSearchResult(mine, emptyList(), emptyList(), false)
+        val startsFirst = { name: String -> if (name.startsWith(q, ignoreCase = true)) 0 else 1 }
+        val copies = library.filter { !it.srdKey.isNullOrBlank() && it.matches() }.sortedBy { startsFirst(it.name) }
+        val copied = library.mapNotNull { it.srdKey?.takeIf { k -> k.isNotBlank() } }.toSet()
+        val matches = srd.filter { it.name.contains(q, ignoreCase = true) && it.key !in copied }.sortedBy { startsFirst(it.name) }
+        val shownCopies = copies.take(limit)
+        return MonsterSearchResult(mine, shownCopies, matches.take(limit - shownCopies.size), copies.size + matches.size > limit)
     }
 
     /**
@@ -58,6 +66,7 @@ object SrdMonsters {
         val d = m.data
         return Monster(
             name = m.name.trim().take(90),
+            srdKey = m.key,
             hp = d.int("hp", 1).coerceIn(1, 9999),
             hpDice = d.str("hpDice").trim().take(30).ifEmpty { null },
             armorClass = d.int("ac", 10).coerceIn(0, 50),

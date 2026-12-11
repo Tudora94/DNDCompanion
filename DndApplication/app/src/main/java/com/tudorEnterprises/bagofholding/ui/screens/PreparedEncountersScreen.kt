@@ -298,6 +298,9 @@ internal fun PreparedEncounterDialog(
         if (choosing) {
             val q = query.trim()
             item { MonsterSearchBar(query, { query = it }, mineOnly, { mineOnly = it }, label = if (inCampaign) "Search NPCs and monsters" else "Search monsters") }
+            // Done choosing sits under the search, so it's in reach without scrolling past the list; it's a gold button
+            // so it reads as one (#218).
+            item { PrimaryButton("Done choosing", onClick = { choosing = false }) }
             val npcMatches = if (inCampaign) LiveSessionLogic.searchNpcs(npcs, q) else emptyList()
             val found = SrdMonsters.search((monsters + copied).distinctBy { it.id }, srdMonsters, q, mineOnly)
             // One list: NPCs, then your monsters, then the SRD's, each on its own card (#134).
@@ -308,6 +311,11 @@ internal fun PreparedEncounterDialog(
                 }
             } + found.mine.map { m ->
                 MonsterChoice("mon" + m.id, m.name, m.statLine(), "Yours") {
+                    picked = LiveSessionLogic.addPicked(picked, NewMonster(m.name, m.hp, m.armorClass, m.initiativeBonus, 1, shownName = m.shownName, monsterId = m.id))
+                }
+            } + found.srdCopies.map { m ->
+                // Your copy of an SRD monster: already in your monsters, but still SRD (#266).
+                MonsterChoice("mon" + m.id, m.name, m.statLine(), "SRD") {
                     picked = LiveSessionLogic.addPicked(picked, NewMonster(m.name, m.hp, m.armorClass, m.initiativeBonus, 1, shownName = m.shownName, monsterId = m.id))
                 }
             } + found.srd.map { m ->
@@ -331,9 +339,7 @@ internal fun PreparedEncounterDialog(
                 inCampaign -> "No NPCs or saved monsters yet. Type a name to search the SRD, or make a custom monster below."
                 else -> "Your monster library is empty. Type a name to search the SRD, or make a custom monster below."
             }
-            item { MonsterChoiceList(choices, empty, srdSearchNote(q, mineOnly, found.srd.size, found.moreSrd, srdMonsters.isNotEmpty())) }
-            // Done choosing is a gold button so it reads as one (#218), after the list.
-            item { PrimaryButton("Done choosing", onClick = { choosing = false }) }
+            item { MonsterChoiceList(choices, empty, srdSearchNote(q, mineOnly, found.srd.size + found.srdCopies.size, found.moreSrd, srdMonsters.isNotEmpty())) }
         }
         item { SectionHeader("Custom monsters") }
         monsterRowsEditor(rows, onRows = { rows = it }, minRows = 0, withLibraryOptions = true)

@@ -200,6 +200,11 @@ internal fun MonsterFormDialog(
                 MonsterChoice("fmon" + m.id, m.name, m.statLine(), "Yours") {
                     picked = LiveSessionLogic.addPicked(picked, NewMonster(m.name, m.hp, m.armorClass, m.initiativeBonus, 1, shownName = m.shownName, monsterId = m.id))
                 }
+            } + found.srdCopies.map { m ->
+                // Your copy of an SRD monster: already in your monsters, but still SRD (#266).
+                MonsterChoice("fmon" + m.id, m.name, m.statLine(), "SRD") {
+                    picked = LiveSessionLogic.addPicked(picked, NewMonster(m.name, m.hp, m.armorClass, m.initiativeBonus, 1, shownName = m.shownName, monsterId = m.id))
+                }
             } + found.srd.map { m ->
                 MonsterChoice("fsrd" + m.key, m.name, m.line.ifBlank { "Monster" }, "SRD", if (copying == m.key) "Adding…" else "Add", enabled = copying == null) {
                     if (copying == null) {
@@ -217,7 +222,7 @@ internal fun MonsterFormDialog(
                 }
             }
             val empty = if (q.isEmpty()) "No NPCs or saved monsters yet. Type a name to search the SRD, or make a custom monster below." else "Nothing matches \"$q\". Use Custom monster below to make one."
-            item { MonsterChoiceList(choices, empty, srdSearchNote(q, mineOnly, found.srd.size, found.moreSrd, srdMonsters.isNotEmpty())) }
+            item { MonsterChoiceList(choices, empty, srdSearchNote(q, mineOnly, found.srd.size + found.srdCopies.size, found.moreSrd, srdMonsters.isNotEmpty())) }
             item { SectionHeader("Custom monster") }
         }
         monsterRowsEditor(rows, onRows = { rows = it }, minRows = if (canFind) 0 else 1)
