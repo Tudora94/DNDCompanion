@@ -10,8 +10,8 @@ Two people work on this, Sheldon (product) and Alex (lead dev, repo owner), ofte
 - `DndApplication/`: Android app, Kotlin and Jetpack Compose, package `com.tudorEnterprises.bagofholding`. Retrofit (`interfaces/`, `networking/`), a Room cache (`dataStorage/`), screens in `ui/screens/`.
 - `SQL/`: schema scripts. **`SQL/run-order.txt` is the authoritative order**; see `SQL/README.md`.
 - `tests/e2e/`: end-to-end API tests (Python) run against a real SQL Server in Docker. See `tests/README.md`.
-- `docs/`: `decisions.md` (product and technical decisions so far; read it before designing anything), design notes and plans (for example `srd-plan.md`).
-- `Postman/`: API collection.
+- `docs/`: `decisions.md` (product and technical decisions so far; read it before designing anything), `app-test-script.md` (manual test script for the app on a device), design notes and plans (for example `srd-plan.md`).
+- `Postman/`: API collection with a request for every endpoint; add or change the request when you add or change an endpoint. See its `README.md`.
 - `Portal/`: static web portal (sign-in, landing page, account deletion for Google Play), deployed as its own IIS application at `/portal`. Uses only existing API endpoints. See its `README.md`.
 
 ## How work is coordinated
@@ -41,6 +41,7 @@ cd DndApplication && ./gradlew :app:assembleDebug :app:testDebugUnitTest
 - **Every PR into `Main` runs these automatically** (`.github/workflows/pr-checks.yml`): the API build and e2e tests, the app build and unit tests, and the portal browser test. Each runs only when the PR changes that part. They use no secrets and deploy nothing. Don't merge while "All checks" is red.
 - New server behaviour gets an end-to-end test in `tests/e2e/`. New pure app logic gets a JVM unit test in `app/src/test/`.
 - In the PR description, say what you tested **and what you didn't**. In particular, say whether you saw the screens on a device: cloud sessions have no emulator.
+- **On a device:** `docs/app-test-script.md` is the manual test script (a smoke pass plus checks per area, each with an ID). Name the checks you ran in the PR, and add checks for new features in the same PR.
 
 ## Conventions
 

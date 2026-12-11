@@ -449,6 +449,193 @@
 						}
 					},
 					"response": []
+				},
+				{
+					"name": "getCampaignCode",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{bearerToken}}",
+									"type": "string"
+								}
+							]
+						},
+						"url": {
+							"raw": "{{base_Url}}/api/CampaignNew/GetCampaignCode/{{campaignId}}",
+							"host": [
+								"{{base_Url}}"
+							],
+							"path": [
+								"api",
+								"CampaignNew",
+								"GetCampaignCode",
+								"{{campaignId}}"
+							]
+						},
+						"description": "The campaign's current join code (\"\" if none, or it has expired), for the GM's campaign page."
+					},
+					"response": []
+				},
+				{
+					"name": "archiveCampaign",
+					"request": {
+						"method": "POST",
+						"header": [],
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{bearerToken}}",
+									"type": "string"
+								}
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"campaignId\": {{campaignId}},\n  \"archived\": false,\n  \"updateTime\": {{updateTime}}\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{base_Url}}/api/CampaignNew/ArchiveCampaign",
+							"host": [
+								"{{base_Url}}"
+							],
+							"path": [
+								"api",
+								"CampaignNew",
+								"ArchiveCampaign"
+							]
+						},
+						"description": "Archives (or restores) a campaign. GM only.\n\nFields:\n- `archived`: True to archive, false to restore."
+					},
+					"response": []
+				},
+				{
+					"name": "renameCampaign",
+					"request": {
+						"method": "POST",
+						"header": [],
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{bearerToken}}",
+									"type": "string"
+								}
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"campaignId\": {{campaignId}},\n  \"name\": \"\",\n  \"updateTime\": {{updateTime}}\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{base_Url}}/api/CampaignNew/RenameCampaign",
+							"host": [
+								"{{base_Url}}"
+							],
+							"path": [
+								"api",
+								"CampaignNew",
+								"RenameCampaign"
+							]
+						},
+						"description": "Renames a campaign. GM only."
+					},
+					"response": []
+				},
+				{
+					"name": "removePlayer",
+					"request": {
+						"method": "POST",
+						"header": [],
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{bearerToken}}",
+									"type": "string"
+								}
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"campaignId\": {{campaignId}},\n  \"characterId\": {{characterId}},\n  \"updateTime\": {{updateTime}}\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{base_Url}}/api/CampaignNew/RemovePlayer",
+							"host": [
+								"{{base_Url}}"
+							],
+							"path": [
+								"api",
+								"CampaignNew",
+								"RemovePlayer"
+							]
+						},
+						"description": "Takes a character out of the campaign. GM only."
+					},
+					"response": []
+				},
+				{
+					"name": "awardLevel",
+					"request": {
+						"method": "POST",
+						"header": [],
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{bearerToken}}",
+									"type": "string"
+								}
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"campaignId\": {{campaignId}},\n  \"characterIds\": [],\n  \"updateTime\": {{updateTime}}\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{base_Url}}/api/CampaignNew/AwardLevel",
+							"host": [
+								"{{base_Url}}"
+							],
+							"path": [
+								"api",
+								"CampaignNew",
+								"AwardLevel"
+							]
+						},
+						"description": "Awards one level to each chosen character; their players take it on their own phones. GM only."
+					},
+					"response": []
 				}
 			]
 		},
@@ -793,6 +980,129 @@
 								"UpdateCharacterSheet"
 							]
 						}
+					},
+					"response": []
+				},
+				{
+					"name": "CreateCharacterFromBuild",
+					"request": {
+						"method": "POST",
+						"header": [],
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{bearerToken}}",
+									"type": "string"
+								}
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"userId\": {{userId}},\n  \"updateTime\": {{updateTime}},\n  \"name\": \"Mira Ashgrove\",\n  \"roomCode\": \"\",\n  \"sheet\": {\n    \"className\": \"Wizard\",\n    \"race\": \"High Elf\",\n    \"level\": 1,\n    \"maxHp\": 8,\n    \"currentHp\": 8,\n    \"armorClass\": 11,\n    \"speed\": 30,\n    \"strength\": 8,\n    \"dexterity\": 13,\n    \"constitution\": 15,\n    \"intelligence\": 17,\n    \"wisdom\": 12,\n    \"charisma\": 10,\n    \"gold\": 13,\n    \"notes\": \"Background: Sage\"\n  },\n  \"build\": {\n    \"rulesVersion\": \"{{rulesVersion}}\",\n    \"classKey\": \"wizard\",\n    \"backgroundKey\": \"sage\",\n    \"speciesKey\": \"elf\",\n    \"classSkills\": [\n      \"investigation\",\n      \"medicine\"\n    ],\n    \"classEquipment\": \"A\",\n    \"abilityMethod\": \"standard\",\n    \"baseScores\": {\n      \"str\": 8,\n      \"dex\": 13,\n      \"con\": 14,\n      \"int\": 15,\n      \"wis\": 12,\n      \"cha\": 10\n    },\n    \"abilityBoosts\": {\n      \"con\": 1,\n      \"int\": 2\n    },\n    \"speciesChoices\": {\n      \"lineage\": [\n        \"high-elf\"\n      ],\n      \"spellAbility\": [\n        \"int\"\n      ],\n      \"keen-senses\": [\n        \"perception\"\n      ]\n    },\n    \"featChoices\": [\n      {\n        \"featKey\": \"magic-initiate\",\n        \"source\": \"background\",\n        \"choices\": {\n          \"spellList\": [\n            \"wizard\"\n          ],\n          \"ability\": [\n            \"int\"\n          ]\n        }\n      }\n    ],\n    \"languages\": [\n      \"elvish\",\n      \"draconic\"\n    ],\n    \"alignment\": \"neutral-good\"\n  }\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{base_Url}}/api/Player/CreateCharacterFromBuild",
+							"host": [
+								"{{base_Url}}"
+							],
+							"path": [
+								"api",
+								"Player",
+								"CreateCharacterFromBuild"
+							]
+						},
+						"description": "Creates a character from the creation wizard: the character, its sheet and every choice made (the build), in one transaction, then joins the campaign if a code was given. A bad code doesn't stop the character being created; the response says it didn't join."
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"const json = pm.response.json();",
+									"if (json.success) pm.environment.set(\"characterId\", json.playerId);"
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"response": []
+				},
+				{
+					"name": "GetCharacterBuild",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{bearerToken}}",
+									"type": "string"
+								}
+							]
+						},
+						"url": {
+							"raw": "{{base_Url}}/api/Player/GetCharacterBuild/{{userId}}/{{characterId}}",
+							"host": [
+								"{{base_Url}}"
+							],
+							"path": [
+								"api",
+								"Player",
+								"GetCharacterBuild",
+								"{{userId}}",
+								"{{characterId}}"
+							]
+						},
+						"description": "The choices a character was made with. The owner, or the GM of the campaign it has joined, can read them."
+					},
+					"response": []
+				},
+				{
+					"name": "LevelUp",
+					"request": {
+						"method": "POST",
+						"header": [],
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{bearerToken}}",
+									"type": "string"
+								}
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"userId\": {{userId}},\n  \"characterId\": {{characterId}},\n  \"updateTime\": {{updateTime}},\n  \"hpMethod\": \"\",\n  \"hpRoll\": 0,\n  \"increases\": {}\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{base_Url}}/api/Player/LevelUp",
+							"host": [
+								"{{base_Url}}"
+							],
+							"path": [
+								"api",
+								"Player",
+								"LevelUp"
+							]
+						},
+						"description": "Takes the level the GM awarded: hit points, and an Ability Score Improvement where the level gives one. Owner only.\n\nFields:\n- `hpMethod`: \"average\" or \"roll\".\n- `hpRoll`: What the player rolled on the Hit Die, when HpMethod is \"roll\".\n- `increases`: Ability Score Improvement points by ability (\"str\", \"dex\", ...). Empty at levels without one."
 					},
 					"response": []
 				}
@@ -1338,6 +1648,232 @@
 						}
 					},
 					"response": []
+				},
+				{
+					"name": "SetNameRevealed",
+					"request": {
+						"method": "PATCH",
+						"header": [],
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{bearerToken}}",
+									"type": "string"
+								}
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"itemId\": {{itemId}},\n  \"isRevealed\": false\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{base_Url}}/api/Inventory/SetNameRevealed",
+							"host": [
+								"{{base_Url}}"
+							],
+							"path": [
+								"api",
+								"Inventory",
+								"SetNameRevealed"
+							]
+						},
+						"description": "GM only: show players an unidentified item's real name (or hide it again)."
+					},
+					"response": []
+				},
+				{
+					"name": "UseCharge",
+					"request": {
+						"method": "PATCH",
+						"header": [],
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{bearerToken}}",
+									"type": "string"
+								}
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"itemId\": {{itemId}}\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{base_Url}}/api/Inventory/UseCharge",
+							"host": [
+								"{{base_Url}}"
+							],
+							"path": [
+								"api",
+								"Inventory",
+								"UseCharge"
+							]
+						},
+						"description": "The character holding the item, or the GM, uses one of its charges."
+					},
+					"response": []
+				},
+				{
+					"name": "RefillCharges",
+					"request": {
+						"method": "PATCH",
+						"header": [],
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{bearerToken}}",
+									"type": "string"
+								}
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"itemId\": {{itemId}}\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{base_Url}}/api/Inventory/RefillCharges",
+							"host": [
+								"{{base_Url}}"
+							],
+							"path": [
+								"api",
+								"Inventory",
+								"RefillCharges"
+							]
+						},
+						"description": "GM only: refill an item's charges."
+					},
+					"response": []
+				},
+				{
+					"name": "GiveItemToCharacter",
+					"request": {
+						"method": "PATCH",
+						"header": [],
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{bearerToken}}",
+									"type": "string"
+								}
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"itemId\": {{itemId}},\n  \"toCharacterId\": 0\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{base_Url}}/api/Inventory/GiveItemToCharacter",
+							"host": [
+								"{{base_Url}}"
+							],
+							"path": [
+								"api",
+								"Inventory",
+								"GiveItemToCharacter"
+							]
+						},
+						"description": "A player gives an item their character holds to another character in the same campaign."
+					},
+					"response": []
+				},
+				{
+					"name": "GetLibrary",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{bearerToken}}",
+									"type": "string"
+								}
+							]
+						},
+						"url": {
+							"raw": "{{base_Url}}/api/Inventory/GetLibrary/{{userId}}",
+							"host": [
+								"{{base_Url}}"
+							],
+							"path": [
+								"api",
+								"Inventory",
+								"GetLibrary",
+								"{{userId}}"
+							]
+						},
+						"description": "The GM's item library: reusable items kept apart from any campaign."
+					},
+					"response": []
+				},
+				{
+					"name": "AddLibraryItemToCampaign",
+					"request": {
+						"method": "POST",
+						"header": [],
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{bearerToken}}",
+									"type": "string"
+								}
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"libraryItemId\": 0,\n  \"campaignId\": {{campaignId}}\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{base_Url}}/api/Inventory/AddLibraryItemToCampaign",
+							"host": [
+								"{{base_Url}}"
+							],
+							"path": [
+								"api",
+								"Inventory",
+								"AddLibraryItemToCampaign"
+							]
+						},
+						"description": "GM only: put a copy of a library item in the campaign's unassigned items."
+					},
+					"response": []
 				}
 			]
 		},
@@ -1647,6 +2183,76 @@
 								"{{preparedEncounterId}}"
 							]
 						}
+					},
+					"response": []
+				},
+				{
+					"name": "GetLibraryEncounters",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{bearerToken}}",
+									"type": "string"
+								}
+							]
+						},
+						"url": {
+							"raw": "{{base_Url}}/api/Prep/GetLibraryEncounters/{{userId}}",
+							"host": [
+								"{{base_Url}}"
+							],
+							"path": [
+								"api",
+								"Prep",
+								"GetLibraryEncounters",
+								"{{userId}}"
+							]
+						},
+						"description": "The encounters the GM keeps in GM tools, not in any campaign yet."
+					},
+					"response": []
+				},
+				{
+					"name": "CopyEncounterToCampaign",
+					"request": {
+						"method": "POST",
+						"header": [],
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{bearerToken}}",
+									"type": "string"
+								}
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"userId\": {{userId}},\n  \"id\": 0,\n  \"campaignId\": {{campaignId}}\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{base_Url}}/api/Prep/CopyEncounterToCampaign",
+							"host": [
+								"{{base_Url}}"
+							],
+							"path": [
+								"api",
+								"Prep",
+								"CopyEncounterToCampaign"
+							]
+						},
+						"description": "Copies an encounter from GM tools into one of the GM's campaigns; the original stays for reuse."
 					},
 					"response": []
 				}
@@ -2027,6 +2633,381 @@
 					"response": []
 				},
 				{
+					"name": "GetSessionHistory",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{bearerToken}}",
+									"type": "string"
+								}
+							]
+						},
+						"url": {
+							"raw": "{{base_Url}}/api/Session/GetSessionHistory/{{userId}}/{{campaignId}}",
+							"host": [
+								"{{base_Url}}"
+							],
+							"path": [
+								"api",
+								"Session",
+								"GetSessionHistory",
+								"{{userId}}",
+								"{{campaignId}}"
+							]
+						},
+						"description": "The campaign's ended sessions for the GM's campaign page, and the next session's number."
+					},
+					"response": []
+				},
+				{
+					"name": "GetSessionRecap",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{bearerToken}}",
+									"type": "string"
+								}
+							]
+						},
+						"url": {
+							"raw": "{{base_Url}}/api/Session/GetSessionRecap/{{userId}}/{{sessionId}}",
+							"host": [
+								"{{base_Url}}"
+							],
+							"path": [
+								"api",
+								"Session",
+								"GetSessionRecap",
+								"{{userId}}",
+								"{{sessionId}}"
+							]
+						},
+						"description": "One session's recap for the GM: fights, loot, their saved recap and their private notes."
+					},
+					"response": []
+				},
+				{
+					"name": "Undo",
+					"request": {
+						"method": "POST",
+						"header": [],
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{bearerToken}}",
+									"type": "string"
+								}
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"userId\": {{userId}},\n  \"sessionId\": {{sessionId}},\n  \"eventId\": 0\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{base_Url}}/api/Session/Undo",
+							"host": [
+								"{{base_Url}}"
+							],
+							"path": [
+								"api",
+								"Session",
+								"Undo"
+							]
+						},
+						"description": "Undoes the GM's latest undoable change (HP, a condition, an NPC reveal, a removal, a fate)."
+					},
+					"response": []
+				},
+				{
+					"name": "NpcAction",
+					"request": {
+						"method": "POST",
+						"header": [],
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{bearerToken}}",
+									"type": "string"
+								}
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"userId\": {{userId}},\n  \"sessionId\": {{sessionId}},\n  \"npcId\": {{npcId}},\n  \"action\": 0,\n  \"sectionId\": {{sectionId}}\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{base_Url}}/api/Session/NpcAction",
+							"host": [
+								"{{base_Url}}"
+							],
+							"path": [
+								"api",
+								"Session",
+								"NpcAction"
+							]
+						},
+						"description": "Introduce an NPC, reveal their real name, or one of their secrets. Everyone at the table gets a pop-up.\n\nFields:\n- `action`: See NpcActionKind.\n- `sectionId`: For RevealSection."
+					},
+					"response": []
+				},
+				{
+					"name": "RequestRoll",
+					"request": {
+						"method": "POST",
+						"header": [],
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{bearerToken}}",
+									"type": "string"
+								}
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"userId\": {{userId}},\n  \"sessionId\": {{sessionId}},\n  \"characterId\": {{characterId}},\n  \"kind\": 0,\n  \"ability\": \"\",\n  \"dc\": 0\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{base_Url}}/api/Session/RequestRoll",
+							"host": [
+								"{{base_Url}}"
+							],
+							"path": [
+								"api",
+								"Session",
+								"RequestRoll"
+							]
+						},
+						"description": "Fields:\n- `characterId`: Null = everyone at the table.\n- `kind`: 1 ability check, 2 saving throw."
+					},
+					"response": []
+				},
+				{
+					"name": "SendRoll",
+					"request": {
+						"method": "POST",
+						"header": [],
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{bearerToken}}",
+									"type": "string"
+								}
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"userId\": {{userId}},\n  \"sessionId\": {{sessionId}},\n  \"requestId\": 0,\n  \"characterId\": {{characterId}},\n  \"total\": 0\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{base_Url}}/api/Session/SendRoll",
+							"host": [
+								"{{base_Url}}"
+							],
+							"path": [
+								"api",
+								"Session",
+								"SendRoll"
+							]
+						},
+						"description": "A player sends their total for a roll the GM asked for (or the GM types it in for them)."
+					},
+					"response": []
+				},
+				{
+					"name": "CloseRoll",
+					"request": {
+						"method": "POST",
+						"header": [],
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{bearerToken}}",
+									"type": "string"
+								}
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"userId\": {{userId}},\n  \"sessionId\": {{sessionId}}\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{base_Url}}/api/Session/CloseRoll",
+							"host": [
+								"{{base_Url}}"
+							],
+							"path": [
+								"api",
+								"Session",
+								"CloseRoll"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "DeathSave",
+					"request": {
+						"method": "POST",
+						"header": [],
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{bearerToken}}",
+									"type": "string"
+								}
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"userId\": {{userId}},\n  \"sessionId\": {{sessionId}},\n  \"characterId\": {{characterId}},\n  \"roll\": 0\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{base_Url}}/api/Session/DeathSave",
+							"host": [
+								"{{base_Url}}"
+							],
+							"path": [
+								"api",
+								"Session",
+								"DeathSave"
+							]
+						},
+						"description": "Fields:\n- `roll`: The d20 as rolled (1-20)."
+					},
+					"response": []
+				},
+				{
+					"name": "UseItem",
+					"request": {
+						"method": "POST",
+						"header": [],
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{bearerToken}}",
+									"type": "string"
+								}
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"userId\": {{userId}},\n  \"sessionId\": {{sessionId}},\n  \"characterId\": {{characterId}},\n  \"itemId\": {{itemId}},\n  \"amount\": 0\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{base_Url}}/api/Session/UseItem",
+							"host": [
+								"{{base_Url}}"
+							],
+							"path": [
+								"api",
+								"Session",
+								"UseItem"
+							]
+						},
+						"description": "Use a potion or a charge of an item the character holds.\n\nFields:\n- `amount`: For an item that heals: the HP rolled. 0 otherwise."
+					},
+					"response": []
+				},
+				{
+					"name": "GiveCoins",
+					"request": {
+						"method": "POST",
+						"header": [],
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{bearerToken}}",
+									"type": "string"
+								}
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"userId\": {{userId}},\n  \"sessionId\": {{sessionId}},\n  \"gold\": 0,\n  \"characterIds\": [],\n  \"toPartyFund\": false,\n  \"fromEncounterId\": 0\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{base_Url}}/api/Session/GiveCoins",
+							"host": [
+								"{{base_Url}}"
+							],
+							"path": [
+								"api",
+								"Session",
+								"GiveCoins"
+							]
+						},
+						"description": "Fields:\n- `gold`: Gold pieces in all.\n- `characterIds`: Split evenly between these characters (any left over goes to the party fund if it's included, otherwise to the first).\n- `fromEncounterId`: The finished fight whose gold this is, if any: giving it clears it from the Loot tab."
+					},
+					"response": []
+				},
+				{
 					"name": "Encounter",
 					"item": [
 						{
@@ -2333,8 +3314,999 @@
 								}
 							},
 							"response": []
+						},
+						{
+							"name": "SkipEncounterGold",
+							"request": {
+								"method": "POST",
+								"header": [],
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{bearerToken}}",
+											"type": "string"
+										}
+									]
+								},
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"userId\": {{userId}},\n  \"sessionId\": {{sessionId}},\n  \"encounterId\": 0\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{base_Url}}/api/Session/SkipEncounterGold",
+									"host": [
+										"{{base_Url}}"
+									],
+									"path": [
+										"api",
+										"Session",
+										"SkipEncounterGold"
+									]
+								},
+								"description": "Leaves a finished fight's prepared gold out, without handing anything out (#222)."
+							},
+							"response": []
+						},
+						{
+							"name": "RollForMonsters",
+							"request": {
+								"method": "POST",
+								"header": [],
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{bearerToken}}",
+											"type": "string"
+										}
+									]
+								},
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"userId\": {{userId}},\n  \"sessionId\": {{sessionId}}\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{base_Url}}/api/Session/RollForMonsters",
+									"host": [
+										"{{base_Url}}"
+									],
+									"path": [
+										"api",
+										"Session",
+										"RollForMonsters"
+									]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "PreviousTurn",
+							"request": {
+								"method": "POST",
+								"header": [],
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{bearerToken}}",
+											"type": "string"
+										}
+									]
+								},
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"userId\": {{userId}},\n  \"sessionId\": {{sessionId}}\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{base_Url}}/api/Session/PreviousTurn",
+									"host": [
+										"{{base_Url}}"
+									],
+									"path": [
+										"api",
+										"Session",
+										"PreviousTurn"
+									]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "RemoveCombatant",
+							"request": {
+								"method": "POST",
+								"header": [],
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{bearerToken}}",
+											"type": "string"
+										}
+									]
+								},
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"userId\": {{userId}},\n  \"sessionId\": {{sessionId}},\n  \"combatantId\": {{combatantId}}\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{base_Url}}/api/Session/RemoveCombatant",
+									"host": [
+										"{{base_Url}}"
+									],
+									"path": [
+										"api",
+										"Session",
+										"RemoveCombatant"
+									]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "RevealCombatantName",
+							"request": {
+								"method": "POST",
+								"header": [],
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{bearerToken}}",
+											"type": "string"
+										}
+									]
+								},
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"userId\": {{userId}},\n  \"sessionId\": {{sessionId}},\n  \"combatantId\": {{combatantId}}\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{base_Url}}/api/Session/RevealCombatantName",
+									"host": [
+										"{{base_Url}}"
+									],
+									"path": [
+										"api",
+										"Session",
+										"RevealCombatantName"
+									]
+								},
+								"description": "Players see a monster's (or NPC's) real name in the turn order from now on."
+							},
+							"response": []
+						},
+						{
+							"name": "SetFate",
+							"request": {
+								"method": "POST",
+								"header": [],
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{bearerToken}}",
+											"type": "string"
+										}
+									]
+								},
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"userId\": {{userId}},\n  \"sessionId\": {{sessionId}},\n  \"combatantId\": {{combatantId}},\n  \"fate\": 0\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{base_Url}}/api/Session/SetFate",
+									"host": [
+										"{{base_Url}}"
+									],
+									"path": [
+										"api",
+										"Session",
+										"SetFate"
+									]
+								},
+								"description": "What happened to an NPC at 0 HP: dead, knocked out or fled.\n\nFields:\n- `fate`: See NpcFate."
+							},
+							"response": []
 						}
 					]
+				}
+			]
+		},
+		{
+			"name": "Legacy",
+			"item": [
+				{
+					"name": "GetCampaignDetails",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{bearerToken}}",
+									"type": "string"
+								}
+							]
+						},
+						"url": {
+							"raw": "{{base_Url}}/Campaign",
+							"host": [
+								"{{base_Url}}"
+							],
+							"path": [
+								"Campaign"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "SetAllowedRace",
+					"request": {
+						"method": "POST",
+						"header": [],
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{bearerToken}}",
+									"type": "string"
+								}
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{base_Url}}/AllowedRace",
+							"host": [
+								"{{base_Url}}"
+							],
+							"path": [
+								"AllowedRace"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "GetAllowedRaces",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{bearerToken}}",
+									"type": "string"
+								}
+							]
+						},
+						"url": {
+							"raw": "{{base_Url}}/AllowedRace",
+							"host": [
+								"{{base_Url}}"
+							],
+							"path": [
+								"AllowedRace"
+							]
+						}
+					},
+					"response": []
+				}
+			],
+			"description": "Older endpoints from the first version of the server. The app and portal no longer call them."
+		},
+		{
+			"name": "GM tools",
+			"item": [
+				{
+					"name": "GetNpcs",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{bearerToken}}",
+									"type": "string"
+								}
+							]
+						},
+						"url": {
+							"raw": "{{base_Url}}/api/Gm/GetNpcs/{{userId}}",
+							"host": [
+								"{{base_Url}}"
+							],
+							"path": [
+								"api",
+								"Gm",
+								"GetNpcs",
+								"{{userId}}"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "SaveNpc",
+					"request": {
+						"method": "POST",
+						"header": [],
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{bearerToken}}",
+									"type": "string"
+								}
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"userId\": {{userId}},\n  \"id\": 0,\n  \"campaignId\": {{campaignId}},\n  \"name\": \"\",\n  \"shownName\": \"\",\n  \"role\": \"\",\n  \"location\": \"\",\n  \"faction\": \"\",\n  \"status\": 0,\n  \"attitude\": 0,\n  \"statMonsterId\": 0,\n  \"maxHp\": 0,\n  \"currentHp\": 0,\n  \"armorClass\": 0,\n  \"initiativeBonus\": 0,\n  \"description\": \"\",\n  \"notes\": \"\",\n  \"sections\": [\n    {\n      \"id\": 0,\n      \"title\": \"\",\n      \"body\": \"\",\n      \"isRevealed\": false\n    }\n  ]\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{base_Url}}/api/Gm/SaveNpc",
+							"host": [
+								"{{base_Url}}"
+							],
+							"path": [
+								"api",
+								"Gm",
+								"SaveNpc"
+							]
+						},
+						"description": "Fields:\n- `id`: 0 to create.\n- `campaignId`: Only read when creating; null keeps them in GM tools until MoveNpcToCampaign. An NPC stays in its campaign (copy it to use it elsewhere).\n- `currentHp`: Null keeps the current HP (a new NPC starts at full).\n- `sections`: The full list. Existing sections (by id) keep whether they're revealed; new ones (id 0) start hidden; sections left out are deleted.\n- `sections.id`: 0 for a new section when saving."
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"const json = pm.response.json();",
+									"if (json.success) pm.environment.set(\"npcId\", json.id);"
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"response": []
+				},
+				{
+					"name": "IntroduceNpc",
+					"request": {
+						"method": "PATCH",
+						"header": [],
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{bearerToken}}",
+									"type": "string"
+								}
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"userId\": {{userId}},\n  \"npcId\": {{npcId}}\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{base_Url}}/api/Gm/IntroduceNpc",
+							"host": [
+								"{{base_Url}}"
+							],
+							"path": [
+								"api",
+								"Gm",
+								"IntroduceNpc"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "RevealNpcName",
+					"request": {
+						"method": "PATCH",
+						"header": [],
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{bearerToken}}",
+									"type": "string"
+								}
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"userId\": {{userId}},\n  \"npcId\": {{npcId}}\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{base_Url}}/api/Gm/RevealNpcName",
+							"host": [
+								"{{base_Url}}"
+							],
+							"path": [
+								"api",
+								"Gm",
+								"RevealNpcName"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "HealNpc",
+					"request": {
+						"method": "PATCH",
+						"header": [],
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{bearerToken}}",
+									"type": "string"
+								}
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"userId\": {{userId}},\n  \"npcId\": {{npcId}}\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{base_Url}}/api/Gm/HealNpc",
+							"host": [
+								"{{base_Url}}"
+							],
+							"path": [
+								"api",
+								"Gm",
+								"HealNpc"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "SetNpcSectionRevealed",
+					"request": {
+						"method": "PATCH",
+						"header": [],
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{bearerToken}}",
+									"type": "string"
+								}
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"userId\": {{userId}},\n  \"sectionId\": {{sectionId}},\n  \"isRevealed\": false\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{base_Url}}/api/Gm/SetNpcSectionRevealed",
+							"host": [
+								"{{base_Url}}"
+							],
+							"path": [
+								"api",
+								"Gm",
+								"SetNpcSectionRevealed"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "CopyNpc",
+					"request": {
+						"method": "POST",
+						"header": [],
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{bearerToken}}",
+									"type": "string"
+								}
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"userId\": {{userId}},\n  \"npcId\": {{npcId}},\n  \"toCampaignId\": 0\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{base_Url}}/api/Gm/CopyNpc",
+							"host": [
+								"{{base_Url}}"
+							],
+							"path": [
+								"api",
+								"Gm",
+								"CopyNpc"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "MoveNpcToCampaign",
+					"request": {
+						"method": "PATCH",
+						"header": [],
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{bearerToken}}",
+									"type": "string"
+								}
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"userId\": {{userId}},\n  \"npcId\": {{npcId}},\n  \"campaignId\": {{campaignId}}\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{base_Url}}/api/Gm/MoveNpcToCampaign",
+							"host": [
+								"{{base_Url}}"
+							],
+							"path": [
+								"api",
+								"Gm",
+								"MoveNpcToCampaign"
+							]
+						},
+						"description": "Moves an NPC kept in GM tools into one of the GM's campaigns, HP and secrets included."
+					},
+					"response": []
+				},
+				{
+					"name": "DeleteNpc",
+					"request": {
+						"method": "DELETE",
+						"header": [],
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{bearerToken}}",
+									"type": "string"
+								}
+							]
+						},
+						"url": {
+							"raw": "{{base_Url}}/api/Gm/DeleteNpc/{{userId}}/{{npcId}}",
+							"host": [
+								"{{base_Url}}"
+							],
+							"path": [
+								"api",
+								"Gm",
+								"DeleteNpc",
+								"{{userId}}",
+								"{{npcId}}"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "GetKnownNpcs",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{bearerToken}}",
+									"type": "string"
+								}
+							]
+						},
+						"url": {
+							"raw": "{{base_Url}}/api/Gm/GetKnownNpcs/{{userId}}/{{campaignId}}",
+							"host": [
+								"{{base_Url}}"
+							],
+							"path": [
+								"api",
+								"Gm",
+								"GetKnownNpcs",
+								"{{userId}}",
+								"{{campaignId}}"
+							]
+						},
+						"description": "For everyone in the campaign: the NPCs the party has met, as the party knows them."
+					},
+					"response": []
+				},
+				{
+					"name": "GetMonsters",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{bearerToken}}",
+									"type": "string"
+								}
+							]
+						},
+						"url": {
+							"raw": "{{base_Url}}/api/Gm/GetMonsters/{{userId}}",
+							"host": [
+								"{{base_Url}}"
+							],
+							"path": [
+								"api",
+								"Gm",
+								"GetMonsters",
+								"{{userId}}"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "SaveMonster",
+					"request": {
+						"method": "POST",
+						"header": [],
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{bearerToken}}",
+									"type": "string"
+								}
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"userId\": {{userId}},\n  \"id\": 0,\n  \"name\": \"\",\n  \"shownName\": \"\",\n  \"hp\": 0,\n  \"hpDice\": \"\",\n  \"armorClass\": 0,\n  \"initiativeBonus\": 0,\n  \"cr\": \"\",\n  \"abilities\": \"\",\n  \"attacks\": [\n    {\n      \"name\": \"\",\n      \"toHit\": 0,\n      \"damage\": \"\"\n    }\n  ],\n  \"srdKey\": \"\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{base_Url}}/api/Gm/SaveMonster",
+							"host": [
+								"{{base_Url}}"
+							],
+							"path": [
+								"api",
+								"Gm",
+								"SaveMonster"
+							]
+						},
+						"description": "Fields:\n- `id`: 0 to create.\n- `srdKey`: When creating: the SRD monster this is a copy of (#266). Ignored when updating, so a copy stays marked as one after the GM edits it."
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"const json = pm.response.json();",
+									"if (json.success) pm.environment.set(\"monsterId\", json.id);"
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"response": []
+				},
+				{
+					"name": "DeleteMonster",
+					"request": {
+						"method": "DELETE",
+						"header": [],
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{bearerToken}}",
+									"type": "string"
+								}
+							]
+						},
+						"url": {
+							"raw": "{{base_Url}}/api/Gm/DeleteMonster/{{userId}}/{{monsterId}}",
+							"host": [
+								"{{base_Url}}"
+							],
+							"path": [
+								"api",
+								"Gm",
+								"DeleteMonster",
+								"{{userId}}",
+								"{{monsterId}}"
+							]
+						}
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "Rules",
+			"item": [
+				{
+					"name": "GetRules",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{bearerToken}}",
+									"type": "string"
+								}
+							]
+						},
+						"url": {
+							"raw": "{{base_Url}}/api/Rules/GetRules/{{userId}}/{{rulesVersion}}",
+							"host": [
+								"{{base_Url}}"
+							],
+							"path": [
+								"api",
+								"Rules",
+								"GetRules",
+								"{{userId}}",
+								"{{rulesVersion}}"
+							],
+							"query": [
+								{
+									"key": "revision",
+									"value": "",
+									"disabled": true
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "GetKind",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{bearerToken}}",
+									"type": "string"
+								}
+							]
+						},
+						"url": {
+							"raw": "{{base_Url}}/api/Rules/GetKind/{{userId}}/{{rulesVersion}}/{{kind}}",
+							"host": [
+								"{{base_Url}}"
+							],
+							"path": [
+								"api",
+								"Rules",
+								"GetKind",
+								"{{userId}}",
+								"{{rulesVersion}}",
+								"{{kind}}"
+							],
+							"query": [
+								{
+									"key": "revision",
+									"value": "",
+									"disabled": true
+								}
+							]
+						},
+						"description": "Every entry of one kind (e.g. \"monster\"), unless the caller already has this revision of it."
+					},
+					"response": []
+				},
+				{
+					"name": "Search",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{bearerToken}}",
+									"type": "string"
+								}
+							]
+						},
+						"url": {
+							"raw": "{{base_Url}}/api/Rules/Search/{{userId}}/{{rulesVersion}}/{{kind}}?q=goblin&limit=50",
+							"host": [
+								"{{base_Url}}"
+							],
+							"path": [
+								"api",
+								"Rules",
+								"Search",
+								"{{userId}}",
+								"{{rulesVersion}}",
+								"{{kind}}"
+							],
+							"query": [
+								{
+									"key": "q",
+									"value": "goblin",
+									"disabled": false
+								},
+								{
+									"key": "spellClass",
+									"value": "",
+									"disabled": true
+								},
+								{
+									"key": "spellLevel",
+									"value": "",
+									"disabled": true
+								},
+								{
+									"key": "limit",
+									"value": "50",
+									"disabled": false
+								}
+							]
+						},
+						"description": "Entries of one kind whose name contains q (any case), at most limit (default 50, up to 200), as key, name, source and a one-line summary. For spells, spellClass (\"wizard\") and spellLevel (0-9) narrow the list."
+					},
+					"response": []
+				},
+				{
+					"name": "GetEntry",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{bearerToken}}",
+									"type": "string"
+								}
+							]
+						},
+						"url": {
+							"raw": "{{base_Url}}/api/Rules/GetEntry/{{userId}}/{{rulesVersion}}/{{kind}}/{{key}}",
+							"host": [
+								"{{base_Url}}"
+							],
+							"path": [
+								"api",
+								"Rules",
+								"GetEntry",
+								"{{userId}}",
+								"{{rulesVersion}}",
+								"{{kind}}",
+								"{{key}}"
+							]
+						},
+						"description": "One entry with its details, e.g. kind \"monster\", key \"goblin-warrior\"."
+					},
+					"response": []
 				}
 			]
 		}
