@@ -86,7 +86,7 @@ class SrdMonstersTest {
         val mine = listOf(Monster(id = 3, name = "Goblin Warrior"))
         val r = SrdMonsters.search(mine, srdList, "goblin warrior", mineOnly = false)
         assertEquals(listOf(3), r.mine.map { it.id })
-        assertEquals(listOf("goblin-warrior"), r.srd.map { it.key })
+        assertEquals(listOf("goblin-warrior", "hobgoblin-warrior"), r.srd.map { it.key })
     }
 
     @Test
