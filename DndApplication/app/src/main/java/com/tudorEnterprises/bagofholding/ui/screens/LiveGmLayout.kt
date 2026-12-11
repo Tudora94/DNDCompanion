@@ -1,5 +1,6 @@
 package com.tudorEnterprises.bagofholding.ui.screens
 
+import com.tudorEnterprises.bagofholding.ui.components.ConditionTags
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -353,6 +354,7 @@ internal fun SelectedCharacterPanel(
                 modifier = Modifier.clip(RoundedCornerShape(6.dp)).clickable(role = Role.Button, onClick = onOpenSheet).padding(vertical = 6.dp, horizontal = 2.dp),
             )
         }
+        ConditionTags(a.conditions)
         if (a.isDown) {
             DownBox(LiveSessionLogic.savesText(a.deathSuccesses, a.deathFailures))
         }
@@ -568,6 +570,7 @@ internal fun CombatantPanel(
                 modifier = Modifier.fillMaxWidth().clip(ButtonShape).background(AppColors.Background).border(1.dp, AppColors.Border, ButtonShape).padding(horizontal = 12.dp, vertical = 10.dp),
             )
         }
+        if (c.fate == null) ConditionTags(c.conditions, rounds = c.conditionRounds)
         if (LiveSessionLogic.needsFate(c)) OutlineAction("At 0 HP: decide what happened", onDecideFate, Modifier.fillMaxWidth(), color = AppColors.GoldLight, border = AppColors.Gold)
         if (!c.isMonster && c.maxHp > 0 && c.hp <= 0) DownBox(LiveSessionLogic.savesText(c.deathSuccesses, c.deathFailures))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

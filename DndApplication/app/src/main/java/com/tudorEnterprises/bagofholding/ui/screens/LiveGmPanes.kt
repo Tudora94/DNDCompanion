@@ -1,5 +1,6 @@
 package com.tudorEnterprises.bagofholding.ui.screens
 
+import com.tudorEnterprises.bagofholding.ui.components.ConditionTags
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -409,7 +410,9 @@ internal fun PlayerTurnOrder(encounter: EncounterState, characterId: Int, modifi
                         }
                     }
                     val status = LiveSessionLogic.playerRowStatus(c)
-                    Text(
+                    if (LiveSessionLogic.showsConditionTags(c)) {
+                        ConditionTags(c.conditions, Modifier.padding(top = 4.dp), rounds = c.conditionRounds, color = if (c.isMonster) AppColors.Warning else AppColors.InfoText)
+                    } else Text(
                         status, fontSize = 12.sp, lineHeight = 15.sp,
                         color = when {
                             status == "No conditions" || out -> AppColors.Dim

@@ -9,6 +9,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.performClick
@@ -398,5 +399,49 @@ class ScreenshotTest {
         answers["GetNpcs"] = "gm-npcs.json"
         answers["GetMonsters"] = "gm-monsters.json"
         screen("campaign-npcs", "NPCs") { CampaignNpcsScreen(rememberNavController(), 1, "Crypt of the Ashen Saint") }
+    }
+    /** A party member's condition tapped on the player's page: its SRD rules text (#137). */
+    @Test
+    fun playerConditionRules() {
+        seatPlayer()
+        answers["GetLiveSession"] = "live-player.json"
+        answers["GetKind"] = "srd-reference-sample.json"
+        screen("player-condition-rules", "Wisdom", before = {
+            compose.onNode(hasScrollAction()).performScrollToNode(hasText("YOUR ITEMS"))
+            compose.onAllNodesWithText("Poisoned").onLast().performClick()
+            compose.waitUntil(10000) { compose.onAllNodes(hasText("Rules text from", substring = true)).fetchSemanticsNodes().isNotEmpty() }
+        }) { LiveSessionPlayerScreen(rememberNavController(), 1, 11) }
+    }
+
+    /** A condition the SRD doesn't have, and the "What do conditions do?" list, from the GM's condition picker. */
+    @Test
+    fun conditionRulesAll() {
+        answers["GetKind"] = "srd-reference-sample.json"
+        screen("condition-rules-all", "Rules text from") {
+            com.tudorEnterprises.bagofholding.ui.components.ConditionRulesSheet(listOf("Blessed", "Blinded", "Prone"), onDismiss = {})
+        }
+    }
+
+    private fun itemForm(name: String, before: () -> Unit) {
+        answers["GetKind"] = "srd-reference-sample.json"
+        screen(name, "Start from the SRD", before = before) {
+            com.tudorEnterprises.bagofholding.ui.dialogs.ItemFormSheet(onDismiss = {}, onConfirm = { _, _ -> })
+        }
+    }
+
+    /** The new item form's SRD search (#137). */
+    @Test
+    fun itemFormSrdSearch() = itemForm("item-form-srd-search") {
+        compose.onAllNodes(hasSetTextAction())[0].performTextInput("heal")
+        compose.waitUntil(5000) { compose.onAllNodes(hasText("Potions of Healing")).fetchSemanticsNodes().isNotEmpty() }
+    }
+
+    /** The form filled in from a picked SRD item. */
+    @Test
+    fun itemFormSrdPicked() = itemForm("item-form-srd-picked") {
+        compose.onAllNodes(hasSetTextAction())[0].performTextInput("potion of")
+        compose.waitUntil(5000) { compose.onAllNodes(hasText("Potion of Healing")).fetchSemanticsNodes().isNotEmpty() }
+        compose.onAllNodesWithText("Potion of Healing")[0].performClick()
+        compose.waitUntil(5000) { compose.onAllNodes(hasText("Filled in from", substring = true)).fetchSemanticsNodes().isNotEmpty() }
     }
 }
