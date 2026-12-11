@@ -32,6 +32,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
@@ -42,6 +43,11 @@ import com.tudorEnterprises.bagofholding.objects.CharacterMath
 import com.tudorEnterprises.bagofholding.wizard.ABILITY_KEYS
 import com.tudorEnterprises.bagofholding.wizard.ABILITY_SHORT
 import com.tudorEnterprises.bagofholding.wizard.CharacterBuild
+import com.tudorEnterprises.bagofholding.wizard.CreatorSpellData
+import com.tudorEnterprises.bagofholding.wizard.CreatorSpells
+import com.tudorEnterprises.bagofholding.dataModels.requests.SpellChoice
+import com.tudorEnterprises.bagofholding.objects.SrdSpells
+import com.tudorEnterprises.bagofholding.ui.screens.SpellSheet
 import com.tudorEnterprises.bagofholding.wizard.EquipmentPackage
 import com.tudorEnterprises.bagofholding.wizard.FEAT_SOURCE_BACKGROUND
 import com.tudorEnterprises.bagofholding.wizard.FEAT_SOURCE_SPECIES
@@ -54,7 +60,7 @@ import com.tudorEnterprises.bagofholding.wizard.WizardLogic
 import com.tudorEnterprises.bagofholding.wizard.WizardStep
 
 /*
- * The six steps of the character creation wizard. Each one shows the rules for its choices and reports changes
+ * The steps of the character creation wizard. Each one shows the rules for its choices and reports changes
  * through onBuild; the arithmetic and bookkeeping are in WizardLogic (unit tested).
  */
 
@@ -502,10 +508,84 @@ fun DetailsStep(
     MutedText("Optional. Check with your GM before playing an evil character.", Modifier.padding(top = 6.dp))
 }
 
-// ---- Step 6: review -----------------------------------------------------------------------------------------
+// ---- Spells (only for characters with spells, #275) ----------------------------------------------------------
+
+/**
+ * The spells a new character starts with: each group to choose from (class cantrips and spells, the Wizard's spellbook
+ * and what's prepared, Magic Initiate, Pact of the Tome), and the spells their species or invocation gives. Tapping a
+ * spell picks it; "Read" opens its rules text.
+ */
+@Composable
+fun SpellsStep(rules: RulesBook, build: CharacterBuild, data: CreatorSpellData?, loaded: Boolean, onBuild: (CharacterBuild) -> Unit) {
+    val granted = CreatorSpells.granted(rules, build)
+    var reading by remember { mutableStateOf<String?>(null) }
+    when {
+        !loaded -> MutedText("Loading the spells…")
+        data == null -> MutedText("Couldn't load the spells. They need the internet once. You can still create the character and add spells on its Spells tab.")
+    }
+    if (granted.isNotEmpty()) {
+        SectionHeader("You already know")
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            granted.forEach { g ->
+                val spell = data?.spell(g.key)
+                SpellPickRow(spell?.name ?: g.key, listOfNotNull(g.source, spell?.let { SrdSpells.meta(it) }).joinToString(" · "),
+                    picked = true, enabled = false, onPick = {}, onRead = spell?.let { { reading = it.key } })
+            }
+        }
+    }
+    if (data == null) return
+    val picks = CreatorSpells.picks(rules, build, data)
+    val groups = CreatorSpells.groups(rules, build, data)
+    if (groups.isEmpty() && granted.isEmpty()) {
+        MutedText("No spells to choose at level 1.")
+    }
+    groups.forEach { g ->
+        val picked = picks[g.id].orEmpty()
+        val done = picked.size >= g.count
+        SectionHeader(g.title, if (g.count == 1) (if (done) "Chosen" else "Choose 1") else "${picked.size} of ${g.count}", done)
+        if (g.note.isNotEmpty()) MutedText(g.note, Modifier.padding(bottom = 6.dp))
+        val options = CreatorSpells.options(rules, build, data, g)
+        if (options.isEmpty()) MutedText(if (g.from != null) "Choose your spellbook's spells first." else "No spells to choose from.")
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            options.forEach { spell ->
+                val selected = spell.key in picked
+                SpellPickRow(spell.name, SrdSpells.meta(spell), selected, enabled = selected || !done || g.count == 1,
+                    onPick = { onBuild(CreatorSpells.setPicks(build, g.id, WizardLogic.toggle(picked, spell.key, g.count))) },
+                    onRead = { reading = spell.key })
+            }
+        }
+    }
+    MutedText("You can change your spells later on your character's Spells tab.", Modifier.padding(top = 12.dp))
+    reading?.let { key ->
+        SpellSheet(spell = data.spell(key), loading = false, fallbackName = key, owned = null, classKey = null,
+            onAdd = null, onPrepared = null, onRemove = null, onDismiss = { reading = null })
+    }
+}
+
+/** A spell to pick: tap the row to choose it, "Read" for its rules text. */
+@Composable
+private fun SpellPickRow(name: String, meta: String, picked: Boolean, enabled: Boolean, onPick: () -> Unit, onRead: (() -> Unit)?) {
+    AppCard(Modifier.fillMaxWidth(), selected = picked, onClick = if (enabled) onPick else null, role = Role.Checkbox) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(name, color = if (enabled || picked) AppColors.Text else AppColors.Dim, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                if (meta.isNotBlank()) MutedText(meta)
+            }
+            if (onRead != null) {
+                Text("Read", color = AppColors.Gold, fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable(onClick = onRead).padding(horizontal = 10.dp, vertical = 8.dp))
+            }
+        }
+    }
+}
+
+// ---- Review -------------------------------------------------------------------------------------------------
 
 @Composable
-fun ReviewStep(rules: RulesBook, build: CharacterBuild, name: String, open: List<OpenChoice>, onGoTo: (WizardStep) -> Unit) {
+fun ReviewStep(
+    rules: RulesBook, build: CharacterBuild, name: String, open: List<OpenChoice>, onGoTo: (WizardStep) -> Unit,
+    spells: List<SpellChoice> = emptyList(), spellData: CreatorSpellData? = null,
+) {
     val s = WizardLogic.summarize(rules, build)
     AppCard(Modifier.fillMaxWidth()) {
         Text(name.ifBlank { "Unnamed" }.uppercase(), style = HeadingStyle.copy(fontSize = 20.sp))
@@ -533,6 +613,17 @@ fun ReviewStep(rules: RulesBook, build: CharacterBuild, name: String, open: List
         LabelledRow("Languages", s.languages.joinToString { rules.languageName(it) })
         LabelledRow("Gold", "${s.gold} GP")
     }
+    if (spells.isNotEmpty()) {
+        SectionHeader("Spells")
+        val byLevel = spells.groupBy { spellData?.spell(it.key)?.level ?: 0 }.toSortedMap()
+        AppCard(Modifier.fillMaxWidth()) {
+            byLevel.forEach { (level, list) ->
+                LabelledRow(if (level == 0) "Cantrips" else "Level $level", list.joinToString { c ->
+                    (spellData?.spell(c.key)?.name ?: c.key) + if (level > 0 && !c.prepared) " (in book)" else ""
+                })
+            }
+        }
+    }
     if (s.equipment.isNotEmpty()) {
         SectionHeader("Equipment")
         s.equipment.forEach { BodyText(it, Modifier.padding(bottom = 4.dp)) }
@@ -558,5 +649,4 @@ fun ReviewStep(rules: RulesBook, build: CharacterBuild, name: String, open: List
             }
         }
     }
-    MutedText("Spells aren't part of the wizard yet. Note your cantrips and spells on your sheet for now.", Modifier.padding(top = 12.dp))
 }

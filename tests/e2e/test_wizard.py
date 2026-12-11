@@ -105,12 +105,15 @@ def build(**over):
     return b
 
 
-def request(name="Mira Ashgrove", user_id=None, sheet_over=None, **build_over):
+def request(name="Mira Ashgrove", user_id=None, sheet_over=None, spells=None, **build_over):
     sheet = {"className": "Wizard", "race": "High Elf", "level": 1, "maxHp": 8, "currentHp": 8, "armorClass": 11, "speed": 30,
              "strength": 8, "dexterity": 13, "constitution": 15, "intelligence": 17, "wisdom": 12, "charisma": 10, "gold": 13,
              "notes": "Background: Sage"}
     sheet.update(sheet_over or {})
-    return {"userId": user_id or pl_id, "updateTime": now(), "name": name, "sheet": sheet, "build": build(**build_over)}
+    req = {"userId": user_id or pl_id, "updateTime": now(), "name": name, "sheet": sheet, "build": build(**build_over)}
+    if spells is not None:
+        req["spells"] = spells
+    return req
 
 
 s, r = call("POST", "/api/Player/CreateCharacterFromBuild", pl, request())
@@ -129,8 +132,29 @@ check("the build comes back with every choice", s == 200 and r["exists"] and b["
       and b["speciesKey"] == "elf" and b["build"]["speciesChoices"]["lineage"] == ["high-elf"]
       and b["build"]["featChoices"][0]["choices"]["spellList"] == ["wizard"], msg(r))
 
+check("a character made without spells has none", sh.get("spells") == [], json.dumps(sh.get("spells")))
+
+# Spells chosen in the creator (#275)
+picked = [{"key": "prestidigitation", "prepared": True}, {"key": "fire-bolt", "prepared": True},
+          {"key": "magic-missile", "prepared": True}, {"key": "shield", "prepared": False}]
+s, r = call("POST", "/api/Player/CreateCharacterFromBuild", pl, request(name="Ilsa", spells=picked))
+check("a character can start with spells", s == 200 and r["success"], msg(r))
+ilsa = r["playerId"] if isinstance(r, dict) else 0
+s, r = call("GET", f"/api/Player/GetCharacterSheet/{pl_id}/{ilsa}", pl)
+sp = (r.get("sheet") or {}).get("spells") or [] if isinstance(r, dict) else []
+check("they're on its sheet, sorted, with their prepared flags",
+      [(x["key"], x["level"], x["prepared"]) for x in sp] ==
+      [("fire-bolt", 0, True), ("prestidigitation", 0, True), ("magic-missile", 1, True), ("shield", 1, False)], json.dumps(sp))
+s, r = call("POST", "/api/Player/SetCharacterSpells", pl, {"userId": pl_id, "characterId": ilsa, "spells": [{"key": "shield", "prepared": True}]})
+check("and can be changed afterwards like any spells", s == 200 and r["success"], msg(r))
+
 # Validation
 for label, kwargs in [
+    ("a spell that isn't in the rules", {"spells": [{"key": "fireball-of-doom", "prepared": True}]}),
+    ("an item key as a spell", {"spells": [{"key": "longsword", "prepared": True}]}),
+    ("the same spell twice", {"spells": [{"key": "shield", "prepared": True}, {"key": "shield", "prepared": False}]}),
+    ("a spell with no key", {"spells": [{"key": "", "prepared": True}]}),
+    ("more than 100 spells", {"spells": [{"key": f"s{i}", "prepared": True} for i in range(101)]}),
     ("a blank name", {"name": "  "}),
     ("level 2", {"sheet_over": {"level": 2}}),
     ("strength 31", {"sheet_over": {"strength": 31}}),
@@ -148,7 +172,7 @@ req["build"] = "wizard"
 s, r = call("POST", "/api/Player/CreateCharacterFromBuild", pl, req)
 check("rejects a build that isn't an object", s == 400)
 _, after = call("GET", f"/api/Player/GetPlayers/{pl_id}", pl)
-check("rejected requests create no characters", len(after["players"]) == len(mine["players"]))
+check("rejected requests create no characters", len(after["players"]) == len(mine["players"]) + 1)
 
 s, r = call("POST", "/api/Player/CreateCharacterFromBuild", other, request())
 check("can't create a character for someone else", s == 400)

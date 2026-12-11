@@ -57,6 +57,9 @@ import com.tudorEnterprises.bagofholding.ui.dialogs.CreateCharacterDialog
 import com.tudorEnterprises.bagofholding.ui.screens.createNameOnlyCharacter
 import com.tudorEnterprises.bagofholding.ui.theme.DndApplicationTheme
 import com.tudorEnterprises.bagofholding.wizard.CharacterBuild
+import com.tudorEnterprises.bagofholding.wizard.CreatorSpellData
+import com.tudorEnterprises.bagofholding.wizard.CreatorSpellRepository
+import com.tudorEnterprises.bagofholding.wizard.CreatorSpells
 import com.tudorEnterprises.bagofholding.wizard.RulesLoad
 import com.tudorEnterprises.bagofholding.wizard.RulesRepository
 import com.tudorEnterprises.bagofholding.wizard.WizardLogic
@@ -70,7 +73,8 @@ private val buildSaver = Saver<CharacterBuild, String>(
 )
 
 /**
- * The character creation wizard (#162): six steps covering every level 1 choice in SRD 5.2.1. Creating the
+ * The character creation wizard (#162): six or seven steps (Spells only for characters with spells, #275) covering
+ * every level 1 choice in SRD 5.2.1. Creating the
  * character saves it, its sheet and every choice on the server in one go. "Skip, just a name" keeps the old
  * quick path.
  */
@@ -95,8 +99,19 @@ fun CharacterWizardScreen(navController: NavController) {
         load = null
         load = RulesRepository(context).load(build.rulesVersion)
     }
+    // The SRD spells and class tables, for the Spells step: null while loading or if they can't be loaded.
+    var spellData by remember { mutableStateOf<CreatorSpellData?>(null) }
+    var spellsLoaded by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        spellData = CreatorSpellRepository.load(context, build.rulesVersion)
+        spellsLoaded = true
+    }
 
     val step = WizardStep.entries[stepIndex]
+    val steps = WizardStep.steps((load as? RulesLoad.Loaded)?.rules, build)
+    val stepPosition = steps.indexOf(step).coerceAtLeast(0)
+    val nextStep = steps.getOrNull(stepPosition + 1)
+    val previousStep = steps.getOrNull(stepPosition - 1)
     val started = build != CharacterBuild() || name.isNotBlank()
 
     fun leave() = navController.popBackStack()
@@ -109,7 +124,7 @@ fun CharacterWizardScreen(navController: NavController) {
     }
 
     BackHandler {
-        val previous = step.previous
+        val previous = previousStep
         if (confirmLeave) {
             confirmLeave = false
         } else if (previous != null) {
@@ -130,6 +145,7 @@ fun CharacterWizardScreen(navController: NavController) {
                 sheet = WizardLogic.sheet(rules, build),
                 build = build,
                 updateTime = updateTime,
+                spells = CreatorSpells.toSave(rules, build, spellData),
             )
             if (result.success && result.playerId != 0) {
                 val sql = CharacterSqlActivity(context)
@@ -167,9 +183,9 @@ fun CharacterWizardScreen(navController: NavController) {
                         }
                     }
                 }
-                StepProgress(stepIndex, WizardStep.entries.size)
+                StepProgress(stepPosition, steps.size)
                 Text(
-                    "NEW CHARACTER · STEP ${step.number} OF ${WizardStep.entries.size}",
+                    "NEW CHARACTER · STEP ${stepPosition + 1} OF ${steps.size}",
                     color = AppColors.Muted, fontSize = 12.sp, letterSpacing = 1.5.sp,
                     modifier = Modifier.padding(top = 14.dp),
                 )
@@ -201,7 +217,8 @@ fun CharacterWizardScreen(navController: NavController) {
                                 WizardStep.SPECIES -> SpeciesStep(l.rules, build, onBuild)
                                 WizardStep.ABILITIES -> AbilitiesStep(l.rules, build, onBuild)
                                 WizardStep.DETAILS -> DetailsStep(l.rules, build, name, roomCode, { name = it }, { roomCode = it }, onBuild)
-                                WizardStep.REVIEW -> ReviewStep(l.rules, build, name, WizardLogic.openChoices(l.rules, build, name), ::goTo)
+                                WizardStep.SPELLS -> SpellsStep(l.rules, build, spellData, spellsLoaded, onBuild)
+                                WizardStep.REVIEW -> ReviewStep(l.rules, build, name, WizardLogic.openChoices(l.rules, build, name, spellData), ::goTo, CreatorSpells.toSave(l.rules, build, spellData), spellData)
                             }
                             error?.let { Text(it, color = AppColors.Warning, fontSize = 14.sp, modifier = Modifier.padding(top = 12.dp)) }
                             Spacer(Modifier.height(24.dp))
@@ -217,12 +234,12 @@ fun CharacterWizardScreen(navController: NavController) {
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 OutlinedButton(
-                    onClick = { step.previous?.let { goTo(it) } ?: close() },
+                    onClick = { previousStep?.let { goTo(it) } ?: close() },
                     border = BorderStroke(1.dp, AppColors.Border),
                     modifier = Modifier.weight(1f).height(52.dp),
                     enabled = !creating,
                 ) { Text("Back", color = AppColors.Text) }
-                val next = step.next
+                val next = nextStep
                 if (next != null) {
                     Button(
                         onClick = { goTo(next) },
@@ -231,7 +248,7 @@ fun CharacterWizardScreen(navController: NavController) {
                         modifier = Modifier.weight(2f).height(52.dp),
                     ) { Text("Next: ${next.label}") }
                 } else {
-                    val ready = rules != null && WizardLogic.openChoices(rules, build, name).isEmpty()
+                    val ready = rules != null && spellsLoaded && WizardLogic.openChoices(rules, build, name, spellData).isEmpty()
                     Button(
                         onClick = { rules?.let { create(it) } },
                         enabled = ready && !creating,

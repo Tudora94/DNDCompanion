@@ -86,7 +86,10 @@ Sent as `build` in `POST api/Player/CreateCharacterFromBuild` and returned by `G
   "speciesKey": "elf", "speciesChoices": { "lineage": ["high-elf"], "spellAbility": ["int"], "keen-senses": ["perception"] },
   "abilityMethod": "standard", "baseScores": { "str": 8, "dex": 12, "con": 13, "int": 15, "wis": 14, "cha": 10 },
   "abilityBoosts": { "int": 2, "wis": 1 },
-  "languages": ["elvish", "draconic"], "extraLanguages": [], "expertise": [], "alignment": "neutral-good"
+  "languages": ["elvish", "draconic"], "extraLanguages": [], "expertise": [], "alignment": "neutral-good",
+  "spellChoices": { "class-cantrips": ["fire-bolt", "mage-hand", "light"], "class-spells": ["magic-missile", "shield", "sleep", "mage-armor", "detect-magic", "find-familiar"],
+                    "wizard-prepared": ["magic-missile", "shield", "sleep", "mage-armor"],
+                    "magic-initiate-background-cantrips": ["minor-illusion", "ray-of-frost"], "magic-initiate-background-spell": ["identify"] }
 }
 ```
 
@@ -94,6 +97,7 @@ Sent as `build` in `POST api/Player/CreateCharacterFromBuild` and returned by `G
 - `featChoices[].source` is `background` (the origin feat) or `species` (the Human's Versatile feat).
 - `abilityMethod` is `standard`, `pointBuy` or `roll`. With `roll` the player rolls real dice and types the totals in (the app doesn't roll for players).
 - **Starting equipment** (#228): `CharacterBuild.StartingEquipmentGiven` is 0 until the character first joins a campaign (`AddPlayerToCampaign`, or `CreateCharacterFromBuild` with a campaign code). In the same transaction as the join, the server makes the items of the `classEquipment` and `backgroundEquipment` packages and sets it to 1, so it happens once: rejoining or moving campaign makes nothing. Weapons get their damage and properties, armour its AC, everything its quantity and the entry's summary line as the description. Characters made with "Skip, just a name" have no build and get nothing.
+- **Spells** (#275): `spellChoices` keeps the creator's picks by group (`wizard/CreatorSpells.kt`): `class-cantrips`, `class-spells` (a Wizard's 6 spellbook spells), `wizard-prepared`, `magic-initiate-<background|species>-cantrips` and `-spell`, `tome-cantrips`, `tome-rituals`. The counts come from the class's `class-level` entry for level 1, plus one cantrip for a Cleric's Thaumaturge or a Druid's Magician. Spells a species or invocation gives (High Elf, Drow, Wood Elf, Forest and Rock Gnome, Tiefling, Armor of Shadows, Pact of the Chain) aren't picks; the app adds them. The request's top-level `spells` [{`key`, `prepared`}] is what's saved on the sheet (`CharacterSheet.Spells`), checked like `SetCharacterSpells` (known spells, no repeats, at most 100). If the app couldn't load the spells, it sends none, and the player adds them on the Spells tab.
 - The server checks the four keys exist in `RulesEntry` and the size (32,000 characters at most); the rest is the app's job. The sheet the app sends with it (HP, AC, final scores, gold, notes) is validated like any sheet, at level 1.
 
 ## Character spells (#136)
@@ -105,4 +109,4 @@ The sheet stores the character's spells in `CharacterSheet.Spells` as JSON, `[{"
 
 ## Not covered yet
 
-Choosing spells in the wizard (cantrips, prepared spells, Magic Initiate and species spells; players add them on the Spells tab after creating the character), levels above 1 in the wizard, multiclassing, homebrew editing, portraits.
+Spells from levels above 1 (the level-up screen doesn't add spells yet; players add them on the Spells tab), levels above 1 in the wizard, multiclassing, homebrew editing, portraits.

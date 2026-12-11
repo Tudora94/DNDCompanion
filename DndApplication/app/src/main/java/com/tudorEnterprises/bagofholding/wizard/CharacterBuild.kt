@@ -50,6 +50,10 @@ data class CharacterBuild(
     /** Rogue Expertise: skills (already proficient) whose proficiency bonus is doubled. */
     val expertise: List<String> = emptyList(),
     val alignment: String = "",
+
+    // Spells step (#275)
+    /** Spell keys chosen, by group (CreatorSpells: "class-cantrips", "class-spells", "wizard-prepared", ...). */
+    val spellChoices: Map<String, List<String>> = emptyMap(),
 )
 
 data class CustomBackground(
@@ -99,6 +103,8 @@ data class CreateCharacterFromBuildRequest(
     val roomCode: String?,
     val sheet: WizardSheet,
     val build: CharacterBuild,
+    /** The spells the new character starts with (chosen and granted), saved on its sheet. */
+    val spells: List<com.tudorEnterprises.bagofholding.dataModels.requests.SpellChoice> = emptyList(),
 )
 
 data class CreateCharacterFromBuildResponse(
