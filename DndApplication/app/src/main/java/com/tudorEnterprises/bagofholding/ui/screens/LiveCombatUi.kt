@@ -33,10 +33,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
@@ -52,6 +54,8 @@ import com.tudorEnterprises.bagofholding.dataModels.Npc
 import com.tudorEnterprises.bagofholding.dataModels.statLine
 import com.tudorEnterprises.bagofholding.dataModels.requests.NewMonster
 import com.tudorEnterprises.bagofholding.objects.LiveSessionLogic
+import com.tudorEnterprises.bagofholding.objects.SrdMonsters
+import kotlinx.coroutines.launch
 import com.tudorEnterprises.bagofholding.objects.LiveSessionLogic.MonsterDraft
 import com.tudorEnterprises.bagofholding.ui.components.AppCard
 import com.tudorEnterprises.bagofholding.ui.components.AppChip
@@ -121,9 +125,10 @@ internal fun EndCombatSheet(encounter: EncounterState, lootCount: Int, onEndToLo
 }
 
 /**
- * Start or add to a fight: find the campaign's NPCs and the GM's own monsters (when [npcs] and [library] are given),
- * and type custom monsters in rows of name, HP, AC, initiative bonus and how many. NPCs already in the fight
- * ([inFight]) can't be added again.
+ * Start or add to a fight: one search over the campaign's NPCs, the GM's own monsters and the SRD monsters (when
+ * [npcs] and [library] are given; "Mine only" leaves the SRD out, #134), and custom monsters typed in rows of name,
+ * HP, AC, initiative bonus and how many. An SRD monster is copied into the GM's monsters when it's added. NPCs
+ * already in the fight ([inFight]) can't be added again.
  */
 @Composable
 internal fun MonsterFormDialog(
@@ -140,7 +145,14 @@ internal fun MonsterFormDialog(
     var rows by remember { mutableStateOf(if (canFind) emptyList() else listOf(MonsterDraft())) }
     var picked by remember { mutableStateOf(listOf<NewMonster>()) }
     var query by remember { mutableStateOf("") }
+    var mineOnly by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
+    val srdMonsters = if (canFind) rememberSrdMonsters() else emptyList()
+    // SRD monsters copied into the library while this form is open.
+    var copied by remember { mutableStateOf(listOf<Monster>()) }
+    var copying by remember { mutableStateOf<String?>(null) }
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     LazyFormSheet(
         title = title,
         onDismiss = onDismiss,
@@ -159,12 +171,7 @@ internal fun MonsterFormDialog(
     ) {
         if (canFind) {
             item { SectionHeader("Find") }
-            item {
-                OutlinedTextField(
-                    value = query, onValueChange = { query = it.take(60) }, label = { Text("Your NPCs and monsters") },
-                    singleLine = true, colors = appFieldColors(), modifier = Modifier.fillMaxWidth()
-                )
-            }
+            item { MonsterSearchBar(query, { query = it }, mineOnly, { mineOnly = it }, label = if (npcs != null) "Search NPCs and monsters" else "Search monsters") }
             itemsIndexed(picked) { i, m ->
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
@@ -182,7 +189,8 @@ internal fun MonsterFormDialog(
             }
             val q = query.trim()
             val npcMatches = LiveSessionLogic.searchNpcs(npcs.orEmpty(), q)
-            val monsterMatches = library.orEmpty().filter { q.isEmpty() || it.name.contains(q, ignoreCase = true) || it.shownName.orEmpty().contains(q, ignoreCase = true) }
+            val found = SrdMonsters.search((library.orEmpty() + copied).distinctBy { it.id }, srdMonsters, q, mineOnly)
+            val monsterMatches = found.mine
             items(npcMatches, key = { "fnpc" + it.id }) { n ->
                 val there = n.id in inFight || picked.any { it.npcId == n.id }
                 FindRow(n.name, "NPC · " + n.statLine(), if (n.id in inFight) "In the fight" else if (there) "Added" else "Add", enabled = !there) {
@@ -194,9 +202,25 @@ internal fun MonsterFormDialog(
                     picked = LiveSessionLogic.addPicked(picked, NewMonster(m.name, m.hp, m.armorClass, m.initiativeBonus, 1, shownName = m.shownName, monsterId = m.id))
                 }
             }
-            if (npcMatches.isEmpty() && monsterMatches.isEmpty()) {
-                item { MutedText(if (q.isEmpty()) "No NPCs or saved monsters yet. Add them in GM tools, or make a custom monster below." else "No match. Use Custom monster to make one.") }
+            items(found.srd, key = { "fsrd" + it.key }) { m ->
+                SrdMonsterRow(m, copying = copying == m.key) {
+                    if (copying != null) return@SrdMonsterRow
+                    copying = m.key
+                    scope.launch {
+                        val (saved, failed) = copySrdMonster(context, m)
+                        copying = null
+                        if (saved == null) error = failed
+                        else {
+                            copied = copied + saved
+                            picked = LiveSessionLogic.addPicked(picked, NewMonster(saved.name, saved.hp, saved.armorClass, saved.initiativeBonus, 1, monsterId = saved.id))
+                        }
+                    }
+                }
             }
+            if (npcMatches.isEmpty() && monsterMatches.isEmpty() && found.srd.isEmpty()) {
+                item { MutedText(if (q.isEmpty()) "No NPCs or saved monsters yet. Search the SRD above, add them in GM tools, or make a custom monster below." else "No match. Use Custom monster to make one.") }
+            }
+            srdSearchNote(q, mineOnly, found.srd.size, found.moreSrd, srdMonsters.isNotEmpty())?.let { item { MutedText(it) } }
             item { SectionHeader("Custom monster") }
         }
         monsterRowsEditor(rows, onRows = { rows = it }, minRows = if (canFind) 0 else 1)

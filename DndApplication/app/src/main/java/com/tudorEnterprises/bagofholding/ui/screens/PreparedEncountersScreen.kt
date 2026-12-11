@@ -32,6 +32,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import com.tudorEnterprises.bagofholding.objects.SrdMonsters
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -243,6 +244,14 @@ internal fun PreparedEncounterDialog(
     var picked by remember { mutableStateOf(initial.monsters.orEmpty().filter(LiveSessionLogic::isLinked)) }
     var rows by remember { mutableStateOf(initial.monsters.orEmpty().filterNot(LiveSessionLogic::isLinked).map(LiveSessionLogic::toDraft)) }
     var choosing by remember { mutableStateOf(false) }
+    // One search over NPCs, your monsters and the SRD's; "Mine only" leaves the SRD out (#134).
+    var query by remember { mutableStateOf("") }
+    var mineOnly by remember { mutableStateOf(false) }
+    val srdMonsters = rememberSrdMonsters()
+    var copied by remember { mutableStateOf(listOf<Monster>()) }
+    var copying by remember { mutableStateOf<String?>(null) }
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     var chosenLoot by remember { mutableStateOf(initial.loot.orEmpty().map { it.itemId }.toSet()) }
     var gold by remember { mutableStateOf(if (initial.lootGold > 0) initial.lootGold.toString() else "") }
     var error by remember { mutableStateOf<String?>(null) }
@@ -286,24 +295,48 @@ internal fun PreparedEncounterDialog(
         item {
             // Done choosing is a gold button so it reads as one (#218); it's repeated after the lists below.
             if (choosing) PrimaryButton("Done choosing", onClick = { choosing = false })
-            else TextButton(onClick = { choosing = true }) { Text(if (inCampaign) "+ From your NPCs and monsters" else "+ From your monsters", color = AppColors.Gold) }
+            else TextButton(onClick = { choosing = true }) { Text(if (inCampaign) "+ Find NPCs and monsters" else "+ Find monsters", color = AppColors.Gold) }
         }
         if (choosing) {
+            val q = query.trim()
+            item { MonsterSearchBar(query, { query = it }, mineOnly, { mineOnly = it }, label = if (inCampaign) "Search NPCs and monsters" else "Search monsters") }
+            val npcMatches = if (inCampaign) LiveSessionLogic.searchNpcs(npcs, q) else emptyList()
             if (inCampaign) item { SectionHeader("Your NPCs") }
             if (inCampaign && npcs.isEmpty()) item { MutedText("No NPCs in this campaign yet. Add them in GM tools.") }
-            if (inCampaign) items(npcs, key = { "npc" + it.id }) { n ->
+            else if (inCampaign && npcMatches.isEmpty()) item { MutedText("No NPC matches \"$q\".") }
+            if (inCampaign) items(npcMatches, key = { "npc" + it.id }) { n ->
                 val added = picked.any { it.npcId == n.id }
                 PickRow(n.name, n.statLine(), if (added) "Added" else "Add", enabled = !added) {
                     picked = LiveSessionLogic.addPicked(picked, NewMonster(n.name, n.currentHp, n.armorClass, n.initiativeBonus, 1, npcId = n.id))
                 }
             }
+            val found = SrdMonsters.search((monsters + copied).distinctBy { it.id }, srdMonsters, q, mineOnly)
             item { SectionHeader("Your monsters") }
-            if (monsters.isEmpty()) item { MutedText("Your monster library is empty. Add monsters in GM tools, or save a custom one below for reuse.") }
-            items(monsters, key = { "mon" + it.id }) { m ->
+            if (monsters.isEmpty() && copied.isEmpty()) item { MutedText("Your monster library is empty. Search the SRD above, add monsters in GM tools, or save a custom one below for reuse.") }
+            else if (found.mine.isEmpty()) item { MutedText("None of yours match \"$q\".") }
+            items(found.mine, key = { "mon" + it.id }) { m ->
                 PickRow(m.name, m.statLine(), "Add") {
                     picked = LiveSessionLogic.addPicked(picked, NewMonster(m.name, m.hp, m.armorClass, m.initiativeBonus, 1, shownName = m.shownName, monsterId = m.id))
                 }
             }
+            if (found.srd.isNotEmpty()) item { SectionHeader("SRD monsters") }
+            items(found.srd, key = { "srd" + it.key }) { m ->
+                SrdMonsterRow(m, copying = copying == m.key) {
+                    if (copying != null) return@SrdMonsterRow
+                    copying = m.key
+                    scope.launch {
+                        val (saved, failed) = copySrdMonster(context, m)
+                        copying = null
+                        if (saved == null) error = failed
+                        else {
+                            copied = copied + saved
+                            picked = LiveSessionLogic.addPicked(picked, NewMonster(saved.name, saved.hp, saved.armorClass, saved.initiativeBonus, 1, monsterId = saved.id))
+                        }
+                    }
+                }
+            }
+            if (!mineOnly && q.isNotEmpty() && found.srd.isEmpty() && srdMonsters.isNotEmpty()) item { MutedText("No SRD monster matches \"$q\".") }
+            srdSearchNote(q, mineOnly, found.srd.size, found.moreSrd, srdMonsters.isNotEmpty())?.let { item { MutedText(it) } }
             // Also at the end, so finishing doesn't mean scrolling back up the sheet (#218).
             item { PrimaryButton("Done choosing", onClick = { choosing = false }) }
         }

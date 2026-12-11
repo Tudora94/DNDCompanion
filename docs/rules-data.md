@@ -66,6 +66,8 @@ Every reference kind except `condition` and `class-level` has `line`, a one-line
 
 Monsters are shared, read-only rules entries. When the GM picks one for an encounter (#134), the app copies it into the GM's own monster library (`Monster`), where it can be changed.
 
+**Monster search in the app (#134):** the encounter editor and Start combat / Add to combat have one search field over the GM's own monsters (their homebrew, listed first), the campaign's NPCs where offered, and the SRD monsters; the "Mine only" chip leaves the SRD out. SRD matches appear once something is typed, at most 30 at a time, and an SRD monster the GM already has a library monster of the same name for is listed only as theirs. `objects/SrdMonsterRepository.kt` downloads them with `GetKind/.../monster`, keeps a copy in the app's files (`rules-monster-<version>.json`) for offline use, and asks only for changes by revision. Adding an SRD monster saves a copy to the library straight away (`objects/SrdMonsters.toLibraryMonster`: HP, HP dice, AC, initiative bonus, CR, up to 12 actions that roll damage as attacks with their first damage dice, and the rest of the stat block as the `Abilities` text), so the tracker shows its stat block.
+
 ## Character build (`BuildJson`)
 
 Sent as `build` in `POST api/Player/CreateCharacterFromBuild` and returned by `GET api/Player/GetCharacterBuild/{userId}/{characterId}` (owner, or the GM of the character's campaign). The app's `wizard/CharacterBuild.kt` is the source; every field is optional when reading.
