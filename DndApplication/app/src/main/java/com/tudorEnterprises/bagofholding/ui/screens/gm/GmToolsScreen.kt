@@ -334,6 +334,7 @@ fun GmToolsScreen(navController: NavController, initialTab: String = "items", de
                 initial = monster,
                 onDismiss = { editingMonster = null },
                 onChanged = { scope.launch { refresh() } },
+                library = monsters.orEmpty(),
             )
         }
     }

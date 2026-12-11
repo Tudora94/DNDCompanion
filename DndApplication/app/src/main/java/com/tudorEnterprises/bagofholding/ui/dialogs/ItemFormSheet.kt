@@ -5,7 +5,6 @@ import com.tudorEnterprises.bagofholding.ui.components.Tag
 import com.tudorEnterprises.bagofholding.ui.components.AppCard
 import com.tudorEnterprises.bagofholding.objects.SrdItems
 import com.tudorEnterprises.bagofholding.objects.SrdItemRepository
-import com.tudorEnterprises.bagofholding.objects.SrdItemKind
 import com.tudorEnterprises.bagofholding.objects.SrdItem
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.semantics.Role
@@ -181,8 +180,9 @@ private fun ItemFormFields(item: InventoryItem, isEdit: Boolean, keepReveal: Boo
 }
 
 /**
- * "Start from the SRD" (#137): search the SRD equipment and magic items and fill the form in from a match, which
- * the GM can then change. Loaded with [SrdItemRepository] (cached for offline use).
+ * The top of the new item form (#137, #279): "Search the SRD" over the SRD equipment and magic items, "Browse the SRD"
+ * for ideas, then fill in the rest. Picking one fills the form in, which the GM can then change. Loaded with
+ * [SrdItemRepository] (cached for offline use).
  */
 @Composable
 private fun SrdItemSearch(onPick: (SrdItem) -> Unit) {
@@ -190,30 +190,17 @@ private fun SrdItemSearch(onPick: (SrdItem) -> Unit) {
     val all by produceState<List<SrdItem>?>(null) { value = SrdItemRepository.load(context) }
     var query by remember { mutableStateOf("") }
     var picked by remember { mutableStateOf<String?>(null) }
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        AppTextField(value = query, onValueChange = { query = it.take(40) }, label = "Start from the SRD (e.g. Potion of Healing)")
-        val loaded = all
-        when {
-            query.isBlank() -> picked?.let { MutedText("Filled in from $it (SRD 5.2.1). Change anything you like.") }
-                ?: MutedText("Or fill in everything yourself below.")
-            loaded == null -> MutedText("Loading the SRD items…")
-            loaded.isEmpty() -> MutedText("Couldn't load the SRD items. They need the internet once; after that they work offline.")
-            else -> {
-                val (matches, more) = SrdItems.search(loaded, query)
-                if (matches.isEmpty()) MutedText("No SRD items match \"${query.trim()}\".")
-                matches.forEach { m ->
-                    AppCard(Modifier.fillMaxWidth(), onClick = { onPick(m); picked = m.name; query = "" }, role = Role.Button) {
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Text(m.name, color = AppColors.Text, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-                            Tag(m.kind.tag, if (m.kind == SrdItemKind.MagicItem) TagStyle.Gold else TagStyle.Muted)
-                        }
-                        if (m.line.isNotBlank()) MutedText(m.line)
-                    }
-                }
-                if (more) MutedText("Keep typing to narrow these down.")
-            }
-        }
-    }
+    var browsing by remember { mutableStateOf(false) }
+    val loaded = all
+    val (matches, more) = if (loaded.isNullOrEmpty()) emptyList<SrdItem>() to false else SrdItems.search(loaded, query)
+    fun pick(m: SrdItem) { onPick(m); picked = m.name; query = "" }
+    SrdSearchSection(
+        what = "items", loaded = loaded?.isNotEmpty(), query = query, onQuery = { query = it },
+        matches = matches.map { it.toRow() }, more = more, picked = picked,
+        onPick = { key -> matches.firstOrNull { it.key == key }?.let(::pick) },
+        onBrowse = { browsing = true },
+    )
+    if (browsing) SrdItemBrowseSheet(all = loaded, onPick = ::pick, onDismiss = { browsing = false })
 }
 
 /** A magic weapon's bonus to attack and damage rolls (#221). */

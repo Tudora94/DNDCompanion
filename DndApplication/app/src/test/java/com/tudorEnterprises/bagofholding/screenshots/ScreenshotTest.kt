@@ -468,7 +468,7 @@ class ScreenshotTest {
 
     private fun itemForm(name: String, before: () -> Unit) {
         answers["GetKind"] = "srd-reference-sample.json"
-        screen(name, "Start from the SRD", before = before) {
+        screen(name, "Search the SRD", before = before) {
             com.tudorEnterprises.bagofholding.ui.dialogs.ItemFormSheet(onDismiss = {}, onConfirm = { _, _ -> })
         }
     }
@@ -486,6 +486,86 @@ class ScreenshotTest {
         compose.onAllNodes(hasSetTextAction())[0].performTextInput("potion of")
         compose.waitUntil(5000) { compose.onAllNodes(hasText("Potion of Healing")).fetchSemanticsNodes().isNotEmpty() }
         compose.onAllNodesWithText("Potion of Healing")[0].performClick()
+        compose.waitUntil(5000) { compose.onAllNodes(hasText("Filled in from", substring = true)).fetchSemanticsNodes().isNotEmpty() }
+    }
+
+    /** The SRD entries of a fixture, as [SrdKindCache] would hand them over. */
+    private fun srdEntries(file: String) = com.google.gson.Gson().fromJson(
+        javaClass.getResource("/screenshots/$file")!!.readText(), com.tudorEnterprises.bagofholding.wizard.GetRulesResponse::class.java
+    ).entries!!
+
+    /** "Browse the SRD" for items (#279), opened on its own: the sheet it opens over isn't in a capture. */
+    private fun itemBrowse(name: String, before: () -> Unit) {
+        val entries = srdEntries("srd-reference-sample.json")
+        val items = com.tudorEnterprises.bagofholding.objects.SrdItems.parse(entries.filter { it.kind == "equipment" }, com.tudorEnterprises.bagofholding.objects.SrdItemKind.Equipment) +
+            com.tudorEnterprises.bagofholding.objects.SrdItems.parse(entries.filter { it.kind == "magic-item" }, com.tudorEnterprises.bagofholding.objects.SrdItemKind.MagicItem)
+        screen(name, "SRD items. Tap", before = before) {
+            com.tudorEnterprises.bagofholding.ui.theme.DndApplicationTheme {
+                com.tudorEnterprises.bagofholding.ui.dialogs.SrdItemBrowseSheet(all = items, onPick = {}, onDismiss = {})
+            }
+        }
+    }
+
+    @Test
+    fun itemFormSrdBrowse() = itemBrowse("item-form-srd-browse") {
+        compose.onAllNodesWithText("Magic items")[0].performClick()
+    }
+
+    @Test
+    fun itemFormSrdBrowseOpen() = itemBrowse("item-form-srd-browse-open") {
+        compose.onAllNodes(hasSetTextAction())[0].performTextInput("bag")
+        compose.waitUntil(5000) { compose.onAllNodes(hasText("Bag of Holding")).fetchSemanticsNodes().isNotEmpty() }
+        compose.onAllNodesWithText("Bag of Holding")[0].performClick()
+        compose.waitUntil(5000) { compose.onAllNodes(hasText("Use this")).fetchSemanticsNodes().isNotEmpty() }
+    }
+
+    /** "Browse the SRD" for monsters, opened on its own; the GM has copied the Goblin Warrior. */
+    private fun monsterBrowse(name: String, before: () -> Unit) {
+        val monsters = com.tudorEnterprises.bagofholding.objects.SrdMonsters.parse(srdEntries("srd-monsters-sample.json"))
+        screen(name, "SRD monsters. Tap", before = before) {
+            com.tudorEnterprises.bagofholding.ui.theme.DndApplicationTheme {
+                com.tudorEnterprises.bagofholding.ui.dialogs.SrdMonsterBrowseSheet(all = monsters, copied = setOf("goblin-warrior"), onPick = {}, onDismiss = {})
+            }
+        }
+    }
+
+    @Test
+    fun monsterFormSrdBrowse() = monsterBrowse("monster-form-srd-browse") {
+        compose.onAllNodesWithText("CR 0–1")[0].performClick()
+    }
+
+    @Test
+    fun monsterFormSrdBrowseOpen() = monsterBrowse("monster-form-srd-browse-open") {
+        compose.onAllNodes(hasSetTextAction())[0].performTextInput("owl")
+        compose.waitUntil(5000) { compose.onAllNodes(hasText("Owlbear")).fetchSemanticsNodes().isNotEmpty() }
+        compose.onAllNodesWithText("Owlbear")[0].performClick()
+        compose.waitUntil(5000) { compose.onAllNodes(hasText("Use this")).fetchSemanticsNodes().isNotEmpty() }
+    }
+
+    /** GM tools' new monster form (#279), with real SRD monsters. */
+    private fun monsterForm(name: String, before: () -> Unit) {
+        answers["GetKind"] = "srd-monsters-sample.json"
+        screen(name, "Search the SRD", before = before) {
+            com.tudorEnterprises.bagofholding.ui.theme.DndApplicationTheme {
+                com.tudorEnterprises.bagofholding.ui.screens.gm.MonsterEditor(
+                    initial = com.tudorEnterprises.bagofholding.dataModels.Monster(hp = 0), onDismiss = {}, onChanged = {},
+                    library = listOf(com.tudorEnterprises.bagofholding.dataModels.Monster(id = 5, name = "Goblin Warrior", hp = 10, srdKey = "goblin-warrior")),
+                )
+            }
+        }
+    }
+
+    @Test
+    fun monsterFormSrdSearch() = monsterForm("monster-form-srd-search") {
+        compose.onAllNodes(hasSetTextAction())[0].performTextInput("gob")
+        compose.waitUntil(5000) { compose.onAllNodes(hasText("Goblin Boss")).fetchSemanticsNodes().isNotEmpty() }
+    }
+
+    @Test
+    fun monsterFormSrdPicked() = monsterForm("monster-form-srd-picked") {
+        compose.onAllNodes(hasSetTextAction())[0].performTextInput("owl")
+        compose.waitUntil(5000) { compose.onAllNodes(hasText("Owlbear")).fetchSemanticsNodes().isNotEmpty() }
+        compose.onAllNodesWithText("Owlbear")[0].performClick()
         compose.waitUntil(5000) { compose.onAllNodes(hasText("Filled in from", substring = true)).fetchSemanticsNodes().isNotEmpty() }
     }
 

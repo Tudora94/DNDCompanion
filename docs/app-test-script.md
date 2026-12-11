@@ -212,9 +212,13 @@ Run in Prepared encounters (campaign → Encounters) and again in Start combat /
 | REF-04 | [GM] Select a party member on the table, and a combatant in a fight with a condition; [Player] Combat tab in that fight. | Their conditions show as tags (with rounds left in a fight); tapping one opens its rules. |
 | REF-05 | Tap the condition pill at the top of a character sheet. | The rules of each condition the character has. |
 | REF-06 | Turn the phone's internet off after REF-01 has worked once, then repeat it. | The rules text still shows (it's kept on the phone). On a fresh install with no internet: "Couldn't load the rules text …". |
-| REF-07 | [GM] New item (campaign inventory or GM tools → Items), type "potion of" in "Start from the SRD", pick Potion of Healing. | "Filled in from Potion of Healing (SRD 5.2.1)": Consumable, heals 2d4+2, rules text filled in. Change a field and create; the item saves with your change. |
+| REF-07 | [GM] New item (campaign inventory or GM tools → Items), type "potion of" in "Search the SRD", pick Potion of Healing. | "Filled in from Potion of Healing (SRD 5.2.1)": Consumable, heals 2d4+2, rules text filled in. Change a field and create; the item saves with your change. |
 | REF-08 | Start from Longsword, Chain Mail, Wand of Magic Missiles and Weapon +1. | Damage and properties; AC 16; 7 charges recharging at dawn, Uncommon; magic bonus +1. |
-| REF-09 | Edit an existing item. | No "Start from the SRD" field (it's only for new items). |
+| REF-09 | Edit an existing item. | No "Search the SRD" field or "Browse the SRD" button (they're only for new items). |
+| REF-10 | [GM] New item: the top reads "Search the SRD", then "Browse the SRD", then "Or fill in everything yourself below." Tap Browse the SRD. | Every SRD item, by name, with a count. Kind, Type and Rarity chips narrow the list together; tapping a picked chip clears it. Picking Equipment hides Rarity. |
+| REF-11 | In the browser, tap an item, then Use this. | Its rules text opens under it; Use this closes the browser and fills the form in ("Filled in from …"), the same as picking it from the search. |
+| REF-12 | [GM] GM tools → Monsters → New monster. Type "owl" in "Search the SRD" and pick Owlbear. | "Filled in from Owlbear (SRD 5.2.1)": HP 59, 7d10 + 21, AC 13, CR 3, its attacks and stat block. Save; it's in your monsters and tagged as an SRD copy in the encounter search (not under Mine only). |
+| REF-13 | New monster → Browse the SRD: try the CR, Type and Size chips, open a monster, Use this. | Lowest CR first; the chips combine; a monster you already copied says "In your monsters". Use this fills the form in. Editing an existing monster shows neither the search nor the button. |
 
 ## 15. Spells and rests (SPEL)
 
