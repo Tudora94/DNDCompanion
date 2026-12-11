@@ -35,4 +35,10 @@ data class CharacterSheet(
     val proficiencies: List<String>? = null,
     /** The GM has awarded a level that hasn't been taken yet (set by the server; never sent back). */
     val levelUpPending: Boolean = false,
+    /** The class's spell slots at each spell level, 1 to 9, at this character's level (set by the server). */
+    val spellSlots: List<Int>? = null,
+    /** Slots spent at each spell level, 1 to 9. Changed one level at a time through SetSpellSlotsUsed. */
+    val spellSlotsUsed: List<Int>? = null,
+    /** Warlock Pact Magic: the slots also come back on a short rest. */
+    val pactMagic: Boolean = false,
 )

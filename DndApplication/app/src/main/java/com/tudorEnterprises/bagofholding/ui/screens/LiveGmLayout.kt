@@ -68,6 +68,7 @@ import com.tudorEnterprises.bagofholding.dataModels.RollRequestState
 import com.tudorEnterprises.bagofholding.dataModels.SessionItem
 import com.tudorEnterprises.bagofholding.dataModels.SessionLogEntry
 import com.tudorEnterprises.bagofholding.objects.LiveSessionLogic
+import com.tudorEnterprises.bagofholding.objects.SheetLogic
 import com.tudorEnterprises.bagofholding.objects.LiveSessionLogic.ConditionTone
 import com.tudorEnterprises.bagofholding.ui.components.CanvasIcons
 import com.tudorEnterprises.bagofholding.ui.theme.LabelStyle
@@ -278,13 +279,49 @@ private fun PartyTile(a: Attendee, selected: Boolean, onClick: () -> Unit, modif
     }
 }
 
-/** Session log, Long rest and NPCs, side by side. */
+/** Session log, Rest (short or long) and NPCs, side by side. */
 @Composable
 internal fun TableActions(onLog: () -> Unit, onRest: () -> Unit, onNpcs: () -> Unit) {
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         OutlineAction("Session log", onLog, Modifier.weight(1f), icon = CanvasIcons.Log)
-        OutlineAction("Long rest", onRest, Modifier.weight(1f), icon = CanvasIcons.Moon)
+        OutlineAction("Rest", onRest, Modifier.weight(1f), icon = CanvasIcons.Moon)
         OutlineAction("NPCs", onNpcs, Modifier.weight(1f), icon = CanvasIcons.People)
+    }
+}
+
+/** The GM's choice of rest (#135): a short rest asks players to spend Hit Dice; a long rest restores everything. */
+@Composable
+internal fun GmRestSheet(onShort: () -> Unit, onLong: () -> Unit, onDismiss: () -> Unit) {
+    GmSheet("Take a rest", onDismiss) {
+        Text(
+            "Short rest: each player spends Hit Dice on their phone to heal, and Warlocks get their Pact Magic slots back.",
+            fontSize = 14.sp, lineHeight = 21.sp, color = AppColors.Muted,
+        )
+        OutlineAction("Short rest", onShort, Modifier.fillMaxWidth(), color = AppColors.GoldLight, border = AppColors.Gold, fontSize = 15)
+        Text(
+            "Long rest: everyone at the table goes back to full HP and gets every Hit Die and spell slot back. Temporary HP is cleared.",
+            fontSize = 14.sp, lineHeight = 21.sp, color = AppColors.Muted,
+        )
+        GoldAction("Long rest", onClick = onLong, modifier = Modifier.fillMaxWidth())
+    }
+}
+
+/** While the party takes a short rest: who has Hit Dice left, and End short rest. */
+@Composable
+internal fun ShortRestCard(attendees: List<Attendee>, onEnd: () -> Unit) {
+    Column(
+        Modifier.fillMaxWidth().clip(PanelShape).background(AppColors.CardRaised).border(1.dp, AppColors.Gold, PanelShape).padding(14.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Text("Short rest", fontFamily = Cinzel, fontWeight = FontWeight.SemiBold, fontSize = 17.sp, color = AppColors.GoldLight)
+        Text("Players are spending Hit Dice on their phones. Pick a player to enter a roll for them.", fontSize = 13.sp, lineHeight = 19.sp, color = AppColors.Muted)
+        attendees.forEach { a ->
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(a.name, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = AppColors.Text, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(LiveSessionLogic.hitDiceLine(a), fontSize = 13.sp, color = AppColors.Muted)
+            }
+        }
+        OutlineAction("End short rest", onEnd, Modifier.fillMaxWidth(), border = AppColors.Outline, background = AppColors.Card)
     }
 }
 
@@ -302,6 +339,8 @@ internal fun SelectedCharacterPanel(
     onAskRoll: () -> Unit,
     onCloseRoll: () -> Unit,
     onOpenItem: (SessionItem) -> Unit,
+    /** During a short rest: enter a Hit Dice roll for them. */
+    onSpendHitDice: (() -> Unit)? = null,
 ) {
     Column(
         Modifier.fillMaxWidth().clip(PanelShape).background(AppColors.Field).border(1.dp, AppColors.Border, PanelShape).padding(14.dp),
@@ -317,6 +356,11 @@ internal fun SelectedCharacterPanel(
         if (a.isDown) {
             DownBox(LiveSessionLogic.savesText(a.deathSuccesses, a.deathFailures))
         }
+        Text(LiveSessionLogic.hitDiceLine(a), fontSize = 13.sp, color = AppColors.Muted)
+        SheetLogic.slotSummary(SheetLogic.slotRows(a.spellSlots, a.spellSlotsUsed))?.let {
+            Text("Spell slots · $it", fontSize = 13.sp, lineHeight = 19.sp, color = AppColors.Muted)
+        }
+        if (onSpendHitDice != null) OutlineAction("Spend Hit Dice for them", onSpendHitDice, Modifier.fillMaxWidth(), color = AppColors.GoldLight, border = AppColors.Gold)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             OutlineAction("Change HP", onHp, Modifier.weight(2f), color = AppColors.GoldLight, border = AppColors.Outline, background = AppColors.Card)
             OutlineAction("Condition", onCondition, Modifier.weight(1f), border = AppColors.Outline, background = AppColors.Card)

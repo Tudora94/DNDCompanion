@@ -59,6 +59,15 @@ interface SessionService {
     @POST("api/Session/LongRest")
     suspend fun longRest(@Body request: SimpleSessionRequest): Response<SessionActionResponse>
 
+    @POST("api/Session/ShortRest")
+    suspend fun shortRest(@Body request: SimpleSessionRequest): Response<SessionActionResponse>
+
+    @POST("api/Session/EndShortRest")
+    suspend fun endShortRest(@Body request: SimpleSessionRequest): Response<SessionActionResponse>
+
+    @POST("api/Session/SpendHitDice")
+    suspend fun spendHitDice(@Body request: com.tudorEnterprises.bagofholding.dataModels.requests.SpendHitDiceRequest): Response<SessionActionResponse>
+
     @POST("api/Session/EndSession")
     suspend fun endSession(@Body request: SimpleSessionRequest): Response<EndSessionResponse>
 

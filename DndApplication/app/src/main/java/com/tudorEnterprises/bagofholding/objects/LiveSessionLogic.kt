@@ -272,6 +272,12 @@ object LiveSessionLogic {
     }
 
     /** "Successes 1 of 3 · failures 2 of 3" */
+    /** "Hit Dice 2 of 5 left · d8" (#135). */
+    fun hitDiceLine(a: com.tudorEnterprises.bagofholding.dataModels.Attendee): String {
+        val left = (a.level - a.hitDiceSpent).coerceIn(0, a.level)
+        return "Hit Dice $left of ${a.level} left · d${a.hitDie}"
+    }
+
     fun savesText(successes: Int, failures: Int): String = "Successes $successes of 3 · failures $failures of 3"
 
     // ---------- roll requests ----------

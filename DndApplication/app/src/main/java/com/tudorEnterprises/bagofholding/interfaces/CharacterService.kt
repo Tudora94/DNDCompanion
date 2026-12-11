@@ -45,6 +45,9 @@ interface CharacterService {
     @POST("api/Player/LevelUp")
     suspend fun levelUp(@Body request: com.tudorEnterprises.bagofholding.dataModels.LevelUpRequest): Response<com.tudorEnterprises.bagofholding.dataModels.LevelUpResponse>
 
+    @POST("api/Player/SetSpellSlotsUsed")
+    suspend fun setSpellSlotsUsed(@Body request: com.tudorEnterprises.bagofholding.dataModels.requests.SetSpellSlotsUsedRequest): Response<BaseResponse>
+
     @PUT("api/Player/UpdateCharacterSheet")
     suspend fun updateCharacterSheet(@Body request: UpdateCharacterSheetRequest): Response<BaseResponse>
 }

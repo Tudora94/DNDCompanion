@@ -100,7 +100,9 @@ data class SessionInfo(
     val sessionNumber: Int,
     val status: Int,
     val startedTime: Long = 0,
-    val updateTime: Long = 0
+    val updateTime: Long = 0,
+    /** The GM has called a short rest that hasn't ended: players spend Hit Dice on their phones. */
+    val shortRest: Boolean = false,
 )
 
 data class Attendee(
@@ -121,6 +123,13 @@ data class Attendee(
     /** Death saves while at 0 HP (0-3 each). */
     val deathSuccesses: Int = 0,
     val deathFailures: Int = 0,
+    // Hit Dice and spell slots, as on the character's sheet (#135).
+    val hitDie: Int = 8,
+    val hitDiceSpent: Int = 0,
+    val constitution: Int = 10,
+    val spellSlots: List<Int>? = null,
+    val spellSlotsUsed: List<Int>? = null,
+    val pactMagic: Boolean = false,
 ) {
     val isDown get() = maxHp > 0 && currentHp <= 0
 }

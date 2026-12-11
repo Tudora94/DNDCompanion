@@ -34,6 +34,11 @@ namespace DndServer.Player.Models
         /// none have been set by hand, so the app uses the character's build.
         /// </summary>
         public List<string>? Proficiencies { get; set; }
+        /// <summary>
+        /// Spell slots spent at each spell level, 1 to 9 (#135). When saving, null keeps what's stored: the app sends it only
+        /// for a long rest (all zeros). Spending one slot uses SetSpellSlotsUsed, so a sheet save can't undo a tap.
+        /// </summary>
+        public List<int>? SpellSlotsUsed { get; set; }
 
         /// <summary>Returns a description of the first invalid value, or null if everything is in range.</summary>
         public string? Validate()
@@ -57,6 +62,8 @@ namespace DndServer.Player.Models
                     return "Unknown proficiency";
                 if (string.Join(",", Proficiencies).Length > 1000) return "Too many proficiencies";
             }
+            if (SpellSlotsUsed != null && (SpellSlotsUsed.Count != 9 || SpellSlotsUsed.Any(n => n < 0 || n > 9)))
+                return "Spell slots spent must be nine numbers from 0 to 9";
             if ((ClassName ?? "").Length > 100 || (Race ?? "").Length > 100) return "Class and race must be 100 characters or fewer";
             if (string.Join(",", Conditions ?? new List<string>()).Length > 500) return "Too many conditions";
             if ((Conditions ?? new List<string>()).Any(c => c.Contains(','))) return "Condition names can't contain commas";
@@ -73,6 +80,51 @@ namespace DndServer.Player.Models
         public bool LevelUpPending { get; set; }
         /// <summary>The class's Hit Die (from the character's build, else its class name; 8 if unknown).</summary>
         public int HitDie { get; set; } = 8;
+        /// <summary>
+        /// How many spell slots the class has at each spell level, 1 to 9, at the character's level (#135): from the
+        /// class's level table. All zeros for a class without spellcasting, or one the server doesn't know.
+        /// </summary>
+        public List<int> SpellSlots { get; set; } = SpellSlotInfo.None();
+        /// <summary>Warlock Pact Magic: the slots come back on a short rest as well as a long one.</summary>
+        public bool PactMagic { get; set; }
+    }
+
+    /// <summary>A class's spell slots at one level, from its RulesEntry class-level table.</summary>
+    public class SpellSlotInfo
+    {
+        public List<int> Slots { get; set; } = None();
+        public bool PactMagic { get; set; }
+
+        public static List<int> None() => new List<int>(new int[9]);
+
+        /// <summary>Reads "1,0,2,..." (spent per level) into nine numbers; null or nonsense reads as none spent.</summary>
+        public static List<int> ParseUsed(string? stored)
+        {
+            var used = None();
+            if (string.IsNullOrEmpty(stored)) return used;
+            var parts = stored.Split(',');
+            for (var i = 0; i < 9 && i < parts.Length; i++)
+                if (int.TryParse(parts[i], out var n)) used[i] = Math.Clamp(n, 0, 9);
+            return used;
+        }
+
+        /// <summary>Spent slots never above the class's slots; null when none are spent, which is how the column stores it.</summary>
+        public string? FormatUsed(IList<int> used)
+        {
+            var clamped = Enumerable.Range(0, 9).Select(i => Math.Clamp(i < used.Count ? used[i] : 0, 0, Slots[i])).ToList();
+            return clamped.All(n => n == 0) ? null : string.Join(",", clamped);
+        }
+    }
+
+    /// <summary>Spends or gets back spell slots at one level (#135). The character's owner or GM can.</summary>
+    public class SetSpellSlotsUsedRequest
+    {
+        public int UserId { get; set; }
+        public int CharacterId { get; set; }
+        /// <summary>The spell level, 1 to 9.</summary>
+        public int Level { get; set; }
+        /// <summary>How many of that level's slots are now spent.</summary>
+        public int Used { get; set; }
     }
 
     public class UpdateCharacterSheetRequest : CharacterSheetFields

@@ -2,6 +2,9 @@ package com.tudorEnterprises.bagofholding.dataModels.requests
 
 import com.tudorEnterprises.bagofholding.dataModels.CharacterSheet
 
+/** Spends or gets back spell slots at one spell level (1-9): [used] is how many are now spent. */
+data class SetSpellSlotsUsedRequest(val userId: Int, val characterId: Int, val level: Int, val used: Int)
+
 data class UpdateCharacterSheetRequest(
     val userId: Int,
     val updateTime: Long,
@@ -30,14 +33,17 @@ data class UpdateCharacterSheetRequest(
     val platinum: Int,
     /** Null leaves the stored list as it is. */
     val proficiencies: List<String>?,
+    /** Null leaves the spent slots as they are; a long rest sends all zeros. */
+    val spellSlotsUsed: List<Int>? = null,
 ) {
     companion object {
-        fun from(sheet: CharacterSheet, userId: Int, updateTime: Long) = UpdateCharacterSheetRequest(
+        fun from(sheet: CharacterSheet, userId: Int, updateTime: Long, spellSlotsUsed: List<Int>? = null) = UpdateCharacterSheetRequest(
             userId, updateTime, sheet.characterId, sheet.className, sheet.race, sheet.level, sheet.maxHp,
             sheet.currentHp, sheet.tempHp, sheet.armorClass, sheet.speed, sheet.strength, sheet.dexterity,
             sheet.constitution, sheet.intelligence, sheet.wisdom, sheet.charisma, sheet.gold,
             sheet.conditions ?: emptyList(), sheet.notes ?: "",
             sheet.hitDiceSpent, sheet.copper, sheet.silver, sheet.electrum, sheet.platinum, sheet.proficiencies,
+            spellSlotsUsed,
         )
     }
 }

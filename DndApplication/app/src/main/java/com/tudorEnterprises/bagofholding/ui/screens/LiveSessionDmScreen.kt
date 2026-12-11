@@ -85,6 +85,7 @@ import com.tudorEnterprises.bagofholding.networking.PrepHttp
 import com.tudorEnterprises.bagofholding.networking.SessionHttp
 import com.tudorEnterprises.bagofholding.networking.SessionResult
 import com.tudorEnterprises.bagofholding.objects.LiveSessionLogic
+import com.tudorEnterprises.bagofholding.objects.SheetLogic
 import com.tudorEnterprises.bagofholding.ui.components.AppCard
 import com.tudorEnterprises.bagofholding.ui.components.BodyText
 import com.tudorEnterprises.bagofholding.ui.components.EmptyState
@@ -135,6 +136,8 @@ fun LiveSessionDmScreen(navController: NavController, campaignId: Int) {
         var logOpen by remember { mutableStateOf(false) }
         var confirmEnd by remember { mutableStateOf(false) }
         var confirmRest by remember { mutableStateOf(false) }
+        // During a short rest, the attendee the GM is entering a Hit Dice roll for.
+        var hitDiceFor by remember { mutableStateOf<Int?>(null) }
         var recap by remember { mutableStateOf<EndSessionResponse?>(null) }
         var recapTitle by remember { mutableStateOf("") }
         var recapBody by remember { mutableStateOf("") }
@@ -297,6 +300,7 @@ fun LiveSessionDmScreen(navController: NavController, campaignId: Int) {
                                     OutlineAction("End session", { confirmEnd = true }, color = AppColors.Warning, border = AppColors.Outline)
                                 }
                                 if (offline) GmOfflineNote()
+                                if (session.shortRest) ShortRestCard(attendees, onEnd = { run { http.endShortRest(it) } })
                                 PartyGrid(attendees, selected?.characterId) { selectedId = it.characterId }
                                 TableActions(
                                     onLog = { logOpen = true },
@@ -316,6 +320,8 @@ fun LiveSessionDmScreen(navController: NavController, campaignId: Int) {
                                             // The item screen has the reveal switches; Back returns here and the session keeps running.
                                             navController.navigate(inventoryItemRoute(item.id, UserRole.DUNGEON_MASTER.role, campaignId, selected.characterId))
                                         },
+                                        onSpendHitDice = { hitDiceFor = selected.characterId }
+                                            .takeIf { session.shortRest && SheetLogic.hitDiceLeft(SheetLogic.restSheet(selected)) > 0 },
                                     )
                                 } else {
                                     EmptyState("Nobody at the table yet.")
@@ -537,12 +543,18 @@ fun LiveSessionDmScreen(navController: NavController, campaignId: Int) {
         }
 
         if (confirmRest) {
-            AlertDialog(
-                onDismissRequest = { confirmRest = false },
-                title = { Text("Take a long rest?") },
-                text = { Text("Everyone at the table goes back to full HP, and temporary HP is cleared.") },
-                confirmButton = { Button(onClick = { confirmRest = false; run { http.longRest(it) } }) { Text("Long rest") } },
-                dismissButton = { TextButton(onClick = { confirmRest = false }) { Text("Cancel") } }
+            GmRestSheet(
+                onShort = { confirmRest = false; run { http.shortRest(it) } },
+                onLong = { confirmRest = false; run { http.longRest(it) } },
+                onDismiss = { confirmRest = false },
+            )
+        }
+
+        attendees.firstOrNull { it.characterId == hitDiceFor }?.let { a ->
+            ShortRestSheet(
+                sheet = SheetLogic.restSheet(a),
+                onDismiss = { hitDiceFor = null },
+                onRest = { dice, rolled -> hitDiceFor = null; run { http.spendHitDice(it, a.characterId, dice, rolled) } },
             )
         }
 

@@ -141,9 +141,65 @@ object SheetLogic {
     fun shortRestGain(sheet: CharacterSheet, dice: Int, rolled: Int): Int =
         shortRest(sheet, dice, rolled).currentHp - sheet.currentHp
 
-    /** A long rest: full HP, temporary HP gone, and every spent Hit Die back. */
+    /**
+     * A long rest: full HP, temporary HP gone, and every spent Hit Die and spell slot back (SRD 5.2.1).
+     * RULES VERSION: the 2014 rules give back only half the Hit Dice (at least one). If a 2014 option is added, this
+     * and SessionSql.LongRest on the server must follow the character's rules version (docs/decisions.md).
+     */
     fun longRest(sheet: CharacterSheet): CharacterSheet =
-        sheet.copy(currentHp = sheet.maxHp, tempHp = 0, hitDiceSpent = 0)
+        sheet.copy(currentHp = sheet.maxHp, tempHp = 0, hitDiceSpent = 0, spellSlotsUsed = NO_SLOTS_USED)
+
+    // ---- Spell slots (#135) --------------------------------------------------------------------------------------
+
+    /** Nothing spent at any of the nine spell levels: what a long rest sends. */
+    val NO_SLOTS_USED: List<Int> = List(9) { 0 }
+
+    /** One spell level's slots: [total] from the class, [used] spent (never more than [total]). */
+    data class SlotRow(val level: Int, val total: Int, val used: Int) {
+        val left get() = total - used
+    }
+
+    /** The spell levels the class has slots at, lowest first. Empty for a class without spellcasting. */
+    fun slotRows(slots: List<Int>?, used: List<Int>?): List<SlotRow> =
+        (0 until 9).mapNotNull { i ->
+            val total = slots?.getOrNull(i)?.coerceIn(0, 9) ?: 0
+            if (total == 0) null else SlotRow(i + 1, total, (used?.getOrNull(i) ?: 0).coerceIn(0, total))
+        }
+
+    fun slotRows(sheet: CharacterSheet): List<SlotRow> = slotRows(sheet.spellSlots, sheet.spellSlotsUsed)
+
+    fun hasSpellSlots(sheet: CharacterSheet): Boolean = slotRows(sheet).isNotEmpty()
+
+    /**
+     * How many slots are spent after tapping pip [index] (0 = the first): pips fill from the left, so tapping a spent
+     * one gets it and every one after it back, and tapping an available one spends it and every one before it.
+     */
+    fun usedAfterTap(row: SlotRow, index: Int): Int = if (index < row.used) index else (index + 1).coerceAtMost(row.total)
+
+    /** The sheet with [level]'s spent slots set to [used]: the screen shows it straight away while it saves. */
+    fun withSlotsUsed(sheet: CharacterSheet, level: Int, used: Int): CharacterSheet {
+        val list = (sheet.spellSlotsUsed ?: NO_SLOTS_USED).let { if (it.size == 9) it.toMutableList() else NO_SLOTS_USED.toMutableList() }
+        list[level - 1] = used.coerceIn(0, 9)
+        return sheet.copy(spellSlotsUsed = list)
+    }
+
+    /** "Level 1: 3 of 4 left · Level 2: 2 of 2 left" for the GM's view of a player, or null without slots. */
+    fun slotSummary(rows: List<SlotRow>): String? =
+        rows.takeIf { it.isNotEmpty() }?.joinToString(" · ") { "Level ${it.level}: ${it.left} of ${it.total} left" }
+
+    /** What the Spells tab says about when the slots come back. */
+    fun slotRecovery(pactMagic: Boolean): String =
+        if (pactMagic) "Pact Magic: your slots come back on a short or long rest." else "Your slots come back on a long rest."
+
+    /**
+     * A live attendee as a sheet, for spending Hit Dice in the GM's short rest with the same maths and sheet as the
+     * character sheet's own short rest.
+     */
+    fun restSheet(a: com.tudorEnterprises.bagofholding.dataModels.Attendee): CharacterSheet = CharacterSheet(
+        characterId = a.characterId, className = a.className ?: "", level = a.level, maxHp = a.maxHp, currentHp = a.currentHp,
+        tempHp = a.tempHp, constitution = a.constitution, hitDie = a.hitDie, hitDiceSpent = a.hitDiceSpent,
+        spellSlots = a.spellSlots, spellSlotsUsed = a.spellSlotsUsed, pactMagic = a.pactMagic, exists = true,
+    )
 
     /** The lowest and highest a roll of [dice] Hit Dice can be. */
     fun rollRange(dice: Int, hitDie: Int): IntRange = dice..(dice * hitDie)

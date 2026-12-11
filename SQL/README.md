@@ -54,6 +54,7 @@ These came after the original schema. Every one must run on the production datab
 | 19 | `AddStartingEquipmentGiven.sql` | #228 Starting equipment | `CharacterBuild.StartingEquipmentGiven` (whether the character's starting items have been made). Needs script 8 re-run too: its packages now list their items |
 | 20 | `AddNpcAndEncounterLibraryLinks.sql` | #238 NPCs and encounters from GM tools | `Npc.LibraryNpcId`, `PreparedEncounter.LibraryEncounterId` (the GM tools original a campaign's copy came from) |
 | 21 | `AddMonsterSrdKey.sql` | #266 SRD monsters in the monster search | `Monster.SrdKey` (the SRD monster a library monster was copied from; null for the GM's own) |
+| 22 | `AddSpellSlotsAndShortRest.sql` | #135 Spell slots and short rests | `CharacterSheet.SpellSlotsUsed` (slots spent per spell level), `CampaignSession.ShortRestTime` (a short rest the GM has called) |
 
 ## Checking what a database already has
 
@@ -90,7 +91,9 @@ FROM (VALUES
   ('Npc.UserId',                    '18', CASE WHEN COL_LENGTH('dbo.Npc','UserId') IS NULL THEN 0 ELSE 1 END),
   ('CharacterBuild.StartingEquipmentGiven', '19', CASE WHEN COL_LENGTH('dbo.CharacterBuild','StartingEquipmentGiven') IS NULL THEN 0 ELSE 1 END),
   ('Npc.LibraryNpcId',                '20', CASE WHEN COL_LENGTH('dbo.Npc','LibraryNpcId') IS NULL THEN 0 ELSE 1 END),
-  ('PreparedEncounter.LibraryEncounterId', '20', CASE WHEN COL_LENGTH('dbo.PreparedEncounter','LibraryEncounterId') IS NULL THEN 0 ELSE 1 END)
+  ('PreparedEncounter.LibraryEncounterId', '20', CASE WHEN COL_LENGTH('dbo.PreparedEncounter','LibraryEncounterId') IS NULL THEN 0 ELSE 1 END),
+  ('CharacterSheet.SpellSlotsUsed',   '22', CASE WHEN COL_LENGTH('dbo.CharacterSheet','SpellSlotsUsed') IS NULL THEN 0 ELSE 1 END),
+  ('CampaignSession.ShortRestTime',   '22', CASE WHEN COL_LENGTH('dbo.CampaignSession','ShortRestTime') IS NULL THEN 0 ELSE 1 END)
 ) AS x(Item, Script, Present)
 ORDER BY x.Script;
 ```

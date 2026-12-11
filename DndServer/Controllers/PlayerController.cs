@@ -331,6 +331,34 @@ namespace DndServer.Controllers
             return Ok(response);
         }
     
+        /// <summary>Spends or gets back spell slots at one spell level (#135). The character's owner or its GM can.</summary>
+        [HttpPost("SetSpellSlotsUsed")]
+        public async Task<ActionResult<PlayerBaseResponse>> SetSpellSlotsUsed(SetSpellSlotsUsedRequest request)
+        {
+            var response = new PlayerBaseResponse();
+            var token = HttpContext.Request.Headers["Authorization"].ToString().Replace("Bearer ", "");
+            if (!claimValidator.validateClaimUser(request.UserId, token, authSql))
+            {
+                response.Message = "Invalid user";
+                return BadRequest(response);
+            }
+            if (request.Level < 1 || request.Level > 9 || request.Used < 0 || request.Used > 9)
+            {
+                response.Message = "Spell levels go from 1 to 9, and slots spent from 0 to 9";
+                return BadRequest(response);
+            }
+            if (!accessSql.OwnsCharacter(request.UserId, request.CharacterId) && !accessSql.IsDmOfCharacter(request.UserId, request.CharacterId))
+            {
+                response.Message = "You can only change your own characters or characters in your campaign";
+                return StatusCode(StatusCodes.Status403Forbidden, response);
+            }
+
+            var error = characterSheetSql.SetSpellSlotsUsed(request);
+            response.Success = error == null;
+            response.Message = error ?? "Spell slots saved";
+            return response.Success ? Ok(response) : BadRequest(response);
+        }
+
         /// <summary>Takes the level the GM awarded: hit points, and an Ability Score Improvement where the level gives one. Owner only.</summary>
         [HttpPost("LevelUp")]
         public async Task<ActionResult<LevelUpResponse>> LevelUp(LevelUpRequest request)

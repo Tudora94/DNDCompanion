@@ -1,4 +1,5 @@
 ﻿using DndServer.Session.Models;
+using DndServer.Player.Models;
 using System.Data;
 using System.Data.SqlClient;
 
@@ -26,7 +27,7 @@ namespace DndServer.Dal
         /// <summary>The campaign's live session, or null if none (or on error).</summary>
         public SessionInfo? GetLiveSession(int campaignId)
         {
-            const string sql = @"SELECT S.Id, S.CampaignId, C.CampaignName, S.SessionNumber, S.Status, S.StartedTime, S.UpdateTime
+            const string sql = @"SELECT S.Id, S.CampaignId, C.CampaignName, S.SessionNumber, S.Status, S.StartedTime, S.UpdateTime, S.ShortRestTime
 FROM DndDb.dbo.CampaignSession AS S JOIN DndDb.dbo.CampaignName AS C ON S.CampaignId = C.Id
 WHERE S.CampaignId = @campaignId AND S.Status = 1";
             try
@@ -46,7 +47,7 @@ WHERE S.CampaignId = @campaignId AND S.Status = 1";
 
         public SessionInfo? GetSession(int sessionId)
         {
-            const string sql = @"SELECT S.Id, S.CampaignId, C.CampaignName, S.SessionNumber, S.Status, S.StartedTime, S.UpdateTime
+            const string sql = @"SELECT S.Id, S.CampaignId, C.CampaignName, S.SessionNumber, S.Status, S.StartedTime, S.UpdateTime, S.ShortRestTime
 FROM DndDb.dbo.CampaignSession AS S JOIN DndDb.dbo.CampaignName AS C ON S.CampaignId = C.Id
 WHERE S.Id = @sessionId";
             try
@@ -67,7 +68,7 @@ WHERE S.Id = @sessionId";
         static SessionInfo ReadSession(SqlDataReader r) => new SessionInfo
         {
             Id = r.GetInt32(0), CampaignId = r.GetInt32(1), CampaignName = r.GetString(2), SessionNumber = r.GetInt32(3),
-            Status = r.GetByte(4), StartedTime = r.GetInt64(5), UpdateTime = r.GetInt64(6)
+            Status = r.GetByte(4), StartedTime = r.GetInt64(5), UpdateTime = r.GetInt64(6), ShortRest = !r.IsDBNull(7)
         };
 
         /// <summary>
@@ -81,9 +82,14 @@ WHERE S.Id = @sessionId";
             {
                 using var conn = Open();
                 var seenSince = NowMs() - OnlineWindowMs;
-                using (var cmd = new SqlCommand(@"SELECT P.Id, P.UserId, P.CharacterName,
+                // The Hit Die and the class's level table come from the same queries as the sheet's (#135), inlined.
+                var hitDie = CharacterSheetSql.HitDieExpr.Replace("@characterId", "P.Id").Replace("@className", "ISNULL(CS.ClassName, '')");
+                var levelTable = CharacterSheetSql.ClassLevelQuery.Replace("@characterId", "P.Id").Replace("@className", "ISNULL(CS.ClassName, '')")
+                    .Replace("@level", "ISNULL(CS.Level, 1)");
+                using (var cmd = new SqlCommand($@"SELECT P.Id, P.UserId, P.CharacterName,
     ISNULL(CS.ClassName, ''), ISNULL(CS.Level, 1), ISNULL(CS.CurrentHp, 0), ISNULL(CS.MaxHp, 0), ISNULL(CS.TempHp, 0),
-    ISNULL(CS.ArmorClass, 10), ISNULL(CS.Conditions, ''), CASE WHEN A.LastSeenTime >= @since THEN 1 ELSE 0 END, A.DeathSuccesses, A.DeathFailures
+    ISNULL(CS.ArmorClass, 10), ISNULL(CS.Conditions, ''), CASE WHEN A.LastSeenTime >= @since THEN 1 ELSE 0 END, A.DeathSuccesses, A.DeathFailures,
+    ISNULL(CS.HitDiceSpent, 0), ISNULL(CS.Constitution, 10), CS.SpellSlotsUsed, {hitDie}, ({levelTable})
 FROM DndDb.dbo.SessionAttendee AS A
 JOIN DndDb.dbo.PlayerCharacterName AS P ON A.CharacterId = P.Id
 LEFT JOIN DndDb.dbo.CharacterSheet AS CS ON CS.CharacterId = P.Id
@@ -95,13 +101,21 @@ ORDER BY P.CharacterName", conn))
                     using var r = cmd.ExecuteReader();
                     while (r.Read())
                     {
-                        response.Attendees.Add(new Attendee
+                        var a = new Attendee
                         {
                             CharacterId = r.GetInt32(0), OwnerUserId = r.GetInt32(1), Name = r.GetString(2), ClassName = r.GetString(3),
                             Level = r.GetInt32(4), CurrentHp = r.GetInt32(5), MaxHp = r.GetInt32(6), TempHp = r.GetInt32(7),
                             ArmorClass = r.GetInt32(8), Conditions = CharacterSheetSql.SplitConditions(r.GetString(9)),
                             Online = r.GetInt32(10) == 1, DeathSuccesses = r.GetByte(11), DeathFailures = r.GetByte(12)
-                        });
+                        };
+                        var slots = CharacterSheetSql.ParseSpellSlots(r.IsDBNull(17) ? null : r.GetString(17));
+                        a.HitDiceSpent = Math.Clamp(r.GetInt32(13), 0, a.Level);
+                        a.Constitution = r.GetInt32(14);
+                        a.HitDie = r.IsDBNull(16) ? 8 : r.GetInt32(16);
+                        a.SpellSlots = slots.Slots;
+                        a.PactMagic = slots.PactMagic;
+                        a.SpellSlotsUsed = SpellSlotInfo.ParseUsed(slots.FormatUsed(SpellSlotInfo.ParseUsed(r.IsDBNull(15) ? null : r.GetString(15))));
+                        response.Attendees.Add(a);
                     }
                 }
 
@@ -458,7 +472,10 @@ JOIN DndDb.dbo.PlayerCharacterName AS P ON A.CharacterId = P.Id WHERE A.SessionI
             }
         }
 
-        /// <summary>Restores every attending character to full HP and clears temporary HP.</summary>
+        /// <summary>
+        /// Restores every attending character to full HP, clears temporary HP, and gives back every spent Hit Die and
+        /// spell slot. Ends a short rest if one is running.
+        /// </summary>
         public string? LongRest(SimpleSessionRequest req)
         {
             try
@@ -479,13 +496,18 @@ WHERE A.SessionId = @s AND S.Status = 1", conn, tx))
                 {
                     EnsureSheet(conn, tx, id);
                     ResetDeathSaves(conn, tx, req.SessionId, id);
-                    using var cmd = new SqlCommand(@"UPDATE DndDb.dbo.CharacterSheet SET CurrentHp = MaxHp, TempHp = 0, UpdateTime = @t WHERE CharacterId = @c AND MaxHp > 0;
+                    // Full HP, temporary HP gone, every spent Hit Die back (SRD 5.2.1) and every spell slot back (#135).
+                    // RULES VERSION: the 2014 rules give back only half the Hit Dice (at least one). If a 2014 option is
+                    // added, decide this per character from its rules version (docs/decisions.md), as SheetLogic.longRest must.
+                    using var cmd = new SqlCommand(@"UPDATE DndDb.dbo.CharacterSheet SET CurrentHp = CASE WHEN MaxHp > 0 THEN MaxHp ELSE CurrentHp END,
+    TempHp = CASE WHEN MaxHp > 0 THEN 0 ELSE TempHp END, HitDiceSpent = 0, SpellSlotsUsed = NULL, UpdateTime = @t WHERE CharacterId = @c;
 UPDATE DndDb.dbo.PlayerCharacterName SET UpdateTime = @t WHERE Id = @c;", conn, tx);
                     cmd.Parameters.Add("@t", SqlDbType.BigInt).Value = NextSheetTime(conn, tx, id);
                     cmd.Parameters.Add("@c", SqlDbType.Int).Value = id;
                     cmd.ExecuteNonQuery();
-                    Notify(conn, tx, req.SessionId, id, "Long rest", "Your HP has been restored.", now);
+                    Notify(conn, tx, req.SessionId, id, "Long rest", "Your HP, Hit Dice and spell slots have been restored.", now);
                 }
+                EndShortRest(conn, tx, req.SessionId);
                 AddEvent(conn, tx, req.SessionId, SessionEventKind.Rest, null, req.UserId, null, "The party took a long rest.", true, now);
                 Touch(conn, tx, req.SessionId, now);
                 tx.Commit();
