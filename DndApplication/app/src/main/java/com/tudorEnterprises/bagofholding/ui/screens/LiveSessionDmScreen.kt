@@ -68,7 +68,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
-import com.tudorEnterprises.bagofholding.constants.LIVE_POLL_MS
 import com.tudorEnterprises.bagofholding.constants.UserRole
 import com.tudorEnterprises.bagofholding.constants.gmToolsRoute
 import com.tudorEnterprises.bagofholding.constants.inventoryItemRoute
@@ -82,6 +81,7 @@ import com.tudorEnterprises.bagofholding.dataModels.responses.EndSessionResponse
 import com.tudorEnterprises.bagofholding.networking.GmHttp
 import com.tudorEnterprises.bagofholding.networking.JournalHttp
 import com.tudorEnterprises.bagofholding.networking.PrepHttp
+import com.tudorEnterprises.bagofholding.networking.LiveUpdates
 import com.tudorEnterprises.bagofholding.networking.SessionHttp
 import com.tudorEnterprises.bagofholding.networking.SessionResult
 import com.tudorEnterprises.bagofholding.objects.LiveSessionLogic
@@ -178,12 +178,9 @@ fun LiveSessionDmScreen(navController: NavController, campaignId: Int) {
             }
         }
 
-        LaunchedEffect(campaignId) {
-            while (true) {
-                refresh()
-                delay(LIVE_POLL_MS)
-            }
-        }
+        // Fetches now, then whenever the server says this campaign changed (#138), polling slowly as a safety net
+        // (or every LIVE_POLL_MS, as before, while real-time updates can't connect).
+        LaunchedEffect(campaignId) { LiveUpdates.keepFresh(context, campaignId) { refresh() } }
 
         /**
          * Runs a change against the live session and refreshes straight away. Shows any error; otherwise, if the server
