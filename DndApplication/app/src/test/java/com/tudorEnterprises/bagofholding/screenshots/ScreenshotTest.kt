@@ -42,10 +42,10 @@ import com.tudorEnterprises.bagofholding.objects.PlayerSeat
 import com.tudorEnterprises.bagofholding.objects.TableStatus
 import com.tudorEnterprises.bagofholding.ui.screens.RollResultsPreview
 import okhttp3.Interceptor
-import okhttp3.MediaType
+import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.Protocol
 import okhttp3.Response
-import okhttp3.ResponseBody
+import okhttp3.ResponseBody.Companion.toResponseBody
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assume.assumeTrue
@@ -78,14 +78,14 @@ class ScreenshotTest {
         SecureStorage.plainForTests = true
         SecureStorage.saveUserId(ApplicationProvider.getApplicationContext(), "1")
         fakeServerForTests = Interceptor { chain ->
-            val path = chain.request().url().encodedPath()
+            val path = chain.request().url.encodedPath
             val file = answers.entries.firstOrNull { path.contains(it.key) }?.value
             // A session start time of 0 in a fixture means "42 minutes ago", so the header's clock reads 0:42.
             val body = file?.let { javaClass.getResource("/screenshots/$it")!!.readText() }
                 ?.replace("\"startedTime\": 0", "\"startedTime\": ${System.currentTimeMillis() - 42 * 60_000}")
             Response.Builder().request(chain.request()).protocol(Protocol.HTTP_1_1)
                 .code(if (body == null) 404 else 200).message("")
-                .body(ResponseBody.create(MediaType.parse("application/json"), body ?: "{}")).build()
+                .body((body ?: "{}").toResponseBody("application/json".toMediaType())).build()
         }
     }
 
