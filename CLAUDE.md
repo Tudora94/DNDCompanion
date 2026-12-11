@@ -11,7 +11,7 @@ Two people work on this, Sheldon (product) and Alex (lead dev, repo owner), ofte
 - `SQL/`: schema scripts. **`SQL/run-order.txt` is the authoritative order**; see `SQL/README.md`.
 - `tests/e2e/`: end-to-end API tests (Python) run against a real SQL Server in Docker. See `tests/README.md`.
 - `docs/`: `decisions.md` (product and technical decisions so far; read it before designing anything), `app-test-script.md` (manual test script for the app on a device), design notes and plans (for example `srd-plan.md`).
-- `Postman/`: API collection.
+- `Postman/`: API collection with a request for every endpoint; add or change the request when you add or change an endpoint. See its `README.md`.
 - `Portal/`: static web portal (sign-in, landing page, account deletion for Google Play), deployed as its own IIS application at `/portal`. Uses only existing API endpoints. See its `README.md`.
 
 ## How work is coordinated
