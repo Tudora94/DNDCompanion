@@ -1,4 +1,5 @@
 using DndServer.Dal;
+using DndServer.Live;
 using DndServer.Session.Models;
 using DndServer.User.Services;
 using Microsoft.AspNetCore.Authorization;
@@ -8,7 +9,8 @@ namespace DndServer.Controllers
 {
     /// <summary>
     /// Live sessions. The DM starts and ends a session, hands out items and calls rests. The DM can change any attendee's
-    /// HP and conditions; a player can change their own character's. Apps poll GetLiveSession every 2 seconds.
+    /// HP and conditions; a player can change their own character's. Apps poll GetLiveSession; after every change that
+    /// succeeds, the campaign's connected apps are told through <see cref="LiveNotifier"/> (#138) so they fetch at once.
     /// </summary>
     [Route("api/[controller]")]
     [ApiController]
@@ -19,6 +21,9 @@ namespace DndServer.Controllers
         AccessSql accessSql = new AccessSql();
         ClaimValidator claimValidator = new ClaimValidator();
         SessionSql sessionSql = new SessionSql();
+        readonly LiveNotifier notifier;
+
+        public SessionController(LiveNotifier notifier) => this.notifier = notifier;
 
         [HttpGet("GetLiveSession/{userId}/{campaignId}")]
         public async Task<ActionResult<LiveSessionResponse>> GetLiveSession(int userId, int campaignId)
@@ -76,6 +81,7 @@ namespace DndServer.Controllers
             var id = sessionSql.StartSession(request.CampaignId, request.UserId, request.CharacterIds);
             response.SessionId = Math.Max(id, 0);
             response.Success = id > 0;
+            if (id > 0) notifier.Changed(request.CampaignId, LiveChange.Live);
             response.Message = id > 0 ? "session started" : id == 0 ? "This campaign already has a live session" : "Couldn't start the session (are those characters in the campaign?)";
             return Ok(response);
         }
@@ -139,7 +145,11 @@ namespace DndServer.Controllers
             response.Message = response.Success ? "session ended" : "This session isn't live";
             response.RecapTitle = $"Session {session.SessionNumber}: {session.CampaignName}";
             response.RecapBody = string.Join("\n", (lines ?? new List<string>()).Select(l => "• " + l));
-            if (response.Success) sessionSql.FillRecap(request.SessionId, response);
+            if (response.Success)
+            {
+                notifier.Changed(session.CampaignId, LiveChange.Live);
+                sessionSql.FillRecap(request.SessionId, response);
+            }
             return Ok(response);
         }
 
@@ -295,6 +305,7 @@ namespace DndServer.Controllers
 
             var error = change(isDm);
             response.Success = error == null;
+            if (error == null) notifier.Changed(session.CampaignId, LiveChange.Live);
             response.Message = error ?? "done";
             if (error == null && isDm)
             {
